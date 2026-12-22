@@ -191,6 +191,23 @@ export const useGyms = () =>
     queryFn: async () => (await supabase.rpc('list_gyms').throwOnError()).data,
   });
 
+/** null si el enlace no existe, ya se usó o ha caducado. */
+export const useInvite = (token: string) =>
+  useQuery({
+    queryKey: ['invite', token],
+    queryFn: async () => (await supabase.rpc('get_invite', { p_token: token }).throwOnError()).data[0] ?? null,
+  });
+
+/** Cobros de cuentas ya borradas, sin datos de la persona. */
+export const usePastPayments = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['past_payments', gym],
+    queryFn: async () =>
+      (await supabase.from('past_payments').select().eq('gym_id', gym).order('starts_on', { ascending: false }).throwOnError()).data,
+  });
+};
+
 export type GymRow = NonNullable<ReturnType<typeof useGyms>['data']>[number];
 
 export const useMembers = () => {
@@ -252,8 +269,11 @@ export const api = {
   updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'cancel_deadline_minutes'>) =>
     supabase.from('gyms').update(values).eq('id', id).throwOnError(),
   joinGym: async (code: string) => (await supabase.rpc('join_gym', { p_code: code }).throwOnError()).data,
-  createGym: async (args: Functions['create_gym']['Args']) => supabase.rpc('create_gym', args).throwOnError(),
-  addGymAdmin: async (args: Functions['add_gym_admin']['Args']) => supabase.rpc('add_gym_admin', args).throwOnError(),
+  createGym: async (args: Functions['create_gym']['Args']) => (await supabase.rpc('create_gym', args).throwOnError()).data,
+  addGymAdmin: async (args: Functions['add_gym_admin']['Args']) =>
+    (await supabase.rpc('add_gym_admin', args).throwOnError()).data,
+  revokeInvite: async (args: Functions['revoke_gym_invite']['Args']) => supabase.rpc('revoke_gym_invite', args).throwOnError(),
+  acceptInvite: async (token: string) => (await supabase.rpc('accept_invite', { p_token: token }).throwOnError()).data,
   setGymActive: async (args: Functions['set_gym_active']['Args']) => supabase.rpc('set_gym_active', args).throwOnError(),
   saveWod: async ({ id, ...row }: TablesInsert<'wods'>) =>
     id

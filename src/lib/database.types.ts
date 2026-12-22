@@ -127,16 +127,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"gym_invites": {
+                },"gym_blocked_emails": {
                   Row: {
-                    "email": string,"gym_id": string
+                    "email_hash": string,"gym_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "email": string,"gym_id": string
+                    "email_hash": string,"gym_id": string
                   }
                   Update: {
-                    "email"?: string,"gym_id"?: string
+                    "email_hash"?: string,"gym_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gym_blocked_emails_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gym_invites": {
+                  Row: {
+                    "accepted_by": string | null,"email": string,"expires_at": string,"gym_id": string,"token_hash": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_by"?: string | null,"email": string,"expires_at"?: string,"gym_id": string,"token_hash"?: string | null
+                  }
+                  Update: {
+                    "accepted_by"?: string | null,"email"?: string,"expires_at"?: string,"gym_id"?: string,"token_hash"?: string | null
                   }
                   Relationships: [
                     {
@@ -184,6 +204,26 @@ isOneToOne: false
       columns: ["profile_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"past_payments": {
+                  Row: {
+                    "ends_on": string,"gym_id": string,"id": string,"plan_name": string,"price_cents": number,"starts_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ends_on": string,"gym_id": string,"id"?: string,"plan_name": string,"price_cents": number,"starts_on": string
+                  }
+                  Update: {
+                    "ends_on"?: string,"gym_id"?: string,"id"?: string,"plan_name"?: string,"price_cents"?: number,"starts_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "past_payments_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
       referencedColumns: ["id"]
     }
                   ]
@@ -319,8 +359,11 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "add_gym_admin":
-{ Args: { "p_email": string,"p_gym": string }; Returns: undefined
+            "accept_invite":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"add_gym_admin":
+{ Args: { "p_email": string,"p_gym": string }; Returns: string
                            },
 "assign_membership":
 { Args: { "p_paid": boolean,"p_plan": string,"p_profile": string,"p_starts_on": string }; Returns: string
@@ -346,6 +389,11 @@ isOneToOne: false
 "get_attendees":
 { Args: { "p_session": string }; Returns: {
               "is_me": boolean,"name": string
+            }[]
+                           },
+"get_invite":
+{ Args: { "p_token": string }; Returns: {
+              "email": string,"gym_name": string
             }[]
                            },
 "get_memberships":
@@ -374,11 +422,14 @@ isOneToOne: false
                            },
 "list_gyms":
 { Args: Record<PropertyKey, never>; Returns: {
-              "active": boolean,"admins": (string)[],"code": string,"id": string,"invited": (string)[],"members": number,"name": string
+              "active": boolean,"admins": (string)[],"code": string,"expired": (string)[],"id": string,"invited": (string)[],"members": number,"name": string
             }[]
                            },
 "remove_template":
 { Args: { "p_template": string }; Returns: number
+                           },
+"revoke_gym_invite":
+{ Args: { "p_email": string,"p_gym": string }; Returns: undefined
                            },
 "set_attendance":
 { Args: { "p_booking": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: undefined

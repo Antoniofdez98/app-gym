@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, confirm, ErrorNotice, Field, Notice, QueryState, Screen, Section, styles, Tag, Txt } from '@/components/ui';
+import { Button, Card, confirm, ErrorNotice, Field, QueryState, Screen, Section, styles, Tag, Txt } from '@/components/ui';
+import { InviteLink } from '@/components/share-code';
 import { useAuth } from '@/lib/auth';
 import { plural } from '@/lib/format';
 import { api, useAction, useGyms, type GymRow } from '@/lib/queries';
-import { webUrl } from '@/lib/supabase';
 import { useColors } from '@/theme';
 
 /** Para quien lleva la plataforma: dar de alta boxes y a sus administradores. */
@@ -42,7 +42,6 @@ function NewGym() {
   const [name, setName] = useState('');
   const [code, setCode] = useState<string | null>(null); // null: se deduce del nombre
   const [email, setEmail] = useState('');
-  const [invited, setInvited] = useState('');
   const create = useAction(api.createGym);
   const value = code ?? toCode(name);
   return (
@@ -53,15 +52,11 @@ function NewGym() {
           autoCorrect={false} maxLength={30} hint="Lo usarán los socios para unirse. Letras sin tilde, números y guiones, 3 como mínimo." />
         <Field label="Correo de quien lo administrará" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" />
         <ErrorNotice error={create.error} />
-        {create.isSuccess && (
-          <Notice tone="success">
-            {`Box creado. Pide a ${invited} que entre${webUrl ? ` en ${webUrl}` : ''} y cree su cuenta con ese correo, sin código. Podrá administrar el box desde el primer momento. Si ya tenía cuenta, solo tiene que iniciar sesión.`}
-          </Notice>
-        )}
+        {create.isSuccess && <InviteLink email={create.variables.p_admin_email.trim()} token={create.data} />}
         <Button title="Crear box" busy={create.isPending}
           disabled={!name.trim() || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) || value.length < 3 || !isEmail(email)}
           onPress={() => create.mutate({ p_name: name, p_code: value, p_admin_email: email }, {
-            onSuccess: () => { setInvited(email.trim()); setName(''); setCode(null); setEmail(''); },
+            onSuccess: () => { setName(''); setCode(null); setEmail(''); },
           })} />
       </Card>
     </Section>
@@ -72,6 +67,7 @@ function GymCard({ gym }: { gym: GymRow }) {
   const [adding, setAdding] = useState(false);
   const [email, setEmail] = useState('');
   const invite = useAction(api.addGymAdmin);
+  const revoke = useAction(api.revokeInvite);
   const toggle = useAction(api.setGymActive);
   const setActive = (p_active: boolean) => toggle.mutate({ p_gym: gym.id, p_active });
   return (
@@ -83,9 +79,27 @@ function GymCard({ gym }: { gym: GymRow }) {
       <View>
         <Txt variant="small" tone="muted">{`Código ${gym.code} · ${plural(gym.members, 'persona activa', 'personas activas')}`}</Txt>
         {gym.admins.length > 0 && <Txt variant="small">{`Administra: ${gym.admins.join(', ')}`}</Txt>}
-        {gym.invited.length > 0 && <Txt variant="small" tone="warning">{`Falta que cree su cuenta: ${gym.invited.join(', ')}`}</Txt>}
       </View>
-      <ErrorNotice error={invite.error ?? toggle.error} />
+      {gym.invited.map((address) => (
+        <View key={address} style={{ gap: 6 }}>
+          <Txt variant="small" tone="warning">
+            {`${address}: ${gym.expired.includes(address) ? 'la invitación ha caducado' : 'aún no ha aceptado la invitación'}`}
+          </Txt>
+          <View style={styles.wrap}>
+            <Button small kind="secondary" title="Nuevo enlace" label={`Nuevo enlace para ${address}`} busy={invite.isPending}
+              onPress={() => invite.mutate({ p_gym: gym.id, p_email: address })} />
+            <Button small kind="plain" title="Retirar invitación" label={`Retirar la invitación a ${address}`} busy={revoke.isPending}
+              onPress={() => confirm(`¿Retirar la invitación a ${address}?`, 'El enlace dejará de funcionar.', 'Retirar', () => {
+                invite.reset();
+                revoke.mutate({ p_gym: gym.id, p_email: address });
+              })} />
+          </View>
+        </View>
+      ))}
+      {invite.isSuccess && gym.invited.includes(invite.variables.p_email.trim().toLowerCase()) && (
+        <InviteLink email={invite.variables.p_email.trim()} token={invite.data} />
+      )}
+      <ErrorNotice error={invite.error ?? revoke.error ?? toggle.error} />
       {adding && (
         <>
           <Field label="Correo" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" />

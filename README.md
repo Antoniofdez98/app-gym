@@ -15,13 +15,14 @@ App para gestionar boxes y gimnasios: reservas de clases con lista de espera, so
 
 Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
 
-- **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los boxes», con el correo de quien lo administrará. Esa persona entra como administradora en cuanto crea su cuenta y confirma ese correo. Llevar la plataforma no da acceso a los datos de los socios.
+- **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los boxes», con el correo de quien lo administrará, y le envía el enlace de invitación que aparece. El enlace sirve una vez, durante 7 días y solo con ese correo; se puede retirar o cambiar por otro. Quien lleva la plataforma no ve los datos de los socios, salvo que se invite a sí mismo como administrador de un gimnasio.
 - **Unirse como socio:** con el código del gimnasio o su enlace, `https://tu-web/join/<código>`. El gimnasio acepta cada alta.
 
 Reglas de reserva (los plazos se cambian en Gestión, Ajustes):
 
 - Se puede reservar con 7 días de antelación.
 - Con la clase llena se entra en lista de espera. Cuando alguien cancela, entra la primera persona.
+- Quedarse en lista de espera sin llegar a entrar no gasta la clase.
 - Cancelar con menos de 2 horas gasta la clase. Quien entró desde la lista de espera ya fuera de plazo puede salir sin gastarla.
 - Las mensualidades pueden tener límite semanal, de lunes a domingo. Los bonos tienen un número de clases y caducan.
 
@@ -45,7 +46,7 @@ cp .env.example .env.local    # copia la «Publishable key» que muestra `npx su
 npm run web
 ```
 
-Cuentas de demostración, todas con la contraseña `demo1234`: `plataforma@demo.test` (da de alta gimnasios), `admin@demo.test`, `coach@demo.test`, `atleta@demo.test` y `pendiente@demo.test`. Hay dos gimnasios, con códigos `box-demo` y `norte`; `coach` y `atleta` están en los dos. Los correos que manda la app en local se ven en http://127.0.0.1:54324. Para volver a los datos iniciales: `npx supabase db reset`.
+Cuentas de demostración, todas con la contraseña `demo1234`: `plataforma@demo.test` (da de alta gimnasios), `admin@demo.test`, `coach@demo.test`, `atleta@demo.test` y `pendiente@demo.test`. Hay dos gimnasios, con códigos `box-demo` y `norte`; `coach` y `atleta` están en los dos. Las cuentas nuevas hay que confirmarlas: los correos que manda la app en local se ven en http://127.0.0.1:54324. Para volver a los datos iniciales: `npx supabase db reset`.
 
 Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordenador en vez de `127.0.0.1` y ejecuta `npm start`.
 

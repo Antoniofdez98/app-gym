@@ -7,7 +7,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { Button, Notice, Screen } from '@/components/ui';
@@ -55,7 +55,15 @@ function Navigator() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
-  if (!ready) return null;
+  // Al iniciar sesión se deja puesta la pantalla anterior hasta tener la cuenta: si se desmontara,
+  // se perdería la ruta en la que estaba (por ejemplo, una invitación).
+  const next = { signedIn: !!session, active, isPlatformAdmin };
+  const [guards, setGuards] = useState<typeof next | null>(null);
+  if (ready && (guards?.signedIn !== next.signedIn || guards.active !== active || guards.isPlatformAdmin !== isPlatformAdmin)) {
+    setGuards(next);
+  }
+
+  if (!guards || (!ready && guards.signedIn)) return null;
   if (session && loadError) {
     return (
       <Screen>
@@ -68,20 +76,21 @@ function Navigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Protected guard={!!session && active}>
+      <Stack.Protected guard={guards.signedIn && guards.active}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
-      <Stack.Protected guard={!!session && !active}>
+      <Stack.Protected guard={guards.signedIn && !guards.active}>
         <Stack.Screen name="pending" />
       </Stack.Protected>
-      <Stack.Protected guard={!session}>
+      <Stack.Protected guard={!guards.signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={isPlatformAdmin}>
+      <Stack.Protected guard={guards.isPlatformAdmin}>
         <Stack.Screen name="platform" />
       </Stack.Protected>
       <Stack.Screen name="join/index" />
       <Stack.Screen name="join/[code]" />
+      <Stack.Screen name="invite/[token]" />
       <Stack.Screen name="reset-password" />
     </Stack>
   );

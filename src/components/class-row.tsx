@@ -39,7 +39,9 @@ export function StatusTag({ session }: { session: GymSession }) {
   if (session.cancelled) return <Tag tone="danger">Anulada</Tag>;
   switch (session.my_status) {
     case 'booked': return <Tag tone="success">Reservada</Tag>;
-    case 'waitlisted': return <Tag tone="warning">{`En espera: puesto ${session.my_position}`}</Tag>;
+    case 'waitlisted':
+      if (session.started) return <Tag tone="warning">Sin plaza</Tag>;
+      return <Tag tone="warning">{`En espera: puesto ${session.my_position}`}</Tag>;
     case 'attended': return <Tag tone="success">Asististe</Tag>;
     case 'no_show': return <Tag tone="danger">No asististe</Tag>;
     case 'late_cancelled': return <Tag tone="danger">Cancelada tarde</Tag>;

@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Choice, Field, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
+import { Card, Choice, Field, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
-import { shortDate, today } from '@/lib/format';
-import { useMembers, type MemberRow } from '@/lib/queries';
+import { money, shortDate, today } from '@/lib/format';
+import { useMembers, usePastPayments, type MemberRow } from '@/lib/queries';
 import { useColors } from '@/theme';
 
-type Filter = 'active' | 'pending' | 'none' | 'blocked';
+type Filter = 'active' | 'pending' | 'none' | 'blocked' | 'deleted';
 
 export default function Members() {
   const params = useLocalSearchParams<{ filter?: Filter }>();
@@ -26,13 +26,13 @@ export default function Members() {
 
   return (
     <Screen onRefresh={members.refetch}>
-      <Field label="Buscar por nombre o correo" value={search} onChangeText={setSearch} autoCapitalize="none" />
+      {filter !== 'deleted' && <Field label="Buscar por nombre o correo" value={search} onChangeText={setSearch} autoCapitalize="none" />}
       <Choice label="Mostrar" value={filter} onChange={setFilter} options={[
         { value: 'active', label: 'Activos' }, { value: 'pending', label: 'Por aceptar' },
-        { value: 'none', label: 'Sin tarifa' }, { value: 'blocked', label: 'Bloqueados' },
+        { value: 'none', label: 'Sin tarifa' }, { value: 'blocked', label: 'Bloqueados' }, { value: 'deleted', label: 'Cuentas borradas' },
       ]} />
-      <QueryState query={members} />
-      {shown?.length === 0 && <Txt tone="muted">No hay nadie en esta lista.</Txt>}
+      {filter === 'deleted' ? <PastPayments /> : <QueryState query={members} />}
+      {filter !== 'deleted' && shown?.length === 0 && <Txt tone="muted">No hay nadie en esta lista.</Txt>}
       <View style={{ gap: 8 }}>
         {shown?.map((m) => {
           const plan = current(m);
@@ -51,5 +51,27 @@ export default function Members() {
         })}
       </View>
     </Screen>
+  );
+}
+
+/** De quien borró su cuenta solo quedan los cobros, para que cuadren las cuentas del box. */
+function PastPayments() {
+  const payments = usePastPayments();
+  return (
+    <>
+      <Txt tone="muted">Tarifas que pagó gente que ya ha borrado su cuenta. No se guarda de quién eran.</Txt>
+      <QueryState query={payments} empty="No hay ninguna." />
+      {payments.data?.map((p) => (
+        <Card key={p.id}>
+          <View style={styles.between}>
+            <View style={{ flex: 1 }}>
+              <Txt variant="strong">{p.plan_name}</Txt>
+              <Txt variant="small" tone="muted">{`Del ${shortDate(p.starts_on)} al ${shortDate(p.ends_on)}`}</Txt>
+            </View>
+            <Txt variant="heading">{money(p.price_cents)}</Txt>
+          </View>
+        </Card>
+      ))}
+    </>
   );
 }

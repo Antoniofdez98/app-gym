@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(47);
+select plan(52);
 
 -- Escenario propio, independiente de los datos de demostración.
 truncate public.bookings, public.memberships, public.class_sessions, public.class_templates,
@@ -136,11 +136,30 @@ select lives_ok($$select update_member(pg_temp.uid(2), 'athlete', 'blocked')$$, 
 select is(pg_temp.st(5, 2), 'cancelled', 'bloquear libera sus reservas');
 select throws_ok($$select delete_my_account()$$, 'last_admin', 'el último administrador no puede borrarse');
 
+-- Lista de espera sin llegar a entrar ----------------------------------------
+reset role;
+insert into memberships (id, profile_id, plan_id, plan_name, kind, credits, price_cents, starts_on, ends_on)
+values (pg_temp.ses(8), pg_temp.uid(3), '40000000-0000-4000-8000-000000000002', 'Bono 1', 'pack', 1, 1000, current_date - 9, current_date + 60);
+update profiles set status = 'active' where id = pg_temp.uid(3);
+insert into bookings (session_id, profile_id, membership_id, status) values (pg_temp.ses(3), pg_temp.uid(3), pg_temp.ses(8), 'waitlisted');
+set local role authenticated;
+select pg_temp.login(3);
+select is((select used from get_memberships(pg_temp.uid(3))), 0, 'esperar sin entrar no gasta el bono');
+select is(book_class(pg_temp.ses(5))::text, 'booked', 'y puede usarlo en otra clase');
+select is((select used from get_memberships(pg_temp.uid(3))), 1, 'que sí lo gasta');
+select pg_temp.login(9);
+
 -- Horario: hora local constante aunque cambie el horario de verano ------------
 insert into class_templates (gym_id, class_type_id, weekday, start_time, duration_min, capacity)
 select pg_temp.gym(), '30000000-0000-4000-8000-000000000001', d, '18:00', 60, 10 from generate_series(1, 7) d;
 select is((select array_agg(distinct start_time) from get_sessions(pg_temp.gym()) s
   join class_sessions c on c.id = s.id where c.template_id is not null), array['18:00'], 'genera clases a la hora local');
+create temp table before as select count(*) n from class_sessions where template_id is not null;
+update gyms set timezone = 'Atlantic/Canary', booking_open_days = 21 where id = pg_temp.gym();
+select is((select array_agg(distinct start_time) from get_sessions(pg_temp.gym()) s
+  join class_sessions c on c.id = s.id where c.template_id is not null), array['18:00'], 'al cambiar de zona se mantiene la hora local');
+select ok((select count(*) from class_sessions where template_id is not null) - (select n from before) in (0, 1),
+  'y las clases no se duplican');
 select remove_template(id) from class_templates;
 select is((select count(*)::int from class_sessions where template_id is not null), 0, 'quitar el hueco borra las vacías');
 

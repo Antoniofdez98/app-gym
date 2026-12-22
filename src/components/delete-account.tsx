@@ -14,7 +14,7 @@ export function DeleteAccount() {
       <ErrorNotice error={remove.error} />
       <Button title="Borrar mi cuenta" kind="danger" busy={remove.isPending}
         onPress={() => confirm('¿Borrar tu cuenta?',
-          'Se borrarán, en todos tus boxes, tus datos, reservas, tarifas y resultados. No se puede deshacer.',
+          'Se borrarán, en todos tus boxes, tus datos, reservas, tarifas y resultados. Cada box conserva los cobros sin tu nombre y, si te bloqueó, el bloqueo. No se puede deshacer.',
           'Borrar cuenta', () => remove.mutate())} />
     </>
   );

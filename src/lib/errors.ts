@@ -18,6 +18,9 @@ const messages: Record<string, string> = {
   invalid_timezone: 'La zona horaria no existe. Ejemplo: Europe/Madrid.',
   gym_not_found: 'No hay ningún box con ese código. Revísalo con tu gimnasio.',
   already_member: 'Ya tienes una ficha en ese box.',
+  invite_not_found: 'Esta invitación ya se ha usado o ha caducado. Pide otra.',
+  invite_other_email: 'Esta invitación es para otro correo. Entra con esa cuenta.',
+  password_needed: 'Por seguridad, cierra la sesión y entra con tu contraseña para aceptar. Si no la sabes, pide una nueva.',
   last_platform_admin: 'Eres la única persona que lleva la plataforma. Añade a otra antes de borrar tu cuenta.',
   // Supabase Auth
   invalid_credentials: 'El correo o la contraseña no son correctos.',

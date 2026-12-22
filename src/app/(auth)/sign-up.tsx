@@ -2,15 +2,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthForm } from '@/components/auth-form';
-import { Button, ErrorNotice, Field, Notice } from '@/components/ui';
+import { Button, ErrorNotice, Field, Notice, Txt } from '@/components/ui';
 import { supabase, webUrl } from '@/lib/supabase';
 
 export default function SignUp() {
-  const params = useLocalSearchParams<{ code?: string }>();
+  const params = useLocalSearchParams<{ code?: string; invite?: string; email?: string }>();
   const [code, setCode] = useState(params.code ?? '');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(params.email ?? '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -30,7 +30,10 @@ export default function SignUp() {
     const result = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: name.trim(), phone: phone.trim(), gym_code: code.trim() }, emailRedirectTo: webUrl },
+      options: {
+        data: { full_name: name.trim(), phone: phone.trim(), gym_code: code.trim(), invite: params.invite },
+        emailRedirectTo: webUrl,
+      },
     });
     setError(result.error);
     setSent(!result.error && !result.data.session);
@@ -41,18 +44,24 @@ export default function SignUp() {
     return (
       <AuthForm title="Revisa tu correo">
         <Notice tone="success">{`Hemos enviado un enlace a ${email.trim()}. Ábrelo para confirmar tu cuenta y después entra.`}</Notice>
+        {params.invite && (
+          <Txt tone="muted">Si no te deja entrar con esta contraseña, ese correo ya tenía cuenta: usa «He olvidado mi contraseña» y vuelve a abrir la invitación.</Txt>
+        )}
         <Button title="Ir a entrar" onPress={() => router.dismissTo('/sign-in')} />
       </AuthForm>
     );
   }
 
   return (
-    <AuthForm title="Crea tu cuenta" intro="El gimnasio la revisará antes de que puedas reservar.">
-      <Field label="Código de tu box" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
-        hint="Te lo da tu gimnasio. Si vas a administrar uno, déjalo vacío." />
+    <AuthForm title="Crea tu cuenta" intro={params.invite ? 'Administrarás tu box en cuanto confirmes el correo.' : 'El gimnasio la revisará antes de que puedas reservar.'}>
+      {!params.invite && (
+        <Field label="Código de tu box" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
+          hint="Te lo da tu gimnasio. Si vas a administrar uno, usa el enlace de tu invitación." />
+      )}
       <Field label="Nombre y apellidos" value={name} onChangeText={setName} autoComplete="name" maxLength={80} />
       <Field label="Teléfono (opcional)" value={phone} onChangeText={setPhone} inputMode="tel" autoComplete="tel" maxLength={30} />
-      <Field label="Correo" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" autoComplete="email" />
+      <Field label="Correo" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" autoComplete="email"
+        editable={!params.invite} />
       <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password"
         hint="Al menos 8 caracteres." />
       <ErrorNotice error={error} />
