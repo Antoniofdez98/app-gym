@@ -10,8 +10,8 @@ import {
 } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
-import { addDays, money, today } from '@/lib/format';
-import { api, useAction, useMember, useMemberships, usePlans, type Membership, type PaidWith } from '@/lib/queries';
+import { addDays, compactDate, money, plural, today } from '@/lib/format';
+import { api, useAction, useAttendance, useMember, useMemberships, usePlans, type Membership, type PaidWith } from '@/lib/queries';
 
 export default function Member() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -33,6 +33,9 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
     update.mutate({ p_profile: member.id, p_role: values.role ?? member.role, p_status: values.status ?? member.status },
       { onSuccess: () => toast(done) });
 
+  const attendance = useAttendance(member.id).data;
+  const now = today(useGym().timezone);
+
   const pending = member.status === 'pending';
   return (
     <>
@@ -41,6 +44,11 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
         <View style={{ flex: 1 }}>
           <Txt variant="display" style={{ fontSize: 40, lineHeight: 41 }}>{member.full_name}</Txt>
           <Txt selectable tone="muted">{[member.email, member.phone].filter(Boolean).join(', ')}</Txt>
+          {attendance && member.role === 'athlete' && !pending && (
+            <Txt tone="muted">{attendance.last_visit
+              ? `Última clase: ${compactDate(attendance.last_visit, now)}. ${plural(attendance.last_30_days, 'día', 'días')} en el último mes.`
+              : 'Aún no ha venido a ninguna clase.'}</Txt>
+          )}
         </View>
       </View>
       <ErrorNotice error={update.error} />

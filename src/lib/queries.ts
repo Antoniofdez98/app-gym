@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
+import type { Absence } from './absences';
 import { useAuth, useGym } from './auth';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
 import type { Day } from './format';
@@ -275,6 +276,22 @@ export const usePendingTasks = () => {
   });
 };
 
+/** Quien deja de venir y a quien ya se ha contactado. */
+export const useAbsences = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'absences'],
+    queryFn: async () => (await supabase.rpc('get_absences', { p_gym: gym }).throwOnError()).data as Absence[],
+  });
+};
+
+export const useAttendance = (profile: string) =>
+  useQuery({
+    queryKey: ['attendance', profile],
+    queryFn: async () =>
+      (await supabase.rpc('get_attendance', { p_profile: profile }).throwOnError()).data[0] as { last_visit: Day | null; last_30_days: number },
+  });
+
 export const useCoaches = () => {
   const gym = useGym().id;
   return useQuery({
@@ -356,6 +373,10 @@ export const api = {
     const all = supabase.from('member_imports').delete().eq('gym_id', gym);
     return (id ? all.eq('id', id) : all).throwOnError();
   },
+  setFollowup: async (p: { profile: string; days?: number }) =>
+    supabase.rpc('set_followup', { p_profile: p.profile, p_days: p.days }).throwOnError(),
+  setAbsenceDays: async (p: { id: string; days: number }) =>
+    supabase.from('gyms').update({ absence_days: p.days }).eq('id', p.id).throwOnError(),
   updateProfile: async ({ id, ...values }: { id: string; full_name: string; phone: string | null }) =>
     supabase.from('profiles').update(values).eq('id', id).throwOnError(),
   setNotificationsOff: async (p: { id: string; off: string[] }) =>

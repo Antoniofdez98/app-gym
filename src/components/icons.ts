@@ -22,5 +22,6 @@ export { default as Tag } from 'lucide-react-native/icons/tag';
 export { default as Trash } from 'lucide-react-native/icons/trash';
 export { default as Tv } from 'lucide-react-native/icons/tv';
 export { default as User } from 'lucide-react-native/icons/user';
+export { default as UserMinus } from 'lucide-react-native/icons/user-minus';
 export { default as Users } from 'lucide-react-native/icons/users';
 export { default as X } from 'lucide-react-native/icons/x';

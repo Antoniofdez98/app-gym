@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { CalendarPlus, Clock, CreditCard, Dumbbell, NotebookPen, Settings, Tag, Users } from '@/components/icons';
+import { CalendarPlus, Clock, CreditCard, Dumbbell, NotebookPen, Settings, Tag, UserMinus, Users } from '@/components/icons';
 import { Button, Columns, Empty, List, QueryState, Row, Screen, Section } from '@/components/ui';
+import { isSnoozed } from '@/lib/absences';
 import { useAuth, useGym } from '@/lib/auth';
-import { longDay, plural, today } from '@/lib/format';
-import { usePendingTasks } from '@/lib/queries';
+import { listText, longDay, plural, today } from '@/lib/format';
+import { useAbsences, usePendingTasks } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 export default function Manage() {
@@ -26,6 +27,7 @@ export default function Manage() {
               <Section title="Gimnasio">
                 <List>
                   <Row href="/manage/members" left={<Glyph icon={Users} />} title="Socios" detail="Altas, tarifas contratadas y pagos" />
+                  <Row href="/manage/inactive" left={<Glyph icon={UserMinus} />} title="Dejan de venir" detail="A quién escribir para que vuelva" />
                   <Row href="/manage/schedule" left={<Glyph icon={Clock} />} title="Horario semanal" detail="Actividades y clases que se repiten" />
                   <Row href="/manage/plans" left={<Glyph icon={Tag} />} title="Tarifas" detail="Mensualidades y bonos" />
                   <Row href="/manage/payments" left={<Glyph icon={CreditCard} />} title="Cobros online" detail="Que tus socios paguen en la app" />
@@ -44,22 +46,27 @@ export default function Manage() {
 
 const Glyph = ({ icon: Icon }: { icon: typeof Users }) => <Icon color={useColors().text} size={22} />;
 
-/** Lo que alguien tiene que resolver: altas, cobros y renovaciones. */
+/** Lo que alguien tiene que resolver: altas, cobros y renovaciones, y a quién hay que recuperar. */
 function Pending() {
   const tasks = usePendingTasks();
   const now = today(useGym().timezone);
+  const away = useAbsences().data?.filter((a) => !isSnoozed(a, now)) ?? [];
   const requests = tasks.data?.filter((t) => t.kind === 'request') ?? [];
   const unpaid = tasks.data?.filter((t) => t.kind === 'unpaid') ?? [];
   const ending = tasks.data?.filter((t) => t.kind === 'ending') ?? [];
 
   return (
     <Section title="Por atender">
-      <QueryState query={tasks} empty="Todo al día." />
-      {!!tasks.data?.length && (
+      <QueryState query={tasks} empty={away.length ? undefined : 'Todo al día.'} />
+      {tasks.data && tasks.data.length + away.length > 0 && (
         <List>
           {requests.length > 0 && (
             <Row href={{ pathname: '/manage/members', params: { filter: 'pending' } }} left={<Badge tone="danger" />}
               title={plural(requests.length, 'alta por aceptar', 'altas por aceptar')} detail={requests.map((m) => m.full_name).join(', ')} />
+          )}
+          {away.length > 0 && (
+            <Row href="/manage/inactive" left={<Badge tone="warning" />}
+              title={plural(away.length, 'socio está dejando de venir', 'socios están dejando de venir')} detail={names(away.map((a) => a.full_name))} />
           )}
           {unpaid.map((m) => (
             <Row key={`u${m.profile_id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.profile_id } }} left={<Badge tone="warning" />}
@@ -74,6 +81,8 @@ function Pending() {
     </Section>
   );
 }
+
+const names = (all: string[]) => (all.length > 3 ? `${all.slice(0, 3).join(', ')} y ${all.length - 3} más` : listText(all));
 
 const Badge = ({ tone }: { tone: 'danger' | 'warning' | 'muted' }) => (
   <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: useColors()[tone] }} />
