@@ -229,17 +229,43 @@ isOneToOne: true
                   ]
                 },"gyms": {
                   Row: {
-                    "active": boolean,"booking_open_days": number,"brand_color": string | null,"cancel_deadline_minutes": number,"code": string,"created_at": string,"id": string,"logo_at": string | null,"logo_dark": boolean,"name": string,"online_payments": boolean,"timezone": string
+                    "absence_days": number,"active": boolean,"booking_open_days": number,"brand_color": string | null,"cancel_deadline_minutes": number,"code": string,"created_at": string,"id": string,"logo_at": string | null,"logo_dark": boolean,"name": string,"online_payments": boolean,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code": string,"created_at"?: string,"id"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name": string,"online_payments"?: boolean,"timezone"?: string
+                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code": string,"created_at"?: string,"id"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name": string,"online_payments"?: boolean,"timezone"?: string
                   }
                   Update: {
-                    "active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code"?: string,"created_at"?: string,"id"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name"?: string,"online_payments"?: boolean,"timezone"?: string
+                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code"?: string,"created_at"?: string,"id"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name"?: string,"online_payments"?: boolean,"timezone"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"member_followups": {
+                  Row: {
+                    "contacted_on": string,"gym_id": string,"profile_id": string,"snoozed_until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contacted_on": string,"gym_id": string,"profile_id": string,"snoozed_until": string
+                  }
+                  Update: {
+                    "contacted_on"?: string,"gym_id"?: string,"profile_id"?: string,"snoozed_until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_followups_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_followups_gym_id_profile_id_fkey"
+      columns: ["gym_id","profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["gym_id","id"]
+    }
                   ]
                 },"memberships": {
                   Row: {
@@ -545,6 +571,16 @@ isOneToOne: false
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"get_absences":
+{ Args: { "p_gym": string }; Returns: {
+              "contacted_on": string,"days_away": number,"email": string,"full_name": string,"kind": string,"last_visit": string,"phone": string,"plan_ends_on": string,"profile_id": string,"recent_per_week": number,"snoozed_until": string,"usual_per_week": number
+            }[]
+                           },
+"get_attendance":
+{ Args: { "p_profile": string }; Returns: {
+              "last_30_days": number,"last_visit": string
+            }[]
+                           },
 "get_attendees":
 { Args: { "p_session": string }; Returns: {
               "is_me": boolean,"name": string
@@ -628,6 +664,9 @@ isOneToOne: false
                            },
 "set_attendance":
 { Args: { "p_booking": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: undefined
+                           },
+"set_followup":
+{ Args: { "p_days"?: number,"p_profile": string }; Returns: undefined
                            },
 "set_gym_active":
 { Args: { "p_active": boolean,"p_gym": string }; Returns: undefined

@@ -79,6 +79,34 @@ join public.memberships m on m.profile_id = p.id
 where p.n <= case t.name when 'Halterofilia' then 10
   else 2 + (extract(hour from s.starts_at)::int * 5 + extract(day from s.starts_at)::int * 3) % 9 end;
 
+-- Doce semanas de historial, para ver quién deja de venir: Celia lo ha dejado, Bruno viene mucho
+-- menos y Vera se apuntó y aún no ha venido.
+select pg_temp.demo_user('00000000-0000-4000-a000-000000000301', 'celia@demo.test', 'Celia Ramos');
+select pg_temp.demo_user('00000000-0000-4000-a000-000000000302', 'bruno@demo.test', 'Bruno Ferrer');
+select pg_temp.demo_user('00000000-0000-4000-a000-000000000303', 'vera@demo.test', 'Vera Campos');
+insert into public.profiles (id, user_id, gym_id, email, full_name, phone, status, created_at)
+select id, id, '00000000-0000-4000-9000-000000000001', email, raw_user_meta_data ->> 'full_name', '600 000 000', 'active', now() - interval '90 days'
+from auth.users where email in ('celia@demo.test', 'bruno@demo.test', 'vera@demo.test');
+insert into public.memberships (profile_id, plan_id, plan_name, kind, price_cents, starts_on, ends_on, paid)
+select id, '00000000-0000-4000-b000-000000000001', 'Ilimitada', 'monthly', 7500,
+  current_date - case full_name when 'Vera Campos' then 20 else 90 end, current_date + 9, true
+from public.profiles where email in ('celia@demo.test', 'bruno@demo.test', 'vera@demo.test');
+insert into public.class_sessions (gym_id, class_type_id, coach_id, starts_at, duration_min, capacity)
+select '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000001', '00000000-0000-4000-a000-000000000002',
+  (current_date - n + time '18:00') at time zone 'Europe/Madrid', 60, 12
+from generate_series(1, 84) n where extract(isodow from current_date - n) < 6;
+insert into public.bookings (session_id, profile_id, membership_id, status)
+select s.id, p.id, m.id, 'attended'
+from public.class_sessions s
+cross join lateral (select current_date - (s.starts_at at time zone 'Europe/Madrid')::date as ago) d
+join public.profiles p on p.gym_id = s.gym_id
+join public.memberships m on m.profile_id = p.id
+where s.starts_at < now() and s.template_id is null and case p.email
+  when 'celia@demo.test' then d.ago >= 18 and d.ago % 2 = 0
+  when 'bruno@demo.test' then d.ago between 8 and 10 or (d.ago > 21 and d.ago % 2 = 1)
+  when 'atleta@demo.test' then d.ago % 3 = 0
+  else p.email like 'socio%' and (d.ago + ascii(right(p.full_name, 1))) % 3 = 0 end;
+
 insert into public.wods (gym_id, id, day, title, description, score_type, published) values
   ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-d000-000000000001', current_date, 'Fran',
     E'21-15-9 por tiempo:\n\nThrusters 43/30 kg\nDominadas\n\nLímite: 10 minutos', 'time', true),
