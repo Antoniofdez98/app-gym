@@ -21,8 +21,17 @@ async function signIn(page: Page, email: string, path: string) {
   await page.goto(path);
 }
 
-const fake = new FakeStripe('whsec_simulador', async (body, signature) =>
-  (await fetch(`${FUNCTIONS}/stripe-webhook`, { method: 'POST', body, headers: { 'Stripe-Signature': signature } })).status);
+/** Como Stripe, repite un aviso que no se ha recibido bien. Si no hay manera, la prueba lo dice. */
+const fake = new FakeStripe('whsec_simulador', async (body, signature) => {
+  let answer = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const response = await fetch(`${FUNCTIONS}/stripe-webhook`, { method: 'POST', body, headers: { 'Stripe-Signature': signature } });
+    if (response.ok) return response.status;
+    answer = `${response.status} ${await response.text()}`;
+    console.warn(`stripe-webhook, intento ${attempt}: ${answer}`);
+  }
+  throw new Error(`stripe-webhook no acepta el aviso: ${answer}`);
+});
 let account = '';
 
 /** La persona llega a la página de Stripe, paga (o no) y vuelve. */
