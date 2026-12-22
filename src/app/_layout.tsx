@@ -12,6 +12,7 @@ import { AppState, Platform } from 'react-native';
 
 import { FeedbackHost } from '@/components/feedback';
 import { Button, Notice, Screen } from '@/components/ui';
+import { useSystemAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useColors } from '@/theme';
 
@@ -28,6 +29,7 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  useSystemAppearance();
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));

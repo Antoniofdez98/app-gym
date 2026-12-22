@@ -3,10 +3,15 @@ import { useState } from 'react';
 import { DeleteAccount } from '@/components/delete-account';
 import { GymSwitcher } from '@/components/gym-switcher';
 import { MembershipCard } from '@/components/membership-card';
-import { Button, Columns, Disclosure, Empty, ErrorNotice, Field, List, QueryState, Row, Screen, Section, toast } from '@/components/ui';
+import { Button, Columns, Disclosure, Empty, ErrorNotice, Field, List, QueryState, Row, Screen, Section, Segments, toast, Txt } from '@/components/ui';
+import { setAppearance, useAppearance, type AppearanceMode } from '@/lib/appearance';
 import { useAuth, useGym, type Profile } from '@/lib/auth';
 import { today } from '@/lib/format';
 import { api, useAction, useMemberships } from '@/lib/queries';
+
+const APPEARANCES: { value: AppearanceMode; label: string }[] = [
+  { value: 'auto', label: 'Automática' }, { value: 'light', label: 'Clara' }, { value: 'dark', label: 'Oscura' },
+];
 
 /** La clave reinicia el formulario al cambiar de box: cada ficha tiene sus datos. */
 export default function ProfileTab() {
@@ -17,6 +22,7 @@ export default function ProfileTab() {
 function ProfileScreen({ profile }: { profile: Profile }) {
   const { isPlatformAdmin, signOut } = useAuth();
   const gym = useGym();
+  const appearance = useAppearance();
   const memberships = useMemberships(profile.id);
   const save = useAction(api.updateProfile);
   const [name, setName] = useState(profile.full_name);
@@ -48,15 +54,21 @@ function ProfileScreen({ profile }: { profile: Profile }) {
           </>
         )}
         aside={(
-          <Section title="Cuenta">
-            <List>
-              {isPlatformAdmin && <Row title="Gestionar los boxes" href="/platform" />}
-              <Row title="Unirme a otro box" href="/join" />
-              <Row title="Cambiar contraseña" href="/reset-password" />
-            </List>
-            <Button title="Cerrar sesión" kind="secondary" onPress={signOut} />
-            <DeleteAccount />
-          </Section>
+          <>
+            <Section title="Apariencia">
+              <Segments label="Apariencia" options={APPEARANCES} value={appearance} onChange={setAppearance} />
+              <Txt variant="small" tone="muted">{appearance === 'auto' ? 'Cambia sola, según esté tu dispositivo.' : 'Se guarda solo en este dispositivo.'}</Txt>
+            </Section>
+            <Section title="Cuenta">
+              <List>
+                {isPlatformAdmin && <Row title="Gestionar los boxes" href="/platform" />}
+                <Row title="Unirme a otro box" href="/join" />
+                <Row title="Cambiar contraseña" href="/reset-password" />
+              </List>
+              <Button title="Cerrar sesión" kind="secondary" onPress={signOut} />
+              <DeleteAccount />
+            </Section>
+          </>
         )} />
     </Screen>
   );

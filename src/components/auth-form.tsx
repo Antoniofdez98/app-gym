@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +17,8 @@ export function AuthForm({ title, intro, children }: { title: string; intro?: st
   const { profile } = useAuth();
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.background }}>
+      {/* En el móvil la barra de estado cae sobre la portada, que es oscura también con el tema claro. */}
+      {!wide && <StatusBar style="light" />}
       <DarkContext value>
         <View style={[styles.cover, wide ? styles.coverWide : { height: 128 + insets.top, paddingTop: insets.top }]}>
           <Txt variant={wide ? 'display' : 'title'} accessibilityRole="text" style={{ flexShrink: 1 }}>{profile?.gyms.name ?? 'App Gym'}</Txt>

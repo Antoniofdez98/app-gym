@@ -132,3 +132,22 @@ test('contraseña olvidada, desde otro dispositivo y con otra cuenta abierta', a
   await button(other, 'Guardar contraseña').click();
   await expect(other.getByText('La contraseña actual no es correcta.')).toBeVisible();
 });
+
+test('la apariencia elegida en Perfil se aplica y se recuerda', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await page.getByRole('link', { name: 'Perfil' }).or(page.getByRole('tab', { name: 'Perfil' })).filter({ visible: true }).first().click();
+  const scheme = () => page.evaluate(() => document.documentElement.style.colorScheme);
+  const option = (name: string) => page.getByRole('radio', { name, exact: true }).filter({ visible: true });
+  const title = page.getByRole('heading', { name: 'Apariencia' });
+  await expect(title).toHaveCSS('color', 'rgb(16, 18, 20)');
+  await option('Oscura').click();
+  await expect(title).toHaveCSS('color', 'rgb(245, 246, 247)');
+  await page.reload();
+  await expect(option('Oscura')).toBeChecked();
+  await expect(title).toHaveCSS('color', 'rgb(245, 246, 247)');
+  expect(await scheme()).toBe('dark');
+  await option('Automática').click();
+  await expect(title).toHaveCSS('color', 'rgb(16, 18, 20)');
+});

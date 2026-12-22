@@ -1,5 +1,6 @@
 import { createContext, use } from 'react';
-import { useColorScheme } from 'react-native';
+
+import { usePrefersDark } from '@/lib/appearance';
 
 // La interfaz es tinta sobre blanco: el color se reserva para las actividades (los discos) y los avisos.
 const light = {
@@ -47,8 +48,8 @@ export type Colors = typeof light;
 export const DarkContext = createContext(false);
 
 export const useIsDark = () => {
-  const system = useColorScheme() === 'dark';
-  return use(DarkContext) || system;
+  const dark = usePrefersDark();
+  return use(DarkContext) || dark;
 };
 export const useColors = (): Colors => (useIsDark() ? dark : light);
 
