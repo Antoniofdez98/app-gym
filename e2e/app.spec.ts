@@ -1,0 +1,130 @@
+/**
+ * Recorridos principales en el navegador. Hacen falta `npx supabase start` y la web compilada
+ * contra él (`npm run build:web`). Se pueden repetir sin volver a los datos iniciales.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+const MAIL = 'http://127.0.0.1:54324/api/v1';
+const unique = () => `${Date.now()}`.slice(-7);
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).last();
+const field = (page: Page, name: string) => page.getByLabel(name, { exact: true }).filter({ visible: true }).last();
+
+async function signIn(page: Page, email: string, password = 'demo1234') {
+  await field(page, 'Correo').fill(email);
+  await field(page, 'Contraseña').fill(password);
+  await button(page, 'Entrar').click();
+}
+
+/** El enlace del último correo a esa dirección con ese asunto. */
+async function mailLink(page: Page, to: string, subject: string) {
+  let link = '';
+  await expect(async () => {
+    const found = await (await page.request.get(`${MAIL}/search`, { params: { query: `to:${to} subject:"${subject}"` } })).json();
+    const mail = await (await page.request.get(`${MAIL}/message/${found.messages[0].ID}`)).json();
+    link = mail.HTML.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+  }).toPass();
+  return link;
+}
+
+let problems: string[];
+test.beforeEach(({ page }) => {
+  problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text())) problems.push(message.text());
+  });
+  page.on('dialog', (dialog) => dialog.accept());
+});
+test.afterEach(() => expect(problems).toEqual([]));
+
+test('una atleta reserva y cancela', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await button(page, 'Mañana').click();
+  const book = page.getByRole('button', { name: /^Reservar: / }).first();
+  const name = (await book.getAttribute('aria-label'))!.replace('Reservar: ', '');
+  await book.click();
+  await button(page, `Cancelar: ${name}`).click();
+  await expect(button(page, `Reservar: ${name}`)).toBeVisible();
+});
+
+test('una entrenadora no ve correos y apunta a un socio', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'coach@demo.test');
+  await button(page, 'Mañana').click();
+  await page.getByRole('link', { name: /Open Box/ }).first().click();
+  await field(page, 'Buscar por nombre').fill('atleta');
+  await button(page, 'Apuntar a Lucía Atleta').click();
+  await expect(button(page, 'Quitar a Lucía Atleta')).toBeVisible();
+  await expect(page.getByText('atleta@demo.test')).toHaveCount(0);
+  await button(page, 'Quitar a Lucía Atleta').click();
+  await expect(button(page, 'Quitar a Lucía Atleta')).toHaveCount(0);
+});
+
+test('quien administra busca a un socio y lo encuentra', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(button(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/members');
+  await field(page, 'Buscar por nombre o correo').fill('NEREA');
+  await expect(page.getByText('Iván Soler')).toHaveCount(0);
+  await page.getByText('Nerea Vidal').click();
+  await expect(page.getByText('socio2@demo.test')).toBeVisible();
+});
+
+test('quien espera el alta llega a la pantalla de espera', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'pendiente@demo.test');
+  await expect(page.getByText('Falta que el gimnasio te dé de alta')).toBeVisible();
+});
+
+test('la invitación de un box: cuenta nueva, correo y administración', async ({ page, browser }) => {
+  const email = `ana${unique()}@demo.test`;
+  await page.goto('/');
+  await signIn(page, 'plataforma@demo.test');
+  await button(page, 'Gestionar los boxes').click();
+  await field(page, 'Nombre').fill(`Box ${unique()}`);
+  await field(page, 'Correo de quien lo administrará').fill(email);
+  await button(page, 'Crear box').click();
+  const link = (await page.getByText(/^http.*\/invite\//).first().innerText()).trim();
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(link);
+  await button(guest, 'Crear mi cuenta').click();
+  await field(guest, 'Nombre y apellidos').fill('Ana Nueva');
+  await field(guest, 'Contraseña').fill('una-clave-larga');
+  await button(guest, 'Crear cuenta').click();
+  await expect(guest.getByText('Revisa tu correo')).toBeVisible();
+  await guest.goto(await mailLink(guest, email, 'Confirma tu cuenta'));
+  await button(guest, 'Continuar').click();
+  await expect(guest.getByText('Gestión').first()).toBeVisible();
+});
+
+test('contraseña olvidada, desde otro dispositivo y con otra cuenta abierta', async ({ page, browser }) => {
+  const email = 'socio9@demo.test';
+  await page.goto('/forgot');
+  await field(page, 'Correo').fill(email);
+  await button(page, 'Enviar enlace').click();
+  await expect(page.getByText(/recibirás el enlace/)).toBeVisible();
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto('/');
+  await signIn(other, 'atleta@demo.test');
+  await expect(button(other, 'Mañana')).toBeVisible();
+  await other.goto(await mailLink(other, email, 'Cambia tu contraseña'));
+  // Avisa antes de cambiar de cuenta.
+  await expect(other.getByText(/Ahora estás dentro como atleta@demo.test/)).toBeVisible();
+  await button(other, 'Continuar').click();
+  await field(other, 'Contraseña nueva').fill(`clave-larga-${unique()}`);
+  await button(other, 'Guardar contraseña').click();
+  await expect(button(other, 'Mañana')).toBeVisible();
+
+  // Sin el enlace del correo hace falta la contraseña actual.
+  await other.goto('/reset-password');
+  await field(other, 'Contraseña actual').fill('no-es-esta');
+  await field(other, 'Contraseña nueva').fill('tercera-clave-larga');
+  await button(other, 'Guardar contraseña').click();
+  await expect(other.getByText('La contraseña actual no es correcta.')).toBeVisible();
+});

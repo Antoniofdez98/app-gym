@@ -5,27 +5,27 @@ import { View } from 'react-native';
 import { MembershipCard } from '@/components/membership-card';
 import { Button, Card, Choice, confirm, ErrorNotice, Field, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
+import type { Tables } from '@/lib/database.types';
 import { addDays, money, parseDate, shortDate, today } from '@/lib/format';
-import { api, useAction, useMembers, useMemberships, usePlans, type MemberRow } from '@/lib/queries';
+import { api, useAction, useMember, useMemberships, usePlans } from '@/lib/queries';
 
 export default function Member() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const members = useMembers();
-  const member = members.data?.find((m) => m.id === id);
+  const member = useMember(id);
   return (
-    <Screen onRefresh={members.refetch}>
-      <QueryState query={members} />
-      {members.data && !member && <Txt tone="muted">Esta cuenta ya no existe.</Txt>}
-      {member && <Detail member={member} />}
+    <Screen onRefresh={member.refetch}>
+      <QueryState query={member} />
+      {member.data === null && <Txt tone="muted">Esta cuenta ya no existe.</Txt>}
+      {member.data && <Detail member={member.data} />}
     </Screen>
   );
 }
 
-function Detail({ member }: { member: MemberRow }) {
+function Detail({ member }: { member: Tables<'profiles'> }) {
   const { profile } = useAuth();
   const update = useAction(api.updateMember);
   const memberships = useMemberships(member.id);
-  const change = (values: Partial<Pick<MemberRow, 'role' | 'status'>>) =>
+  const change = (values: Partial<Pick<Tables<'profiles'>, 'role' | 'status'>>) =>
     update.mutate({ p_profile: member.id, p_role: values.role ?? member.role, p_status: values.status ?? member.status });
 
   return (

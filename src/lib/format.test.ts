@@ -42,6 +42,7 @@ test('números, dinero y resultados', () => {
   assert.equal(money(5990), '59,90 €');
   assert.equal(parseDuration('8:05'), 485);
   assert.equal(parseDuration('8:65'), null);
+  assert.equal(parseDuration('0:00'), null);
   assert.equal(formatScore('time', 485, 0), '8:05');
   assert.equal(formatScore('rounds_reps', 18, 7), '18 + 7');
   assert.equal(formatScore('weight', 82.5, 0), '82,5 kg');

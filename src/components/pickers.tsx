@@ -1,13 +1,12 @@
 import { Txt, Choice } from './ui';
 
-import { useClassTypes, useMembers } from '@/lib/queries';
+import { useClassTypes, useCoaches } from '@/lib/queries';
 
 export function CoachPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
-  const members = useMembers();
-  const coaches = members.data?.filter((m) => m.role !== 'athlete' && m.status === 'active') ?? [];
+  const coaches = useCoaches();
   return (
     <Choice label="Entrenador/a" value={value} onChange={onChange}
-      options={[{ value: null, label: 'Sin asignar' }, ...coaches.map((c) => ({ value: c.id, label: c.full_name }))]} />
+      options={[{ value: null, label: 'Sin asignar' }, ...(coaches.data ?? []).map((c) => ({ value: c.id, label: c.full_name }))]} />
   );
 }
 

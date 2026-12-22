@@ -84,7 +84,7 @@ export function money(cents: number): string {
 
 export function parseDuration(text: string): number | null {
   const match = text.trim().match(/^(\d{1,3}):([0-5]\d)$/);
-  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+  return (match && Number(match[1]) * 60 + Number(match[2])) || null; // 0:00 no es un tiempo
 }
 
 export function formatScore(type: ScoreType, score: number, extraReps: number): string {

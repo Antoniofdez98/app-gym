@@ -2,27 +2,20 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Card, Choice, Field, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
-import { useGym } from '@/lib/auth';
-import { money, shortDate, today } from '@/lib/format';
-import { useMembers, usePastPayments, type MemberRow } from '@/lib/queries';
+import { Button, Card, Choice, Field, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
+import { money, shortDate } from '@/lib/format';
+import { useMembers, usePastPayments, type MemberFilter } from '@/lib/queries';
 import { useColors } from '@/theme';
 
-type Filter = 'active' | 'pending' | 'none' | 'blocked' | 'deleted';
+type Filter = MemberFilter | 'deleted';
 
 export default function Members() {
   const params = useLocalSearchParams<{ filter?: Filter }>();
   const [filter, setFilter] = useState<Filter>(params.filter ?? 'active');
   const [search, setSearch] = useState('');
   const colors = useColors();
-  const members = useMembers();
-  const now = today(useGym().timezone);
-
-  const current = (m: MemberRow) => m.memberships.find((x) => x.starts_on <= now && x.ends_on >= now);
-  const text = search.trim().toLowerCase();
-  const shown = members.data?.filter((m) =>
-    (filter === 'none' ? m.status === 'active' && m.role === 'athlete' && !current(m) : m.status === filter)
-    && (m.full_name.toLowerCase().includes(text) || m.email.toLowerCase().includes(text)));
+  const members = useMembers(filter === 'deleted' ? 'active' : filter, search, filter !== 'deleted');
+  const shown = filter === 'deleted' ? undefined : members.data;
 
   return (
     <Screen onRefresh={members.refetch}>
@@ -32,24 +25,24 @@ export default function Members() {
         { value: 'none', label: 'Sin tarifa' }, { value: 'blocked', label: 'Bloqueados' }, { value: 'deleted', label: 'Cuentas borradas' },
       ]} />
       {filter === 'deleted' ? <PastPayments /> : <QueryState query={members} />}
-      {filter !== 'deleted' && shown?.length === 0 && <Txt tone="muted">No hay nadie en esta lista.</Txt>}
+      {shown?.length === 0 && <Txt tone="muted">No hay nadie en esta lista.</Txt>}
       <View style={{ gap: 8 }}>
-        {shown?.map((m) => {
-          const plan = current(m);
-          return (
+        {shown?.map((m) => (
             <Pressable key={m.id} accessibilityRole="link"
               onPress={() => router.push({ pathname: '/manage/member/[id]', params: { id: m.id } })}
               style={({ pressed }) => [styles.card, styles.between, { backgroundColor: colors.surface }, pressed && { opacity: 0.6 }]}>
               <View style={{ flex: 1 }}>
                 <Txt variant="strong">{m.full_name}</Txt>
-                <Txt variant="small" tone="muted">{plan ? `${plan.plan_name}, hasta el ${shortDate(plan.ends_on)}` : m.email}</Txt>
+                <Txt variant="small" tone="muted">{m.plan_ends_on ? `${m.plan_name}, hasta el ${shortDate(m.plan_ends_on)}` : m.email}</Txt>
               </View>
-              {m.memberships.some((x) => !x.paid) && <Tag tone="warning">Debe</Tag>}
+              {m.unpaid && <Tag tone="warning">Debe</Tag>}
               {m.role !== 'athlete' && <Tag tone="primary">{m.role === 'admin' ? 'Admin' : 'Coach'}</Tag>}
             </Pressable>
-          );
-        })}
+        ))}
       </View>
+      {shown && members.hasNextPage && (
+        <Button kind="secondary" title="Ver más" busy={members.isFetchingNextPage} onPress={() => members.fetchNextPage()} />
+      )}
     </Screen>
   );
 }

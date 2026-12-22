@@ -3,9 +3,9 @@ import { ChevronRight } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { QueryState, Screen, Section, styles, Txt } from '@/components/ui';
-import { useAuth, useGym } from '@/lib/auth';
-import { addDays, plural, shortDate, today } from '@/lib/format';
-import { useMembers } from '@/lib/queries';
+import { useAuth } from '@/lib/auth';
+import { plural, shortDate } from '@/lib/format';
+import { usePendingTasks } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 export default function Manage() {
@@ -33,33 +33,26 @@ export default function Manage() {
 
 /** Lo que alguien tiene que resolver: altas, cobros y renovaciones. */
 function Pending() {
-  const members = useMembers();
-  const now = today(useGym().timezone);
-  const soon = addDays(now, 7);
-  const requests = members.data?.filter((m) => m.status === 'pending') ?? [];
-  const active = members.data?.filter((m) => m.status === 'active') ?? [];
-  const unpaid = active.filter((m) => m.memberships.some((x) => !x.paid));
-  const ending = active.flatMap((m) => {
-    const last = m.memberships.map((x) => x.ends_on).sort().at(-1);
-    return last && last >= now && last <= soon ? [{ ...m, last }] : [];
-  });
-  const count = requests.length + unpaid.length + ending.length;
+  const tasks = usePendingTasks();
+  const requests = tasks.data?.filter((t) => t.kind === 'request') ?? [];
+  const unpaid = tasks.data?.filter((t) => t.kind === 'unpaid') ?? [];
+  const ending = tasks.data?.filter((t) => t.kind === 'ending') ?? [];
 
   return (
     <Section title="Por atender">
-      <QueryState query={members} />
-      {members.data && count === 0 && <Txt tone="muted">Todo al día.</Txt>}
+      <QueryState query={tasks} />
+      {tasks.data?.length === 0 && <Txt tone="muted">Todo al día.</Txt>}
       {requests.length > 0 && (
         <LinkRow href={{ pathname: '/manage/members', params: { filter: 'pending' } }}
           title={plural(requests.length, 'alta por aceptar', 'altas por aceptar')} detail={requests.map((m) => m.full_name).join(', ')} />
       )}
       {unpaid.map((m) => (
-        <LinkRow key={`u${m.id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }}
+        <LinkRow key={`u${m.profile_id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.profile_id } }}
           title={m.full_name} detail="Tiene una tarifa pendiente de pago" />
       ))}
       {ending.map((m) => (
-        <LinkRow key={`e${m.id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }}
-          title={m.full_name} detail={`Su tarifa termina el ${shortDate(m.last)}`} />
+        <LinkRow key={`e${m.profile_id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.profile_id } }}
+          title={m.full_name} detail={`Su tarifa termina el ${shortDate(m.ends_on)}`} />
       ))}
     </Section>
   );

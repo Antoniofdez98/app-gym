@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { useAuth, useGym } from './auth';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
@@ -66,16 +67,7 @@ export const useRoster = (session: string, enabled: boolean) =>
   useQuery({
     queryKey: ['sessions', 'roster', session],
     enabled,
-    queryFn: async () =>
-      (
-        await supabase
-          .from('bookings')
-          .select('id, status, profile_id, profiles (full_name)')
-          .eq('session_id', session)
-          .neq('status', 'cancelled')
-          .order('queued_at')
-          .throwOnError()
-      ).data,
+    queryFn: async () => (await supabase.rpc('get_roster', { p_session: session }).throwOnError()).data,
   });
 
 export const useMemberships = (profile: string) =>
@@ -210,23 +202,78 @@ export const usePastPayments = () => {
 
 export type GymRow = NonNullable<ReturnType<typeof useGyms>['data']>[number];
 
-export const useMembers = () => {
+export type MemberFilter = 'active' | 'pending' | 'none' | 'blocked';
+export type MemberRow = Omit<Returned<'search_members'>, 'email' | 'phone' | 'plan_name' | 'plan_ends_on'> & {
+  email: string | null;
+  phone: string | null;
+  plan_name: string | null;
+  plan_ends_on: Day | null;
+};
+
+/** Socios por páginas. El correo, el teléfono y la tarifa solo llegan a quien administra. */
+export const useMembers = (filter: MemberFilter, search: string, enabled = true) => {
   const gym = useGym().id;
-  return useQuery({
-    queryKey: ['members', gym],
-    queryFn: async () =>
-      (
-        await supabase
-          .from('profiles')
-          .select('*, memberships (plan_name, starts_on, ends_on, paid)')
-          .eq('gym_id', gym)
-          .order('full_name')
-          .throwOnError()
-      ).data,
+  const text = useDebounced(search.trim());
+  return useInfiniteQuery({
+    queryKey: ['members', gym, filter, text],
+    enabled,
+    placeholderData: keepPreviousData,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) =>
+      (await supabase.rpc('search_members', { p_gym: gym, p_filter: filter, p_search: text, p_offset: pageParam }).throwOnError())
+        .data as MemberRow[],
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.flat().length;
+      return last.length && loaded < last[0].total ? loaded : undefined;
+    },
+    select: (data) => data.pages.flat(),
   });
 };
 
-export type MemberRow = NonNullable<ReturnType<typeof useMembers>['data']>[number];
+export const useMember = (id: string) => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'one', id],
+    queryFn: async () =>
+      (await supabase.from('profiles').select().eq('gym_id', gym).eq('id', id).maybeSingle().throwOnError()).data,
+  });
+};
+
+export const usePendingTasks = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'tasks'],
+    queryFn: async () => (await supabase.rpc('get_pending_tasks', { p_gym: gym }).throwOnError()).data,
+  });
+};
+
+export const useCoaches = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'coaches'],
+    queryFn: async () => (await supabase.rpc('list_coaches', { p_gym: gym }).throwOnError()).data,
+  });
+};
+
+/** Los últimos cambios en quién administra el gimnasio. */
+export const useAdminLog = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['admin_log', gym],
+    queryFn: async () =>
+      (await supabase.from('admin_log').select().eq('gym_id', gym).order('id', { ascending: false }).limit(20).throwOnError()).data,
+  });
+};
+
+/** El valor cuando lleva un momento sin cambiar, para no consultar en cada tecla. */
+function useDebounced(value: string) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), 250);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return settled;
+}
 
 /** Una escritura que refresca todo: los datos son pocos y así nada queda desfasado. */
 export function useAction<Args = void, Result = unknown>(action: (args: Args) => Promise<Result>) {
@@ -268,7 +315,11 @@ export const api = {
     supabase.from('profiles').update(values).eq('id', id).throwOnError(),
   updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'cancel_deadline_minutes'>) =>
     supabase.from('gyms').update(values).eq('id', id).throwOnError(),
-  joinGym: async (code: string) => (await supabase.rpc('join_gym', { p_code: code }).throwOnError()).data,
+  joinGym: async (code: string) => {
+    const { data } = await supabase.rpc('join_gym', { p_code: code }).throwOnError();
+    if (!data) throw { message: 'gym_not_found' };
+    return data;
+  },
   createGym: async (args: Functions['create_gym']['Args']) => (await supabase.rpc('create_gym', args).throwOnError()).data,
   addGymAdmin: async (args: Functions['add_gym_admin']['Args']) =>
     (await supabase.rpc('add_gym_admin', args).throwOnError()).data,

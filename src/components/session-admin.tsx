@@ -29,7 +29,7 @@ export function SessionAdmin({ session }: { session: GymSession }) {
         {inClass.length > 0 && (
           <Card>
             {inClass.map((b) => {
-              const name = b.profiles.full_name;
+              const name = b.full_name;
               const toggle = (status: 'attended' | 'no_show') =>
                 attendance.mutate({ booking: b.id, status: b.status === status ? 'booked' : status });
               return (
@@ -54,9 +54,9 @@ export function SessionAdmin({ session }: { session: GymSession }) {
           <Card>
             {waiting.map((b, index) => (
               <View key={b.id} style={styles.between}>
-                <Txt style={{ flex: 1 }}>{`${index + 1}. ${b.profiles.full_name}`}</Txt>
-                {open && <Button small title="Quitar" kind="plain" label={`Quitar a ${b.profiles.full_name}`}
-                  onPress={() => remove(b.id, b.profiles.full_name)} />}
+                <Txt style={{ flex: 1 }}>{`${index + 1}. ${b.full_name}`}</Txt>
+                {open && <Button small title="Quitar" kind="plain" label={`Quitar a ${b.full_name}`}
+                  onPress={() => remove(b.id, b.full_name)} />}
               </View>
             ))}
           </Card>
@@ -68,9 +68,9 @@ export function SessionAdmin({ session }: { session: GymSession }) {
           <Card>
             {late.map((b) => (
               <View key={b.id} style={styles.between}>
-                <Txt style={{ flex: 1 }}>{b.profiles.full_name}</Txt>
+                <Txt style={{ flex: 1 }}>{b.full_name}</Txt>
                 {open ? (
-                  <Button small title="Perdonar" kind="secondary" label={`Perdonar a ${b.profiles.full_name}`}
+                  <Button small title="Perdonar" kind="secondary" label={`Perdonar a ${b.full_name}`}
                     onPress={() => cancel.mutate(b.id)} />
                 ) : <Tag tone="warning">Clase usada</Tag>}
               </View>
@@ -88,11 +88,11 @@ export function SessionAdmin({ session }: { session: GymSession }) {
 
 function AddMember({ session, taken }: { session: GymSession; taken: Set<string> }) {
   const [search, setSearch] = useState('');
-  const members = useMembers();
   const book = useAction(api.book);
-  const text = search.trim().toLowerCase();
+  const text = search.trim();
+  const members = useMembers('active', text, !!text);
   const found = !text ? [] : (members.data ?? [])
-    .filter((m) => m.status === 'active' && !taken.has(m.id) && m.full_name.toLowerCase().includes(text)).slice(0, 6);
+    .filter((m) => !taken.has(m.id)).slice(0, 6);
   return (
     <Section title="Apuntar a un socio">
       <Field label="Buscar por nombre" value={search} onChangeText={(v) => { setSearch(v); book.reset(); }} />

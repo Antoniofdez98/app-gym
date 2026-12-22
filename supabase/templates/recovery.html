@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es">
+  <body style="font-family: sans-serif; font-size: 16px; line-height: 1.5; color: #14181f">
+    <h2>Cambia tu contraseña</h2>
+    <p>Hemos recibido una petición para cambiar la contraseña de tu cuenta.</p>
+    <p>
+      <a href="{{ .SiteURL }}/confirm-email?token_hash={{ .TokenHash }}&type=recovery" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background: #1f4fc9; color: #ffffff; text-decoration: none">Elegir una contraseña nueva</a>
+    </p>
+    <p style="color: #5b6472">Si no la has pedido, no hagas nada: tu contraseña sigue siendo la misma.</p>
+  </body>
+</html>

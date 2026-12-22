@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "bookings": {
+            "admin_log": {
+                  Row: {
+                    "action": string,"by_platform": boolean,"created_at": string,"email": string,"gym_id": string,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"by_platform": boolean,"created_at"?: string,"email": string,"gym_id": string,"id"?: never
+                  }
+                  Update: {
+                    "action"?: string,"by_platform"?: boolean,"created_at"?: string,"email"?: string,"gym_id"?: string,"id"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_log_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bookings": {
                   Row: {
                     "id": string,"late_cancelled_at": string | null,"membership_id": string,"profile_id": string,"promoted_at": string | null,"queued_at": string,"session_id": string,"status": Database["public"]['Enums']["booking_status"]
                   }
@@ -401,9 +421,19 @@ isOneToOne: false
               "credits": number,"current": boolean,"ends_on": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"paid": boolean,"plan_name": string,"price_cents": number,"starts_on": string,"used": number,"weekly_limit": number
             }[]
                            },
+"get_pending_tasks":
+{ Args: { "p_gym": string }; Returns: {
+              "ends_on": string,"full_name": string,"kind": string,"profile_id": string
+            }[]
+                           },
 "get_ranking":
 { Args: { "p_wod": string }; Returns: {
               "extra_reps": number,"is_me": boolean,"name": string,"position": number,"rx": boolean,"score": number
+            }[]
+                           },
+"get_roster":
+{ Args: { "p_session": string }; Returns: {
+              "full_name": string,"id": string,"profile_id": string,"status": Database["public"]['Enums']["booking_status"]
             }[]
                            },
 "get_sessions":
@@ -420,6 +450,11 @@ isOneToOne: false
 "join_gym":
 { Args: { "p_code": string }; Returns: string
                            },
+"list_coaches":
+{ Args: { "p_gym": string }; Returns: {
+              "full_name": string,"id": string
+            }[]
+                           },
 "list_gyms":
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"admins": (string)[],"code": string,"expired": (string)[],"id": string,"invited": (string)[],"members": number,"name": string
@@ -430,6 +465,11 @@ isOneToOne: false
                            },
 "revoke_gym_invite":
 { Args: { "p_email": string,"p_gym": string }; Returns: undefined
+                           },
+"search_members":
+{ Args: { "p_filter"?: string,"p_gym": string,"p_offset"?: number,"p_search"?: string }; Returns: {
+              "email": string,"full_name": string,"id": string,"phone": string,"plan_ends_on": string,"plan_name": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"total": number,"unpaid": boolean
+            }[]
                            },
 "set_attendance":
 { Args: { "p_booking": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: undefined

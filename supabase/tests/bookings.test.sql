@@ -1,7 +1,9 @@
 begin;
+-- Solo aquí: las funciones de apoyo de la prueba las usa también `authenticated`.
+alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(52);
+select plan(55);
 
 -- Escenario propio, independiente de los datos de demostración.
 truncate public.bookings, public.memberships, public.class_sessions, public.class_templates,
@@ -135,6 +137,16 @@ select is(pg_temp.st(1, 1), 'booked', 'ampliar aforo hace entrar a la lista de e
 select lives_ok($$select update_member(pg_temp.uid(2), 'athlete', 'blocked')$$, 'bloquea a un socio');
 select is(pg_temp.st(5, 2), 'cancelled', 'bloquear libera sus reservas');
 select throws_ok($$select delete_my_account()$$, 'last_admin', 'el último administrador no puede borrarse');
+
+-- Pasar lista y puntuar -------------------------------------------------------
+select throws_ok($$select set_attendance(pg_temp.bid(1, 1), 'no_show')$$, 'class_not_started', 'no se pasa lista el día antes');
+reset role;
+insert into wods (gym_id, id, day, title, description, score_type, published)
+values (pg_temp.gym(), pg_temp.ses(9), current_date, 'Fran', '', 'time', true);
+set local role authenticated;
+select pg_temp.login(1);
+select throws_ok($$insert into wod_results (wod_id, profile_id, score) values (pg_temp.ses(9), pg_temp.uid(1), 0)$$, 'invalid_score', 'nadie acaba en 0:00');
+select throws_ok($$update profiles set full_name = '  ' where id = pg_temp.uid(1)$$, '23514', null, 'el nombre no puede quedar en blanco');
 
 -- Lista de espera sin llegar a entrar ----------------------------------------
 reset role;
