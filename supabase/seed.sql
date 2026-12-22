@@ -1,0 +1,86 @@
+-- Datos de demostración, solo para desarrollo local (`npx supabase db reset`).
+-- Todas las cuentas usan la contraseña «demo1234».
+
+create function pg_temp.demo_user(p_id uuid, p_email text, p_name text) returns void
+language sql as $$
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change, email_change_token_new)
+  values ('00000000-0000-0000-0000-000000000000', p_id, 'authenticated', 'authenticated', p_email,
+    extensions.crypt('demo1234', extensions.gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}', jsonb_build_object('full_name', p_name), now(), now(),
+    '', '', '', '');
+  insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at)
+  values (gen_random_uuid(), p_id, p_id::text, 'email',
+    jsonb_build_object('sub', p_id::text, 'email', p_email), now(), now());
+$$;
+
+select pg_temp.demo_user('00000000-0000-4000-a000-000000000001', 'admin@demo.test', 'Marta Admin');
+select pg_temp.demo_user('00000000-0000-4000-a000-000000000002', 'coach@demo.test', 'Dani Coach');
+select pg_temp.demo_user('00000000-0000-4000-a000-000000000003', 'atleta@demo.test', 'Lucía Atleta');
+select pg_temp.demo_user('00000000-0000-4000-a000-000000000004', 'pendiente@demo.test', 'Pablo Pendiente');
+select pg_temp.demo_user(('00000000-0000-4000-a000-0000000001' || lpad(n::text, 2, '0'))::uuid,
+  'socio' || n || '@demo.test',
+  (array['Iván Soler','Nerea Vidal','Hugo Prieto','Sara Molina','Óscar Peña','Claudia Rey',
+    'Marcos Gil','Irene Cano','Rubén Sanz','Alba Nieto','Jorge Luna','Elena Bravo'])[n])
+from generate_series(1, 12) n;
+
+update public.gym_settings set name = 'Box Demo';
+update public.profiles set status = 'active' where email <> 'pendiente@demo.test';
+update public.profiles set role = 'admin' where email = 'admin@demo.test';
+update public.profiles set role = 'coach' where email = 'coach@demo.test';
+
+insert into public.plans (id, name, kind, weekly_limit, credits, valid_days, price_cents) values
+  ('00000000-0000-4000-b000-000000000001', 'Ilimitada', 'monthly', null, null, null, 7500),
+  ('00000000-0000-4000-b000-000000000002', '3 días por semana', 'monthly', 3, null, null, 6000),
+  ('00000000-0000-4000-b000-000000000003', 'Bono 10 clases', 'pack', null, 10, 90, 8000);
+
+insert into public.memberships
+  (profile_id, plan_id, plan_name, kind, weekly_limit, credits, price_cents, starts_on, ends_on, paid)
+select p.id, t.id, t.name, t.kind, t.weekly_limit, t.credits, t.price_cents,
+  current_date - 5, current_date + 25, p.email <> 'socio4@demo.test'
+from public.profiles p
+join public.plans t on t.name = case when p.email = 'atleta@demo.test' then '3 días por semana' else 'Ilimitada' end
+where p.status = 'active';
+
+insert into public.class_types (id, name, color) values
+  ('00000000-0000-4000-c000-000000000001', 'WOD', '#2457D6'),
+  ('00000000-0000-4000-c000-000000000002', 'Halterofilia', '#D5282F'),
+  ('00000000-0000-4000-c000-000000000003', 'Gimnásticos', '#2E8B4F'),
+  ('00000000-0000-4000-c000-000000000004', 'Open Box', '#E0A100');
+
+insert into public.class_templates (class_type_id, coach_id, weekday, start_time, duration_min, capacity)
+select ('00000000-0000-4000-c000-00000000000' || c.type)::uuid, '00000000-0000-4000-a000-000000000002',
+  d, c.hour, 60, c.capacity
+from generate_series(1, 6) d
+cross join (values (1, '07:00'::time, 12), (1, '09:30', 12), (4, '13:00', 20), (1, '18:00', 12),
+  (2, '19:00', 8), (1, '20:00', 12), (3, '21:00', 10)) c (type, hour, capacity)
+where d < 6 or c.hour between '09:00' and '14:00';
+
+-- Ocupación variada; Halterofilia (8 plazas) queda completa y con lista de espera.
+insert into public.bookings (session_id, profile_id, membership_id, status, queued_at)
+select s.id, p.id, m.id,
+  (case when p.n <= s.capacity then 'booked' else 'waitlisted' end)::public.booking_status,
+  now() - make_interval(mins => 100 - p.n::int)
+from public.class_sessions s
+join public.class_types t on t.id = s.class_type_id
+cross join (select id, row_number() over (order by email) n from public.profiles where email like 'socio%') p
+join public.memberships m on m.profile_id = p.id
+where p.n <= case t.name when 'Halterofilia' then 10
+  else 2 + (extract(hour from s.starts_at)::int * 5 + extract(day from s.starts_at)::int * 3) % 9 end;
+
+insert into public.wods (id, day, title, description, score_type, published) values
+  ('00000000-0000-4000-d000-000000000001', current_date, 'Fran',
+    E'21-15-9 por tiempo:\n\nThrusters 43/30 kg\nDominadas\n\nLímite: 10 minutos', 'time', true),
+  ('00000000-0000-4000-d000-000000000002', current_date - 1, 'Cindy',
+    E'AMRAP 20 minutos:\n\n5 dominadas\n10 flexiones\n15 sentadillas', 'rounds_reps', true),
+  ('00000000-0000-4000-d000-000000000003', current_date + 1, 'Sentadilla trasera 5RM',
+    E'20 minutos para encontrar tu 5RM.\n\nDescansa 2-3 minutos entre series.', 'weight', false);
+insert into public.wod_results (wod_id, profile_id, score, extra_reps, rx)
+select '00000000-0000-4000-d000-000000000001'::uuid, p.id, 170 + p.n * 23, 0, p.n % 3 <> 0
+from (select id, row_number() over (order by email desc) n from public.profiles where email like 'socio%') p
+where p.n <= 7
+union all
+select '00000000-0000-4000-d000-000000000002'::uuid, p.id, 22 - p.n, p.n * 3, p.n % 4 <> 0
+from (select id, row_number() over (order by email) n from public.profiles where email like 'socio%') p
+where p.n <= 8;

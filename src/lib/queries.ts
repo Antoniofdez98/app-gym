@@ -1,0 +1,222 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { Database, Enums, Tables, TablesInsert } from './database.types';
+import type { Day } from './format';
+import { supabase } from './supabase';
+
+type Functions = Database['public']['Functions'];
+type Returned<F extends keyof Functions> = Functions[F]['Returns'] extends (infer Row)[] ? Row : never;
+
+// Los tipos generados no saben qué columnas de una función pueden ser null.
+export type GymSession = Omit<
+  Returned<'get_sessions'>,
+  'coach_id' | 'coach_name' | 'my_booking_id' | 'my_status' | 'my_position'
+> & {
+  coach_id: string | null;
+  coach_name: string | null;
+  my_booking_id: string | null;
+  my_status: Enums<'booking_status'> | null;
+  my_position: number | null;
+};
+export type Membership = Omit<Returned<'get_memberships'>, 'weekly_limit' | 'credits'> & {
+  weekly_limit: number | null;
+  credits: number | null;
+};
+
+export const defaultSettings = { name: 'Mi gimnasio', timezone: 'Europe/Madrid', booking_open_days: 7, cancel_deadline_minutes: 120 };
+
+export function useSettings() {
+  const query = useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => (await supabase.from('gym_settings').select().single().throwOnError()).data,
+    staleTime: 5 * 60_000,
+  });
+  return { ...(query.data ?? defaultSettings), loaded: query.isSuccess };
+}
+
+async function getSessions(args: Functions['get_sessions']['Args']) {
+  const { data } = await supabase.rpc('get_sessions', args).throwOnError();
+  return data as GymSession[];
+}
+
+export const useDaySessions = (day: Day) =>
+  useQuery({
+    queryKey: ['sessions', 'day', day],
+    queryFn: () => getSessions({ p_from: day, p_to: day }),
+    refetchInterval: 30_000,
+  });
+
+export const useSession = (id: string) =>
+  useQuery({
+    queryKey: ['sessions', 'one', id],
+    queryFn: async () => (await getSessions({ p_id: id }))[0] ?? null,
+    refetchInterval: 30_000,
+  });
+
+export const useMySessions = (from: Day) =>
+  useQuery({ queryKey: ['sessions', 'mine', from], queryFn: () => getSessions({ p_mine: true, p_from: from }) });
+
+export const useAttendees = (session: string) =>
+  useQuery({
+    queryKey: ['sessions', 'attendees', session],
+    queryFn: async () => (await supabase.rpc('get_attendees', { p_session: session }).throwOnError()).data,
+  });
+
+export const useRoster = (session: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['sessions', 'roster', session],
+    enabled,
+    queryFn: async () =>
+      (
+        await supabase
+          .from('bookings')
+          .select('id, status, profile_id, profiles (full_name)')
+          .eq('session_id', session)
+          .neq('status', 'cancelled')
+          .order('queued_at')
+          .throwOnError()
+      ).data,
+  });
+
+export const useMemberships = (profile?: string) =>
+  useQuery({
+    queryKey: ['memberships', profile ?? 'me'],
+    queryFn: async () =>
+      (await supabase.rpc('get_memberships', { p_profile: profile }).throwOnError()).data as Membership[],
+  });
+
+export const useWods = (day: Day) =>
+  useQuery({
+    queryKey: ['wods', 'day', day],
+    queryFn: async () =>
+      (
+        await supabase
+          .from('wods')
+          .select('*, class_types (name), wod_results (score, extra_reps, rx)')
+          .eq('day', day)
+          .order('title')
+          .throwOnError()
+      ).data,
+    placeholderData: keepPreviousData,
+  });
+
+export const useWod = (id: string | undefined) =>
+  useQuery({
+    queryKey: ['wods', 'one', id],
+    enabled: !!id,
+    queryFn: async () =>
+      (
+        await supabase
+          .from('wods')
+          .select('*, class_types (name), wod_results (score, extra_reps, rx, notes)')
+          .eq('id', id!)
+          .maybeSingle()
+          .throwOnError()
+      ).data,
+  });
+
+export const useRanking = (wod: string) =>
+  useQuery({
+    queryKey: ['wods', 'ranking', wod],
+    queryFn: async () => (await supabase.rpc('get_ranking', { p_wod: wod }).throwOnError()).data,
+  });
+
+export const useClassTypes = () =>
+  useQuery({
+    queryKey: ['class_types'],
+    queryFn: async () =>
+      (await supabase.from('class_types').select().eq('active', true).order('name').throwOnError()).data,
+  });
+
+export const useTemplates = () =>
+  useQuery({
+    queryKey: ['templates'],
+    queryFn: async () =>
+      (
+        await supabase
+          .from('class_templates')
+          .select('*, class_types (name, color), profiles (full_name)')
+          .eq('active', true)
+          .order('weekday')
+          .order('start_time')
+          .throwOnError()
+      ).data,
+  });
+
+export const usePlans = () =>
+  useQuery({
+    queryKey: ['plans'],
+    queryFn: async () =>
+      (await supabase.from('plans').select().eq('active', true).order('price_cents').throwOnError()).data,
+  });
+
+export const useMembers = () =>
+  useQuery({
+    queryKey: ['members'],
+    queryFn: async () =>
+      (
+        await supabase
+          .from('profiles')
+          .select('*, memberships (plan_name, starts_on, ends_on, paid)')
+          .order('full_name')
+          .throwOnError()
+      ).data,
+  });
+
+export type MemberRow = NonNullable<ReturnType<typeof useMembers>['data']>[number];
+
+/** Una escritura que refresca todo: los datos son pocos y así nada queda desfasado. */
+export function useAction<Args = void, Result = unknown>(action: (args: Args) => Promise<Result>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: action, onSettled: () => queryClient.invalidateQueries() });
+}
+
+export const api = {
+  book: async (p: { session: string; profile?: string }) =>
+    (await supabase.rpc('book_class', { p_session: p.session, p_profile: p.profile }).throwOnError()).data,
+  cancelBooking: async (id: string) =>
+    (await supabase.rpc('cancel_booking', { p_booking: id }).throwOnError()).data,
+  setAttendance: async (p: { booking: string; status: Enums<'booking_status'> }) =>
+    supabase.rpc('set_attendance', { p_booking: p.booking, p_status: p.status }).throwOnError(),
+  cancelSession: async (id: string) => supabase.rpc('cancel_session', { p_session: id }).throwOnError(),
+  updateSession: async ({ id, ...values }: { id: string; capacity: number; coach_id: string | null }) =>
+    supabase.from('class_sessions').update(values).eq('id', id).throwOnError(),
+  createSession: async (args: Functions['create_session']['Args']) =>
+    (await supabase.rpc('create_session', args).throwOnError()).data,
+  addTemplates: async (rows: TablesInsert<'class_templates'>[]) =>
+    supabase.from('class_templates').insert(rows).throwOnError(),
+  removeTemplate: async (id: string) =>
+    (await supabase.rpc('remove_template', { p_template: id }).throwOnError()).data,
+  addClassType: async (row: { name: string; color: string }) =>
+    supabase.from('class_types').insert(row).throwOnError(),
+  archiveClassType: async (id: string) =>
+    supabase.from('class_types').update({ active: false }).eq('id', id).throwOnError(),
+  addPlan: async (row: TablesInsert<'plans'>) => supabase.from('plans').insert(row).throwOnError(),
+  archivePlan: async (id: string) =>
+    supabase.from('plans').update({ active: false }).eq('id', id).throwOnError(),
+  assignMembership: async (args: Functions['assign_membership']['Args']) =>
+    supabase.rpc('assign_membership', args).throwOnError(),
+  updateMembership: async ({ id, ...values }: { id: string; paid?: boolean; ends_on?: Day }) =>
+    supabase.from('memberships').update(values).eq('id', id).throwOnError(),
+  deleteMembership: async (id: string) => supabase.from('memberships').delete().eq('id', id).throwOnError(),
+  updateMember: async (args: Functions['update_member']['Args']) =>
+    supabase.rpc('update_member', args).throwOnError(),
+  updateProfile: async ({ id, ...values }: { id: string; full_name: string; phone: string | null }) =>
+    supabase.from('profiles').update(values).eq('id', id).throwOnError(),
+  updateSettings: async (values: Omit<Tables<'gym_settings'>, 'id'>) =>
+    supabase.from('gym_settings').update(values).eq('id', true).throwOnError(),
+  saveWod: async ({ id, ...row }: TablesInsert<'wods'>) =>
+    id
+      ? supabase.from('wods').update(row).eq('id', id).throwOnError()
+      : supabase.from('wods').insert(row).throwOnError(),
+  deleteWod: async (id: string) => supabase.from('wods').delete().eq('id', id).throwOnError(),
+  saveResult: async (p: { wod: string; exists: boolean; score: number; extra_reps: number; rx: boolean; notes: string | null }) => {
+    const { wod, exists, ...values } = p;
+    // La lectura está limitada por RLS a los resultados propios, y la escritura también.
+    return exists
+      ? supabase.from('wod_results').update(values).eq('wod_id', wod).throwOnError()
+      : supabase.from('wod_results').insert({ wod_id: wod, ...values }).throwOnError();
+  },
+  deleteResult: async (wod: string) => supabase.from('wod_results').delete().eq('wod_id', wod).throwOnError(),
+  deleteAccount: async () => supabase.rpc('delete_my_account').throwOnError(),
+};

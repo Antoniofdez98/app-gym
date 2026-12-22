@@ -1,0 +1,84 @@
+import {
+  Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold,
+} from '@expo-google-fonts/barlow';
+import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { AppState, Platform } from 'react-native';
+
+import { Button, Notice, Screen } from '@/components/ui';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { useColors } from '@/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5_000,
+      // Los errores de Postgres no se arreglan repitiendo; los de red, sí.
+      retry: (count, error) => count < 2 && !(error as { code?: string }).code,
+    },
+  },
+});
+
+export default function RootLayout() {
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const subscription = AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <Navigator />
+      </AuthProvider>
+      <StatusBar style="auto" />
+    </QueryClientProvider>
+  );
+}
+
+function Navigator() {
+  const colors = useColors();
+  const { loading, session, profile, profileError, refreshProfile, signOut } = useAuth();
+  const [fontsLoaded, fontsError] = useFonts({
+    Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, BarlowCondensed_600SemiBold, BarlowCondensed_700Bold,
+  });
+  const ready = !loading && (fontsLoaded || !!fontsError);
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+  if (session && profileError) {
+    return (
+      <Screen>
+        <Notice tone="danger">No se ha podido cargar tu cuenta. Comprueba la conexión.</Notice>
+        <Button title="Reintentar" onPress={refreshProfile} />
+        <Button title="Cerrar sesión" kind="plain" onPress={signOut} />
+      </Screen>
+    );
+  }
+
+  const active = profile?.status === 'active';
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Protected guard={!!session && active}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!session && !active}>
+        <Stack.Screen name="pending" />
+      </Stack.Protected>
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Screen name="reset-password" />
+    </Stack>
+  );
+}
