@@ -54,25 +54,6 @@ test.afterAll(async () => {
   fake.close();
 });
 
-// Si algo falla, el registro dice en qué se quedó: qué peticiones, cuánto tardaron y qué se veía.
-let trail: string[];
-test.beforeEach(({ page }) => {
-  trail = [];
-  const start = Date.now();
-  const note = (what: string) => trail.push(`${String(Date.now() - start).padStart(6)} ${what}`);
-  const isMain = (url: string) => /functions|stripe|payment|rest\/v1|auth\/v1/.test(url);
-  page.on('request', (r) => { if (isMain(r.url())) note(`-> ${r.method()} ${r.url().slice(0, 120)}`); });
-  page.on('response', (r) => { if (isMain(r.url())) note(`<- ${r.status()} ${r.url().slice(0, 120)}`); });
-  page.on('requestfailed', (r) => note(`xx ${r.failure()?.errorText} ${r.url().slice(0, 120)}`));
-  page.on('framenavigated', (frame) => note(`== ${frame.url()}`));
-  page.on('console', (message) => note(`consola ${message.type()}: ${message.text().slice(0, 300)}`));
-});
-test.afterEach(async ({ page }, info) => {
-  if (info.status === info.expectedStatus) return;
-  const seen = await page.locator('body').innerText({ timeout: 2000 }).catch(String);
-  console.log(`${trail.slice(-60).join('\n')}\n--- ${page.url()}\n${seen.slice(0, 1500)}`);
-});
-
 test('un box conecta su cuenta y pone tarifas a la venta', async ({ page }) => {
   await signIn(page, 'admin@demo.test', '/manage/payments');
   await page.route('https://connect.stripe.test/**', async (route) => {
