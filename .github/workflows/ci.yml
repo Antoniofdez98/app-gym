@@ -41,3 +41,9 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key npm run build:web
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Registros de las Edge Functions
+        if: failure()
+        run: docker logs supabase_edge_runtime_app-gym
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright, path: test-results }
