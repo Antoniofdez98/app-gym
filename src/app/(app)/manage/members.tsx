@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -18,7 +18,8 @@ export default function Members() {
   const shown = filter === 'deleted' ? undefined : members.data;
 
   return (
-    <Screen sub title="Socios" onRefresh={members.refetch}>
+    <Screen sub title="Socios" onRefresh={members.refetch}
+      action={<Button small kind="secondary" title="Importar" label="Importar socios de otro programa" onPress={() => router.push('/manage/import')} />}>
       <View style={{ gap: 14 }}>
         {filter !== 'deleted' && (
           <Field label="Buscar por nombre o correo" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />

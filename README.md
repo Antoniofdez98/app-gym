@@ -19,6 +19,7 @@ Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tari
 
 - **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los boxes», con el correo de quien lo administrará, y le envía el enlace de invitación que aparece. El enlace sirve una vez, durante 7 días y solo con ese correo; se puede retirar o cambiar por otro. Quien lleva la plataforma no ve los datos de los socios, salvo que se invite como administrador de un gimnasio; esa invitación queda a la vista del gimnasio en Ajustes, «Cambios de administración».
 - **Unirse como socio:** con el código del gimnasio o su enlace, `https://tu-web/join/<código>`. El gimnasio acepta cada alta.
+- **Traer los socios de otro programa** (WodBuster o cualquiera): en Socios, «Importar», con un Excel (.xlsx), un CSV o la lista copiada y pegada. Las columnas se reconocen solas y se pueden corregir. No crea cuentas ni manda correos: cada persona se registra con ese mismo correo y, al confirmarlo, entra sin esperar y con la tarifa que tenía. Lo que nadie usa se borra a los 90 días. Falta probarlo con un archivo real de WodBuster.
 - **Datos personales:** el correo y el teléfono de un socio solo los ven esa persona y la administración de su gimnasio. Los entrenadores ven el nombre.
 
 Reglas de reserva (los plazos se cambian en Gestión, Ajustes):

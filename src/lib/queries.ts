@@ -300,6 +300,16 @@ export const useCoaches = () => {
   });
 };
 
+/** Importados de otra aplicación que aún no se han registrado. */
+export const useWaitingMembers = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['member_imports', gym],
+    queryFn: async () =>
+      (await supabase.from('member_imports').select('id, full_name, email, ends_on, plans (name)').eq('gym_id', gym).order('full_name').throwOnError()).data,
+  });
+};
+
 /** Los últimos cambios en quién administra el gimnasio. */
 export const useAdminLog = () => {
   const gym = useGym().id;
@@ -356,6 +366,13 @@ export const api = {
   deleteMembership: async (id: string) => supabase.from('memberships').delete().eq('id', id).throwOnError(),
   updateMember: async (args: Functions['update_member']['Args']) =>
     supabase.rpc('update_member', args).throwOnError(),
+  importMembers: async (p: { gym: string; rows: Omit<Tables<'member_imports'>, 'id' | 'gym_id' | 'created_at'>[] }) =>
+    (await supabase.rpc('import_members', { p_gym: p.gym, p_rows: p.rows }).throwOnError()).data[0],
+  /** Sin `id`, a todos. */
+  removeWaiting: async ({ gym, id }: { gym: string; id?: string }) => {
+    const all = supabase.from('member_imports').delete().eq('gym_id', gym);
+    return (id ? all.eq('id', id) : all).throwOnError();
+  },
   setFollowup: async (p: { profile: string; days?: number }) =>
     supabase.rpc('set_followup', { p_profile: p.profile, p_days: p.days }).throwOnError(),
   setAbsenceDays: async (p: { id: string; days: number }) =>
