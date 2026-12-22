@@ -33,7 +33,11 @@ function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> 
   const [published, setPublished] = useState(saved?.published ?? true);
   const gym = useGym();
   const save = useAction(api.saveWod);
-  const remove = useAction(api.deleteWod);
+  // Se cierra antes de refrescar: al refrescar, este formulario desaparece con el WOD.
+  const remove = useAction(async (id: string) => {
+    await api.deleteWod(id);
+    close();
+  });
   const date = parseDate(day);
 
   return (
@@ -55,7 +59,7 @@ function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> 
       {saved && (
         <Button title="Borrar WOD" kind="danger" busy={remove.isPending}
           onPress={() => confirm('¿Borrar este WOD?', 'También se borrarán los resultados apuntados.', 'Borrar',
-            () => remove.mutate(saved.id, { onSuccess: close }))} />
+            () => remove.mutate(saved.id))} />
       )}
     </>
   );
