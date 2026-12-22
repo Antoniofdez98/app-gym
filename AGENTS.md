@@ -49,7 +49,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Los errores de negocio se lanzan en SQL con un código y se traducen en `src/lib/errors.ts`.
 - Los días viajan como `AAAA-MM-DD` en la zona horaria del gimnasio. No uses la hora del dispositivo.
 - `Alert.alert` no funciona en web: usa `confirm` de `src/components/ui.tsx`, y `toast` para decir que algo ha salido bien.
-- Interfaz en tinta y blanco: el color se reserva para las actividades y los avisos (`src/theme.ts`). Todo se mira en claro y en oscuro: se elige en Perfil (`src/lib/appearance.ts`), así que usa `useColors` y no `useColorScheme`. Reutiliza `Screen`, `Columns`, `List`, `Row`, `Disclosure` y `Empty` de `ui.tsx` antes de crear piezas nuevas.
+- Interfaz en tinta y blanco: el color se reserva para las actividades, los avisos y el del gimnasio, que sustituye a la tinta en `primary`, `primaryEdge` y `accent` (`src/theme.ts`, corregido en `src/lib/contrast.ts` para que se lea). Usa `primary` con `onPrimary` para rellenar y `accent` para textos e iconos, nunca `primary` como color de texto. El logo se pinta con `GymLogo`. Todo se mira en claro y en oscuro: se elige en Perfil (`src/lib/appearance.ts`), así que usa `useColors` y no `useColorScheme`. Reutiliza `Screen`, `Columns`, `List`, `Row`, `Disclosure` y `Empty` de `ui.tsx` antes de crear piezas nuevas.
 - Los estados van con `aria-*` (`aria-checked`, `aria-disabled`…): `accessibilityState` no llega a la web. Lo que se marca usa `Option` o `Chip`; lo que lleva a otra pantalla es un `Link` (`Row` con `href`), no un `Pressable` con `onPress`.
 - Los botones de un formulario explican lo que falta con `needs`. Los días se eligen con `DateField`.
 - Los iconos se importan desde `src/components/icons.ts`, uno por uno.

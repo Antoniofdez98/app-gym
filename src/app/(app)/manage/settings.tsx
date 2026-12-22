@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { BrandEditor } from '@/components/brand-editor';
 import { ShareCode } from '@/components/share-code';
 import { Button, Columns, ErrorNotice, Field, List, QueryState, Row, Screen, Section, styles, toast } from '@/components/ui';
 import { useGym } from '@/lib/auth';
@@ -28,6 +29,7 @@ export default function Settings() {
           </>
         )}
         main={(
+          <>
       <Section title="Datos y reservas">
         <View style={styles.form}>
         <Field label="Nombre del gimnasio" value={name} onChangeText={setName} maxLength={60} />
@@ -44,6 +46,8 @@ export default function Settings() {
           }, { onSuccess: () => toast('Ajustes guardados') })} />
         </View>
       </Section>
+            <BrandEditor />
+          </>
         )} />
     </Screen>
   );

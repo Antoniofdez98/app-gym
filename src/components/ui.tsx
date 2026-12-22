@@ -33,7 +33,7 @@ export function Txt({ variant = 'body', tone = 'text', style, ...props }: TextPr
     <Text
       accessibilityRole={isHeading ? 'header' : undefined}
       {...props}
-      style={[variants[variant], { color: colors[tone] }, style]}
+      style={[variants[variant], { color: tone === 'primary' ? colors.accent : colors[tone] }, style]}
     />
   );
 }
@@ -320,7 +320,7 @@ export function Chip({ role, checked, label, spoken, onPress }: {
   const colors = useColors();
   return (
     <Option role={role} checked={checked} label={spoken} onPress={onPress}
-      style={[styles.chip, { backgroundColor: checked ? colors.primary : colors.background, borderColor: checked ? colors.primary : colors.border }]}>
+      style={[styles.chip, { backgroundColor: checked ? colors.primary : colors.background, borderColor: checked ? colors.primaryEdge : colors.border }]}>
       <Txt variant="small" style={{ color: checked ? colors.onPrimary : colors.text }}>{label}</Txt>
     </Option>
   );
@@ -355,7 +355,7 @@ export function Segments<T extends string | number>({ label, options, value, onC
         const checked = option.value === value;
         return (
           <Option key={option.value} role="radio" checked={checked} label={option.spoken} onPress={() => onChange(option.value)}
-            style={[styles.segment, checked && { backgroundColor: colors.primary }]}>
+            style={[styles.segment, checked && { backgroundColor: colors.primary, borderColor: colors.primaryEdge }]}>
             <Txt variant="small" numberOfLines={1} style={{ fontFamily: fonts.semibold, color: checked ? colors.onPrimary : colors.muted }}>{option.label}</Txt>
           </Option>
         );
@@ -410,7 +410,7 @@ export function QueryState({
   query: { isPending: boolean; error: unknown; data: unknown; refetch: () => unknown }; empty?: string;
 }) {
   const colors = useColors();
-  if (query.isPending) return <ActivityIndicator accessibilityLabel="Cargando" style={{ padding: 32 }} color={colors.primary} />;
+  if (query.isPending) return <ActivityIndicator accessibilityLabel="Cargando" style={{ padding: 32 }} color={colors.accent} />;
   if (query.error) {
     return (
       <View style={{ gap: 10, alignItems: 'flex-start' }}>
@@ -443,7 +443,7 @@ export const styles = StyleSheet.create({
   input: { minHeight: 50, minWidth: 0, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
   chip: { minHeight: 42, minWidth: 42, borderRadius: 21, borderWidth: 1, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
   segments: { flexDirection: 'row', borderRadius: 12, padding: 4, gap: 4 },
-  segment: { flex: 1, minHeight: 40, borderRadius: 9, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' },
+  segment: { flex: 1, minHeight: 40, borderRadius: 9, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 1, alignItems: 'center', justifyContent: 'center' },
   tag: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   notice: { borderRadius: 12, padding: 14 },
 });

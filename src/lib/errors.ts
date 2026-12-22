@@ -31,6 +31,8 @@ const messages: Record<string, string> = {
   already_paid: 'Esta tarifa ya está pagada o se está cobrando.',
   subscription_not_found: 'Esta cuota ya no está en marcha.',
   subscription_active: 'Todavía tienes una cuota automática. Cancélala en Perfil y vuelve a intentarlo.',
+  invalid_logo: 'Esa imagen no sirve como logo. Prueba con un PNG o un JPG.',
+  logo_too_big: 'La imagen pesa demasiado. Prueba con una más sencilla, sin fotos de fondo.',
   stripe_failed: 'Stripe no ha respondido bien. Vuelve a intentarlo en unos minutos.',
   // Supabase Auth
   invalid_credentials: 'El correo o la contraseña no son correctos.',

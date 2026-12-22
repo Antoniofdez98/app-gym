@@ -78,6 +78,26 @@ export const useRoster = (session: string, enabled: boolean) =>
     queryFn: async () => (await supabase.rpc('get_roster', { p_session: session }).throwOnError()).data,
   });
 
+/** El logo solo se vuelve a descargar si cambia: `static` lo salva de las recargas que hace cada acción. */
+export const useGymLogo = (gym: Pick<Tables<'gyms'>, 'id' | 'logo_at'> | null | undefined) =>
+  useQuery({
+    queryKey: ['gym-logo', gym?.id, gym?.logo_at],
+    enabled: !!gym?.logo_at,
+    staleTime: 'static',
+    gcTime: Infinity,
+    queryFn: async () =>
+      (await supabase.from('gym_logos').select('image').eq('gym_id', gym!.id).maybeSingle().throwOnError()).data?.image ?? null,
+  });
+
+/** Nombre, color y logo de un gimnasio para quien tiene su código pero todavía no su ficha. */
+export const useGymByCode = (code: string | undefined) =>
+  useQuery({
+    queryKey: ['gym-brand', code],
+    enabled: !!code,
+    staleTime: 'static',
+    queryFn: async () => (await supabase.rpc('gym_brand', { p_code: code! }).throwOnError()).data[0] ?? null,
+  });
+
 export const useMemberships = (profile: string) =>
   useQuery({
     queryKey: ['memberships', profile],
@@ -325,6 +345,11 @@ export const api = {
     supabase.from('profiles').update({ notifications_off: p.off }).eq('id', p.id).throwOnError(),
   updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'cancel_deadline_minutes'>) =>
     supabase.from('gyms').update(values).eq('id', id).throwOnError(),
+  setGymBrand: async (p: { gym: string; color: string | null; logo: string | null; logoDark: boolean }) =>
+    supabase.rpc('set_gym_brand', {
+      // Los tipos generados no saben que estos dos admiten null.
+      p_gym: p.gym, p_color: p.color as string, p_logo: p.logo as string, p_logo_dark: p.logoDark,
+    }).throwOnError(),
   joinGym: async (code: string) => {
     const { data } = await supabase.rpc('join_gym', { p_code: code }).throwOnError();
     if (!data) throw { message: 'gym_not_found' };
