@@ -35,13 +35,21 @@ Generador de plannings (pestaña Planning, para atletas y personal):
 - No usa IA ni servicios externos: combina el catálogo de `src/lib/planner/exercises.ts` con las reglas de `generate.ts`. Para añadir un ejercicio basta una línea en el catálogo.
 - Cada persona ve solo los suyos, y se guardan los 50 últimos.
 
+Socios que dejan de venir (Gestión, «Dejan de venir», solo para la administración):
+
+- Salen quienes llevan 14 días sin venir (el plazo se cambia ahí mismo), quienes en las tres últimas semanas vienen la mitad que antes o menos, y quienes tienen tarifa y no han venido nunca.
+- No sale quien ya tiene otra clase reservada, salvo que reserve y falte. Tampoco quien lleva más de dos meses sin tarifa.
+- Si nadie viene al box en cuatro días seguidos o más, se entiende que estaba cerrado y esos días no cuentan.
+- Si no se pasa lista, cuenta la reserva. Con la lista pasada, las faltas no cuentan como visita y el resultado es más fiable.
+- Desde ahí se abre WhatsApp, el teléfono o el correo con un mensaje propuesto. La app no envía nada por su cuenta. Al marcar a alguien como contactado se aparta hasta la fecha elegida, y se ve si ha vuelto.
+
 Avisos al móvil (solo en las apps de Android e iOS):
 
 | Quién | Cuándo |
 | --- | --- |
 | Atletas | Entran desde la lista de espera, se anula su clase, el personal les quita, les aceptan el alta, y un recordatorio de cada clase reservada |
 | Atletas | No se ha podido cobrar su cuota o su bono |
-| Administración | Alguien pide el alta |
+| Administración | Alguien pide el alta, y los lunes a las 10:00 si hay socios que dejan de venir |
 
 - El recordatorio sale una hora antes de que acabe el plazo para cancelar. Si eso cae antes de las 8:00, sale a las 20:00 del día anterior.
 - Cada persona elige los suyos en Perfil, «Avisos en el móvil», y por separado en cada box. Al cerrar sesión, ese móvil deja de recibirlos.

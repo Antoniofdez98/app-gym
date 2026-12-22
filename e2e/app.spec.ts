@@ -77,6 +77,22 @@ test('quien administra busca a un socio y lo encuentra', async ({ page }) => {
   await expect(page.getByText('socio2@demo.test')).toBeVisible();
 });
 
+test('quien administra ve quién deja de venir y apunta que le ha escrito', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/inactive');
+  await expect(page.getByText('Vera Campos')).toBeVisible();
+  await expect(page.getByText('Lucía Atleta')).toHaveCount(0);
+  await button(page, 'Ya he contactado con Celia Ramos').click();
+  await button(page, '2 semanas: Celia Ramos').click();
+  await expect(page.getByText('Celia Ramos')).toHaveCount(0);
+  await page.getByRole('radio', { name: /^Contactados/ }).click();
+  await expect(page.getByText(/Aún no ha vuelto/)).toBeVisible();
+  await button(page, 'Quitar de contactados a Celia Ramos').click();
+  await expect(page.getByText('Celia Ramos')).toHaveCount(0);
+});
+
 test('quien espera el alta llega a la pantalla de espera', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'pendiente@demo.test');

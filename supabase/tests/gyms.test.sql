@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(73);
+select plan(76);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -70,6 +70,9 @@ select throws_ok($$update class_sessions set coach_id = pg_temp.id(2, 1) where i
 select throws_ok($$insert into wod_results (wod_id, profile_id, score) values (pg_temp.id(7, 1), pg_temp.id(2, 2), 1)$$, '42501', null, 'no puntúa en un WOD de A');
 update gyms set name = 'Mío' where id = pg_temp.id(5, 1);
 select throws_ok($$update gyms set active = true where id = pg_temp.id(5, 2)$$, '42501', null, 'no decide si su gimnasio está abierto');
+select is_empty($$select * from get_absences(pg_temp.id(5, 1))$$, 'ni quién deja de venir a A');
+select is((select last_visit from get_attendance(pg_temp.id(2, 3))), null, 'ni cuándo vino un socio de A');
+select throws_ok($$select set_followup(pg_temp.id(2, 3), 14)$$, 'not_allowed', 'ni apunta que lo ha contactado');
 select throws_ok($$select create_gym('C', 'box-c', 'x@t.test')$$, 'not_allowed', 'no crea gimnasios');
 select is_empty('select * from list_gyms()', 'no lista los demás');
 select is((select array_agg(id) from workout_plans), array[pg_temp.id(7, 6)], 'solo ve sus propios plannings');
