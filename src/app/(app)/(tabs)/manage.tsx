@@ -1,35 +1,47 @@
-import { router, type Href } from 'expo-router';
-import { ChevronRight } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
+import { View } from 'react-native';
 
-import { QueryState, Screen, Section, styles, Txt } from '@/components/ui';
+import { CalendarPlus, Clock, Dumbbell, NotebookPen, Settings, Tag, Users } from '@/components/icons';
+import { Button, Columns, Empty, List, QueryState, Row, Screen, Section } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
-import { addDays, plural, shortDate, today } from '@/lib/format';
+import { addDays, longDay, plural, today } from '@/lib/format';
 import { useMembers } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 export default function Manage() {
   const { isAdmin } = useAuth();
   return (
-    <Screen>
-      {isAdmin && <Pending />}
-      <Section title="Clases y WOD">
-        <LinkRow href="/manage/new-class" title="Crear una clase suelta" detail="Fuera del horario semanal" />
-        <LinkRow href="/manage/wod" title="Añadir WOD" />
-        <LinkRow href="/planning" title="Generar un planning" detail="Para publicarlo como WOD o ponerlo en la pizarra" />
-      </Section>
-      {isAdmin && (
-        <Section title="Gimnasio">
-          <LinkRow href="/manage/members" title="Socios" detail="Altas, tarifas contratadas y pagos" />
-          <LinkRow href="/manage/schedule" title="Horario semanal" detail="Actividades y clases que se repiten" />
-          <LinkRow href="/manage/plans" title="Tarifas" detail="Mensualidades y bonos" />
-          <LinkRow href="/manage/settings" title="Ajustes" detail="Nombre, reservas y cancelaciones" />
-        </Section>
-      )}
-      {!isAdmin && <Txt tone="muted">Para pasar lista, abre la clase desde «Clases».</Txt>}
+    <Screen title="Gestión" columns>
+      <Columns asideFirst
+        main={(
+          <>
+            <Section title="Clases y WOD">
+              <List>
+                <Row href="/manage/wod" left={<Glyph icon={Dumbbell} />} title="Añadir WOD" />
+                <Row href="/manage/new-class" left={<Glyph icon={CalendarPlus} />} title="Crear una clase suelta" detail="Fuera del horario semanal" />
+                <Row href="/planning" left={<Glyph icon={NotebookPen} />} title="Generar un planning" detail="Para publicarlo o ponerlo en la pizarra" />
+              </List>
+            </Section>
+            {isAdmin && (
+              <Section title="Gimnasio">
+                <List>
+                  <Row href="/manage/members" left={<Glyph icon={Users} />} title="Socios" detail="Altas, tarifas contratadas y pagos" />
+                  <Row href="/manage/schedule" left={<Glyph icon={Clock} />} title="Horario semanal" detail="Actividades y clases que se repiten" />
+                  <Row href="/manage/plans" left={<Glyph icon={Tag} />} title="Tarifas" detail="Mensualidades y bonos" />
+                  <Row href="/manage/settings" left={<Glyph icon={Settings} />} title="Ajustes" detail="Nombre, reservas y cancelaciones" />
+                </List>
+              </Section>
+            )}
+          </>
+        )}
+        aside={isAdmin ? <Pending /> : (
+          <Empty action={<Button small title="Ver las clases" onPress={() => router.navigate('/')} />}>Para pasar lista, abre la clase.</Empty>
+        )} />
     </Screen>
   );
 }
+
+const Glyph = ({ icon: Icon }: { icon: typeof Users }) => <Icon color={useColors().text} size={22} />;
 
 /** Lo que alguien tiene que resolver: altas, cobros y renovaciones. */
 function Pending() {
@@ -48,33 +60,27 @@ function Pending() {
   return (
     <Section title="Por atender">
       <QueryState query={members} />
-      {members.data && count === 0 && <Txt tone="muted">Todo al día.</Txt>}
-      {requests.length > 0 && (
-        <LinkRow href={{ pathname: '/manage/members', params: { filter: 'pending' } }}
-          title={plural(requests.length, 'alta por aceptar', 'altas por aceptar')} detail={requests.map((m) => m.full_name).join(', ')} />
+      {members.data && count === 0 && <Empty>Todo al día.</Empty>}
+      {count > 0 && (
+        <List>
+          {requests.length > 0 && (
+            <Row href={{ pathname: '/manage/members', params: { filter: 'pending' } }} left={<Badge tone="danger" />}
+              title={plural(requests.length, 'alta por aceptar', 'altas por aceptar')} detail={requests.map((m) => m.full_name).join(', ')} />
+          )}
+          {unpaid.map((m) => (
+            <Row key={`u${m.id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }} left={<Badge tone="warning" />}
+              title={m.full_name} detail="Tiene una tarifa pendiente de pago" />
+          ))}
+          {ending.map((m) => (
+            <Row key={`e${m.id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }} left={<Badge tone="muted" />}
+              title={m.full_name} detail={`Su tarifa termina el ${longDay(m.last, now).toLowerCase()}`} />
+          ))}
+        </List>
       )}
-      {unpaid.map((m) => (
-        <LinkRow key={`u${m.id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }}
-          title={m.full_name} detail="Tiene una tarifa pendiente de pago" />
-      ))}
-      {ending.map((m) => (
-        <LinkRow key={`e${m.id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }}
-          title={m.full_name} detail={`Su tarifa termina el ${shortDate(m.last)}`} />
-      ))}
     </Section>
   );
 }
 
-function LinkRow({ href, title, detail }: { href: Href; title: string; detail?: string }) {
-  const colors = useColors();
-  return (
-    <Pressable accessibilityRole="link" onPress={() => router.push(href)}
-      style={({ pressed }) => [styles.card, styles.between, { backgroundColor: colors.surface }, pressed && { opacity: 0.6 }]}>
-      <View style={{ flex: 1 }}>
-        <Txt variant="strong">{title}</Txt>
-        {detail && <Txt variant="small" tone="muted" numberOfLines={2}>{detail}</Txt>}
-      </View>
-      <ChevronRight color={colors.muted} size={20} />
-    </Pressable>
-  );
-}
+const Badge = ({ tone }: { tone: 'danger' | 'warning' | 'muted' }) => (
+  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: useColors()[tone] }} />
+);

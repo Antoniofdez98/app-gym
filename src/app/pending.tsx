@@ -41,7 +41,7 @@ export default function Pending() {
           <Button title="Unirme a otro box" kind="secondary" onPress={() => router.push('/join')} />
         </>
       ) : <JoinForm />}
-      <Button title="Cerrar sesión" kind="secondary" onPress={signOut} />
+      <Button title="Cerrar sesión" kind="plain" onPress={signOut} />
       <DeleteAccount />
     </AuthForm>
   );

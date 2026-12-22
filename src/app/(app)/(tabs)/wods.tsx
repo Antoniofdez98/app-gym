@@ -1,71 +1,74 @@
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
+import { ChevronLeft, ChevronRight, Plus, Tv } from '@/components/icons';
+import { Button, Card, Empty, IconButton, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { addDays, formatScore, longDay, scoreTypeLabel, today, type Day } from '@/lib/format';
 import { useWods } from '@/lib/queries';
-import { useColors } from '@/theme';
 
 export default function Wods() {
-  const colors = useColors();
   const { isStaff } = useAuth();
   const now = today(useGym().timezone);
   const [picked, setDay] = useState<Day | null>(null);
   const day = picked ?? now;
   const wods = useWods(day);
+  const add = () => router.push({ pathname: '/manage/wod', params: { day } });
 
   return (
-    <Screen onRefresh={wods.refetch}>
-      <View style={styles.between}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Día anterior" hitSlop={10} onPress={() => setDay(addDays(day, -1))}>
-          <ChevronLeft color={colors.primary} size={28} />
-        </Pressable>
-        <Txt variant="title">{longDay(day, now)}</Txt>
-        <Pressable accessibilityRole="button" accessibilityLabel="Día siguiente" hitSlop={10} onPress={() => setDay(addDays(day, 1))}>
-          <ChevronRight color={colors.primary} size={28} />
-        </Pressable>
+    <Screen title="WOD" onRefresh={wods.refetch}
+      action={isStaff && <Button small icon={Plus} title="Añadir" label="Añadir WOD" onPress={add} />}>
+      <View style={[styles.between, { marginHorizontal: -10 }]}>
+        <IconButton icon={ChevronLeft} label="Día anterior" onPress={() => setDay(addDays(day, -1))} />
+        <View style={{ alignItems: 'center' }}>
+          <Txt variant="heading" aria-live="polite">{longDay(day, now)}</Txt>
+          {day !== now && <Button small kind="plain" title="Volver a hoy" onPress={() => setDay(null)} />}
+        </View>
+        <IconButton icon={ChevronRight} label="Día siguiente" onPress={() => setDay(addDays(day, 1))} />
       </View>
-      <QueryState query={wods} empty="Aún no hay WOD para este día." />
+      <QueryState query={wods} />
+      {wods.data?.length === 0 && (
+        <Empty action={isStaff ? <Button small title="Añadir WOD" onPress={add} /> : undefined}>
+          {day > now ? 'Todavía no se ha publicado el WOD de este día.' : 'No hay WOD para este día.'}
+        </Empty>
+      )}
       {wods.data?.map((wod) => {
         const mine = wod.wod_results[0];
         return (
-          <Card key={wod.id}>
-            <View style={styles.between}>
-              <Txt variant="title" style={{ flexShrink: 1 }}>{wod.title}</Txt>
-              {!wod.published && <Tag tone="warning">Borrador</Tag>}
+          <Card key={wod.id} style={{ padding: 20, gap: 16 }}>
+            <View style={{ gap: 4 }}>
+              <View style={styles.between}>
+                <Txt variant="display" style={{ flexShrink: 1 }}>{wod.title}</Txt>
+                {!wod.published && <Tag tone="warning">Borrador</Tag>}
+              </View>
+              <Txt variant="small" tone="muted">
+                {[wod.class_types?.name, scoreTypeLabel[wod.score_type]].filter(Boolean).join(', ')}
+              </Txt>
             </View>
-            <Txt variant="small" tone="muted">
-              {[wod.class_types?.name, scoreTypeLabel[wod.score_type]].filter(Boolean).join(' · ')}
-            </Txt>
-            <Txt selectable>{wod.description}</Txt>
+            <Txt selectable style={{ fontSize: 18, lineHeight: 27 }}>{wod.description}</Txt>
             {mine && (
-              <Tag tone="success">
-                {`Tu resultado: ${formatScore(wod.score_type, mine.score, mine.extra_reps)} ${mine.rx ? 'RX' : 'escalado'}`}
-              </Tag>
+              <View style={styles.row}>
+                <Tag tone="success">
+                  {`Tu resultado: ${formatScore(wod.score_type, mine.score, mine.extra_reps)} ${mine.rx ? 'RX' : 'escalado'}`}
+                </Tag>
+              </View>
             )}
-            <View style={styles.wrap}>
-              {wod.score_type !== 'none' && wod.published && (
-                <Button small title={mine ? 'Ver ranking' : 'Apuntar resultado'}
-                  onPress={() => router.push({ pathname: '/wod/[id]', params: { id: wod.id } })} />
-              )}
-              {isStaff && (
-                <Button small kind="secondary" title="Pizarra" label={`Ver ${wod.title} en la pizarra`}
+            {wod.score_type !== 'none' && wod.published && (
+              <Button title={mine ? 'Ver ranking' : 'Apuntar resultado'} kind={mine ? 'secondary' : 'primary'}
+                onPress={() => router.push({ pathname: '/wod/[id]', params: { id: wod.id } })} />
+            )}
+            {isStaff && (
+              <View style={styles.wrap}>
+                <Button small kind="secondary" icon={Tv} title="Pizarra" label={`Ver ${wod.title} en la pizarra`}
                   onPress={() => router.push({ pathname: '/board', params: { wod: wod.id } })} />
-              )}
-              {isStaff && (
-                <Button small kind="secondary" title="Editar"
+                <Button small kind="secondary" title="Editar" label={`Editar ${wod.title}`}
                   onPress={() => router.push({ pathname: '/manage/wod', params: { id: wod.id } })} />
-              )}
-            </View>
+              </View>
+            )}
           </Card>
         );
       })}
-      {isStaff && (
-        <Button kind="secondary" title="Añadir WOD" onPress={() => router.push({ pathname: '/manage/wod', params: { day } })} />
-      )}
     </Screen>
   );
 }

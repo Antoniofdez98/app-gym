@@ -1,7 +1,7 @@
+import { SofiaSans_400Regular, SofiaSans_500Medium, SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans';
 import {
-  Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold,
-} from '@expo-google-fonts/barlow';
-import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
+  SofiaSansExtraCondensed_700Bold, SofiaSansExtraCondensed_800ExtraBold,
+} from '@expo-google-fonts/sofia-sans-extra-condensed';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { FeedbackHost } from '@/components/feedback';
 import { Button, Notice, Screen } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useColors } from '@/theme';
@@ -37,6 +38,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <Navigator />
+        <FeedbackHost />
       </AuthProvider>
       <StatusBar style="auto" />
     </QueryClientProvider>
@@ -47,7 +49,7 @@ function Navigator() {
   const colors = useColors();
   const { loading, loadError, session, active, isPlatformAdmin, refresh, signOut } = useAuth();
   const [fontsLoaded, fontsError] = useFonts({
-    Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, BarlowCondensed_600SemiBold, BarlowCondensed_700Bold,
+    SofiaSans_400Regular, SofiaSans_500Medium, SofiaSans_700Bold, SofiaSansExtraCondensed_700Bold, SofiaSansExtraCondensed_800ExtraBold,
   });
   const ready = !loading && (fontsLoaded || !!fontsError);
 
@@ -66,7 +68,7 @@ function Navigator() {
   if (!guards || (!ready && guards.signedIn)) return null;
   if (session && loadError) {
     return (
-      <Screen>
+      <Screen title="Sin conexión">
         <Notice tone="danger">No se ha podido cargar tu cuenta. Comprueba la conexión.</Notice>
         <Button title="Reintentar" onPress={refresh} />
         <Button title="Cerrar sesión" kind="plain" onPress={signOut} />
@@ -92,6 +94,7 @@ function Navigator() {
       <Stack.Screen name="join/[code]" />
       <Stack.Screen name="invite/[token]" />
       <Stack.Screen name="reset-password" />
+      <Stack.Screen name="+not-found" />
     </Stack>
   );
 }

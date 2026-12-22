@@ -4,13 +4,18 @@ import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, QueryState, styles, Txt } from '@/components/ui';
+import { Button, Empty, QueryState, styles, Txt } from '@/components/ui';
 import { toWod } from '@/lib/planner/generate';
 import { useWod, useWorkoutPlan } from '@/lib/queries';
-import { useColors, wideLayout } from '@/theme';
+import { DarkContext, useColors, wideLayout } from '@/theme';
 
 /** El entrenamiento en grande, para la tele del box o para tenerlo a la vista. */
 export default function BoardScreen() {
+  // Siempre oscura: en una tele, el blanco deslumbra y se lee peor de lejos.
+  return <DarkContext value><BoardView /></DarkContext>;
+}
+
+function BoardView() {
   const params = useLocalSearchParams<{ wod?: string; plan?: string; day?: string }>();
   const wod = useWod(params.wod);
   const plan = useWorkoutPlan(params.plan);
@@ -21,17 +26,20 @@ export default function BoardScreen() {
   const session = plan.data?.sessions[Number(params.day ?? 0)];
   const shown = params.wod ? wod.data : session && toWod(plan.data!.options, session);
   const query = params.wod ? wod : plan;
+  const asked = !!(params.wod || params.plan);
   return (
     <View style={{
       flex: 1, backgroundColor: colors.background, gap: 12, padding: 16,
       paddingTop: insets.top + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16,
     }}>
       <View style={styles.between}>
-        <Txt variant="display" style={{ flex: 1 }}>{shown?.title ?? ''}</Txt>
+        <Txt variant="display" style={[{ flex: 1 }, width >= wideLayout && { fontSize: 72, lineHeight: 72 }]}>{shown?.title ?? ''}</Txt>
         <Button small kind="secondary" title="Cerrar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
-      <QueryState query={query} />
-      {!query.isPending && !query.error && !shown && <Txt tone="muted">Este entrenamiento ya no está disponible.</Txt>}
+      {asked && <QueryState query={query} />}
+      {(!asked || (!query.isPending && !query.error)) && !shown && (
+        <Empty>No hay ningún entrenamiento que mostrar. Abre la pizarra desde un WOD o un planning.</Empty>
+      )}
       {/* La clave vuelve a ajustar el tamaño si cambia la pantalla o el texto. */}
       {shown && <Board key={`${width}x${height}${shown.description}`} text={shown.description} width={width} />}
     </View>
@@ -67,7 +75,7 @@ function Board({ text, width }: { text: string; width: number }) {
         const heading = HEADING.test(part) ? lines.shift() : null;
         return (
           <View key={i} style={[styles.card, { backgroundColor: colors.surface, gap: size / 4, flexGrow: 1, flexBasis: wide ? '45%' : '100%' }]}>
-            {heading && <Txt variant="title" tone="primary" style={{ fontSize: size * 1.2, lineHeight: size * 1.4 }}>{heading}</Txt>}
+            {heading && <Txt variant="title" style={{ fontSize: size * 1.2, lineHeight: size * 1.4 }}>{heading}</Txt>}
             {lines.map((content, n) => (
               <Txt key={n} variant={content.startsWith('•') ? 'strong' : 'body'} style={line}>{content}</Txt>
             ))}

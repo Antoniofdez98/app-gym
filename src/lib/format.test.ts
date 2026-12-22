@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addDays, formatScore, longDay, money, parseDate, parseDuration, parseNumber, parseTime, shortDate, today, trainingDays } from './format.ts';
+import {
+  addDays, compactDate, formatScore, listText, longDay, money, monthDays, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
+  shortDate, today, trainingDays,
+} from './format.ts';
 
 test('el día de hoy es el del gimnasio, no el del dispositivo', () => {
   const night = new Date('2026-12-31T23:30:00Z');
@@ -24,6 +27,23 @@ test('reparte los entrenamientos por días de la semana', () => {
 test('nombres de los días', () => {
   assert.equal(longDay('2026-12-22'), 'Martes 22 de diciembre');
   assert.equal(longDay('2026-12-23', '2026-12-22'), 'Mañana');
+});
+
+test('el calendario empieza en lunes y no pierde días', () => {
+  assert.equal(monthName('2027-02-14'), 'Febrero 2027');
+  assert.equal(moveMonth('2027-01-31', 1), '2027-02-01');
+  assert.equal(moveMonth('2027-01-31', -1), '2026-12-01');
+  const may = monthDays('2027-05-20'); // el 1 de mayo de 2027 es sábado
+  assert.deepEqual(may.slice(0, 6), [null, null, null, null, null, '2027-05-01']);
+  assert.equal(may.at(-1), '2027-05-31');
+});
+
+test('fechas cortas y enumeraciones', () => {
+  assert.equal(compactDate('2026-12-24', '2026-12-22'), '24 dic');
+  assert.equal(compactDate('2027-01-16', '2026-12-22'), '16 ene');
+  assert.equal(compactDate('2027-12-16', '2026-12-22'), '16 dic 2027');
+  assert.equal(listText(['el nombre', 'el precio', 'el día']), 'el nombre, el precio y el día');
+  assert.equal(listText(['el nombre']), 'el nombre');
 });
 
 test('fechas y horas escritas a mano', () => {

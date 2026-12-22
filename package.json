@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/barlow": "^0.4.1",
-    "@expo-google-fonts/barlow-condensed": "^0.4.1",
+    "@expo-google-fonts/sofia-sans": "^0.4.3",
+    "@expo-google-fonts/sofia-sans-extra-condensed": "^0.4.2",
     "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-query": "^5.108.9",
     "expo": "~58.1.4",

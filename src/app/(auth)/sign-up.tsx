@@ -66,7 +66,7 @@ export default function SignUp() {
         hint="Al menos 8 caracteres." />
       <ErrorNotice error={error} />
       <Button title="Crear cuenta" onPress={submit} busy={busy}
-        disabled={!name.trim() || !email.trim() || password.length < 8} />
+        needs={{ 'tu nombre': !!name.trim(), 'el correo': !!email.trim(), 'una contraseña de 8 caracteres': password.length >= 8 }} />
       <Button title="Ya tengo cuenta" kind="plain" onPress={() => router.dismissTo('/sign-in')} />
     </AuthForm>
   );

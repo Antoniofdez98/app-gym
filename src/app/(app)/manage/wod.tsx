@@ -1,23 +1,26 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
+import { DateField } from '@/components/date-field';
+import { Trash } from '@/components/icons';
 import { ClassTypePicker } from '@/components/pickers';
-import { Button, Choice, confirm, ErrorNotice, Field, QueryState, Screen, Txt } from '@/components/ui';
+import { Button, Choice, confirm, Empty, ErrorNotice, Field, QueryState, Screen, styles, toast } from '@/components/ui';
 import { useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
-import { parseDate, scoreTypeLabel, shortDate, today, type ScoreType } from '@/lib/format';
+import { scoreTypeLabel, today, type ScoreType } from '@/lib/format';
 import { api, useAction, useWod } from '@/lib/queries';
 
 export default function WodEditor() {
   const { id, day } = useLocalSearchParams<{ id?: string; day?: string }>();
   const now = today(useGym().timezone);
   const wod = useWod(id);
-  if (!id) return <Screen><Form day={day ?? now} /></Screen>;
+  if (!id) return <Form day={day ?? now} />;
+  if (wod.data) return <Form day={wod.data.day} saved={wod.data} />;
   return (
-    <Screen>
+    <Screen sub>
       <QueryState query={wod} />
-      {wod.data === null && <Txt tone="muted">Este WOD ya no existe.</Txt>}
-      {wod.data && <Form day={wod.data.day} saved={wod.data} />}
+      {wod.data === null && <Empty>Este WOD ya no existe.</Empty>}
     </Screen>
   );
 }
@@ -25,7 +28,7 @@ export default function WodEditor() {
 const close = () => (router.canGoBack() ? router.back() : router.replace('/wods'));
 
 function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> }) {
-  const [day, setDay] = useState(shortDate(initialDay));
+  const [day, setDay] = useState(initialDay);
   const [title, setTitle] = useState(saved?.title ?? '');
   const [description, setDescription] = useState(saved?.description ?? '');
   const [scoreType, setScoreType] = useState<ScoreType>(saved?.score_type ?? 'time');
@@ -38,29 +41,35 @@ function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> 
     await api.deleteWod(id);
     close();
   });
-  const date = parseDate(day);
 
   return (
-    <>
-      <Field label="Día (día/mes/año)" value={day} onChangeText={setDay} />
-      <Field label="Título" value={title} onChangeText={setTitle} maxLength={80} />
-      <Field label="Entrenamiento" value={description} onChangeText={setDescription} multiline maxLength={4000} />
-      <Choice label="Cómo se puntúa" value={scoreType} onChange={setScoreType}
-        options={(Object.keys(scoreTypeLabel) as ScoreType[]).map((value) => ({ value, label: scoreTypeLabel[value] }))} />
-      <ClassTypePicker value={classType} onChange={setClassType} anyLabel="Todas" />
-      <Choice label="Visibilidad" value={published} onChange={setPublished}
-        options={[{ value: true, label: 'Publicado' }, { value: false, label: 'Borrador, solo personal' }]} />
-      <ErrorNotice error={save.error ?? remove.error} />
-      <Button title="Guardar WOD" busy={save.isPending} disabled={!date || !title.trim() || !description.trim()}
+    <Screen sub title={saved ? 'Editar WOD' : 'Nuevo WOD'} footer={(
+      <Button title={published ? 'Publicar WOD' : 'Guardar borrador'} busy={save.isPending}
+        needs={{ 'el título': !!title.trim(), 'el entrenamiento': !!description.trim() }}
         onPress={() => save.mutate({
-          id: saved?.id, gym_id: gym.id, day: date!, title: title.trim(), description: description.trim(),
+          id: saved?.id, gym_id: gym.id, day, title: title.trim(), description: description.trim(),
           score_type: scoreType, class_type_id: classType, published,
-        }, { onSuccess: close })} />
+        }, { onSuccess: () => { toast(published ? 'WOD publicado' : 'Borrador guardado'); close(); } })} />
+    )}>
+      <View style={styles.form}>
+        <DateField label="Día" value={day} onChange={setDay} />
+        <Field label="Título" value={title} onChangeText={setTitle} maxLength={80} placeholder="Fran" />
+        <Field label="Entrenamiento" value={description} onChangeText={setDescription} multiline maxLength={4000}
+          placeholder={'21-15-9 por tiempo:\n\nThrusters 43/30 kg\nDominadas'} />
+        <Choice label="Cómo se puntúa" value={scoreType} onChange={setScoreType}
+          options={(Object.keys(scoreTypeLabel) as ScoreType[]).map((value) => ({ value, label: scoreTypeLabel[value] }))} />
+        <ClassTypePicker value={classType} onChange={setClassType} anyLabel="Todas" />
+        <Choice label="Quién lo ve" value={published} onChange={setPublished}
+          options={[{ value: true, label: 'Todo el box' }, { value: false, label: 'Borrador, solo personal' }]} />
+      </View>
+      <ErrorNotice error={save.error ?? remove.error} />
       {saved && (
-        <Button title="Borrar WOD" kind="danger" busy={remove.isPending}
-          onPress={() => confirm('¿Borrar este WOD?', 'También se borrarán los resultados apuntados.', 'Borrar',
-            () => remove.mutate(saved.id))} />
+        <View style={{ alignItems: 'flex-start' }}>
+          <Button small icon={Trash} title="Borrar WOD" kind="danger" busy={remove.isPending}
+            onPress={() => confirm('¿Borrar este WOD?', 'También se borrarán los resultados apuntados.', 'Borrar',
+              () => remove.mutate(saved.id))} />
+        </View>
       )}
-    </>
+    </Screen>
   );
 }

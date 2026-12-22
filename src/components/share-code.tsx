@@ -23,7 +23,7 @@ export function ShareCode({ code }: { code: string }) {
     <Card>
       <View>
         <Txt variant="small" tone="muted">Código</Txt>
-        <Txt variant="title" selectable>{code}</Txt>
+        <Txt variant="title" accessibilityRole="text" selectable>{code}</Txt>
       </View>
       {webUrl && (
         <View>

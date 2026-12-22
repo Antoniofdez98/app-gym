@@ -1,19 +1,26 @@
-import type { ReactNode } from 'react';
+import { Link, router, type Href } from 'expo-router';
+import { useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/lib/errors';
-import { fonts, useColors, type Colors } from '@/theme';
+import { listText } from '@/lib/format';
+import { columnsLayout, fonts, useColors, wideLayout, type Colors } from '@/theme';
+
+import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff } from './icons';
+
+export { confirm, toast } from './feedback';
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'strong' | 'small';
 type Tone = 'text' | 'muted' | 'primary' | 'danger' | 'success' | 'warning';
 
 const variants: Record<Variant, TextStyle> = {
-  display: { fontFamily: fonts.display, fontSize: 36, lineHeight: 40 },
-  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30 },
-  heading: { fontFamily: fonts.displaySemibold, fontSize: 21, lineHeight: 25 },
+  display: { fontFamily: fonts.display, fontSize: 46, lineHeight: 46 },
+  title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34 },
+  heading: { fontFamily: fonts.displaySemibold, fontSize: 25, lineHeight: 28 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 },
   strong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
@@ -31,21 +38,70 @@ export function Txt({ variant = 'body', tone = 'text', style, ...props }: TextPr
   );
 }
 
-export function Screen({ children, onRefresh }: { children: ReactNode; onRefresh?: () => Promise<unknown> }) {
+export const useWide = () => useWindowDimensions().width >= wideLayout;
+
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+/**
+ * El marco de cada pantalla. Las que se abren encima de otra llevan `sub`: en el móvil el título
+ * y la flecha los pone la barra nativa; con el menú a la izquierda, los pone esta.
+ */
+export function Screen({ title, sub, action, footer, columns, onRefresh, children }: {
+  title?: string; sub?: boolean; action?: ReactNode;
+  /** Se queda fijo abajo: la acción principal, siempre a mano. */
+  footer?: ReactNode;
+  /** Deja sitio para dos columnas (`Columns`). */
+  columns?: boolean;
+  onRefresh?: () => Promise<unknown>; children: ReactNode;
+}) {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const wide = useWide();
+  const width = [styles.screen, wide && styles.screenWide, columns && { maxWidth: 1160 }];
+  const showTitle = title && (!sub || wide);
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.screen}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      refreshControl={
-        onRefresh && Platform.OS !== 'web' ? (
-          <RefreshControl refreshing={false} onRefresh={() => { onRefresh(); }} tintColor={colors.muted} />
-        ) : undefined
-      }>
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView
+        contentContainerStyle={[width, !!title && !sub && { paddingTop: insets.top + (wide ? 32 : 16) }, sub && !footer && { paddingBottom: 40 + insets.bottom }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        refreshControl={
+          onRefresh && Platform.OS !== 'web' ? (
+            <RefreshControl refreshing={false} onRefresh={() => { onRefresh(); }} tintColor={colors.muted} />
+          ) : undefined
+        }>
+        {sub && wide && (
+          <Pressable accessibilityRole="button" onPress={goBack} hitSlop={10} style={[styles.row, { gap: 6, alignSelf: 'flex-start', marginBottom: -8 }]}>
+            <ArrowLeft color={colors.muted} size={18} />
+            <Txt variant="small" tone="muted">Volver</Txt>
+          </Pressable>
+        )}
+        {(showTitle || action) && (
+          <View style={styles.between}>
+            {showTitle ? <Txt variant="display" style={{ flexShrink: 1 }}>{title}</Txt> : <View />}
+            {action}
+          </View>
+        )}
+        {children}
+      </ScrollView>
+      {footer && (
+        <View style={{ borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.background }}>
+          <View style={[width, styles.footer, sub && { paddingBottom: 12 + insets.bottom }]}>{footer}</View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Dos columnas si caben; si no, una debajo de otra (`asideFirst` pone antes la estrecha). */
+export function Columns({ main, aside, asideFirst }: { main: ReactNode; aside: ReactNode; asideFirst?: boolean }) {
+  const wide = useWindowDimensions().width >= columnsLayout;
+  const a = <View key="main" style={[styles.stack, wide && { flex: 5 }]}>{main}</View>;
+  const b = <View key="aside" style={[styles.stack, wide && { flex: 3 }]}>{aside}</View>;
+  return (
+    <View style={wide ? { flexDirection: 'row', alignItems: 'flex-start', gap: 48 } : styles.stack}>
+      {!wide && asideFirst ? [b, a] : [a, b]}
+    </View>
   );
 }
 
@@ -56,9 +112,9 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       <View style={styles.between}>
-        <Txt variant="heading">{title}</Txt>
+        <Txt variant="heading" style={{ flexShrink: 1 }}>{title}</Txt>
         {action}
       </View>
       {children}
@@ -66,90 +122,244 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
-type ButtonKind = 'primary' | 'secondary' | 'danger' | 'plain';
-
-export function Button({
-  title, onPress, kind = 'primary', busy, disabled, small, label,
-}: {
-  title: string; onPress: () => void; kind?: ButtonKind; busy?: boolean; disabled?: boolean; small?: boolean; label?: string;
+/** Un formulario o unas opciones que no hacen falta siempre: se abren al pulsar. */
+export function Disclosure({ title, detail, startOpen = false, children }: {
+  title: string; detail?: string; startOpen?: boolean; children: ReactNode;
 }) {
   const colors = useColors();
-  const [background, color] = {
-    primary: [colors.primary, colors.onPrimary],
-    secondary: [colors.primarySoft, colors.primary],
-    danger: [colors.dangerSoft, colors.danger],
-    plain: ['transparent', colors.primary],
-  }[kind];
-  const off = disabled || busy;
+  const [open, setOpen] = useState(startOpen);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!off, busy: !!busy }}
-      disabled={off}
-      hitSlop={small ? 6 : 0}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button, small && styles.buttonSmall, { backgroundColor: background },
-        disabled && { opacity: 0.45 }, pressed && { opacity: 0.75 },
-      ]}>
-      {/* El texto sigue ocupando su sitio para que el botón no cambie de ancho. */}
-      <Txt variant={small ? 'small' : 'strong'} style={{ color, opacity: busy ? 0 : 1 }} numberOfLines={1}>
-        {title}
-      </Txt>
-      {busy && <ActivityIndicator style={StyleSheet.absoluteFill} color={color} size="small" />}
-    </Pressable>
-  );
-}
-
-export function Field({ label, hint, style, ...props }: TextInputProps & { label: string; hint?: string }) {
-  const colors = useColors();
-  return (
-    <View style={{ gap: 5, flexGrow: 1, flexShrink: 1 }}>
-      <Txt variant="small">{label}</Txt>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.muted}
-        {...props}
-        style={[
-          styles.input,
-          { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface },
-          props.multiline && { minHeight: 150, paddingVertical: 11, textAlignVertical: 'top' },
-          style,
-        ]}
-      />
-      {hint && <Txt variant="small" tone="muted">{hint}</Txt>}
+    <View style={[styles.card, { backgroundColor: colors.surface, gap: 16 }]}>
+      <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)}
+        style={({ pressed }) => [styles.between, { margin: -16, padding: 16, minHeight: 60 }, pressed && { opacity: 0.6 }]}>
+        <View style={{ flex: 1 }}>
+          <Txt variant="strong">{title}</Txt>
+          {!!detail && !open && <Txt variant="small" tone="muted">{detail}</Txt>}
+        </View>
+        <View style={open && { transform: [{ rotate: '180deg' }] }}><ChevronDown color={colors.text} size={22} /></View>
+      </Pressable>
+      {open && children}
     </View>
   );
 }
 
-export function Choice<T extends string | number | boolean | null>({
-  label, options, value, onChange,
+/** Filas dentro de un mismo bloque, separadas por una línea. */
+export function List({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  const rows = (Array.isArray(children) ? children.flat(2) : [children]).filter(Boolean);
+  return (
+    <View style={{ borderRadius: 16, backgroundColor: colors.surface, paddingHorizontal: 16 }}>
+      {rows.map((row, i) => (
+        <View key={row.key ?? i} style={i > 0 && { borderTopWidth: 1, borderColor: colors.border }}>{row}</View>
+      ))}
+    </View>
+  );
+}
+
+export function Row({ title, detail, left, right, href, strong = true }: {
+  title: string; detail?: string; left?: ReactNode; right?: ReactNode; href?: Href; strong?: boolean;
+}) {
+  const colors = useColors();
+  const content = (
+    <>
+      {left}
+      <View style={{ flex: 1, paddingVertical: 11 }}>
+        <Txt variant={strong ? 'strong' : 'body'}>{title}</Txt>
+        {!!detail && <Txt variant="small" tone="muted">{detail}</Txt>}
+      </View>
+      {right}
+      {href && <ChevronRight color={colors.muted} size={20} />}
+    </>
+  );
+  // Un enlace de verdad: en la web se abre con el teclado y en otra pestaña.
+  if (href) return <Link href={href} asChild><Pressable style={styles.item}>{content}</Pressable></Link>;
+  return <View style={styles.item}>{content}</View>;
+}
+
+/** Las iniciales de una persona. */
+export function Avatar({ name, size = 38 }: { name: string; size?: number }) {
+  const colors = useColors();
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
+  return (
+    <View aria-hidden style={{
+      width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sunken,
+    }}>
+      <Txt variant="strong" style={{ fontSize: size * 0.37, lineHeight: size * 0.5 }}>{initials}</Txt>
+    </View>
+  );
+}
+
+type ButtonKind = 'primary' | 'secondary' | 'danger' | 'plain';
+
+export function Button({
+  title, onPress, kind = 'primary', busy, disabled, small, label, icon: Icon, needs,
 }: {
-  label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void;
+  title: string; onPress: () => void; kind?: ButtonKind; busy?: boolean; disabled?: boolean; small?: boolean; label?: string;
+  icon?: typeof ArrowLeft;
+  /** Lo que falta por rellenar, por ejemplo `{ 'el título': !!title }`. Bloquea el botón y lo explica debajo. */
+  needs?: Record<string, boolean>;
+}) {
+  const colors = useColors();
+  const [background, color] = {
+    primary: [colors.primary, colors.onPrimary],
+    secondary: [colors.sunken, colors.text],
+    danger: [colors.dangerSoft, colors.danger],
+    plain: ['transparent', colors.text],
+  }[kind];
+  const missing = Object.entries(needs ?? {}).filter(([, ok]) => !ok).map(([name]) => name);
+  const blocked = disabled || missing.length > 0;
+  const off = blocked || busy;
+  const button = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      aria-disabled={!!off}
+      aria-busy={!!busy}
+      disabled={off}
+      hitSlop={small ? 4 : 0}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button, small && styles.buttonSmall, kind === 'plain' && small && { paddingHorizontal: 6 }, { backgroundColor: background },
+        blocked && { opacity: 0.4 }, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+      ]}>
+      {/* El texto sigue ocupando su sitio para que el botón no cambie de ancho. */}
+      <View style={[styles.row, { gap: 7, opacity: busy ? 0 : 1 }]}>
+        {Icon && <Icon color={color} size={small ? 17 : 20} />}
+        <Txt variant={small ? 'small' : 'strong'} numberOfLines={1}
+          style={{ color, fontFamily: fonts.semibold, textDecorationLine: kind === 'plain' ? 'underline' : 'none' }}>
+          {title}
+        </Txt>
+      </View>
+      {busy && <ActivityIndicator style={StyleSheet.absoluteFill} color={color} size="small" />}
+    </Pressable>
+  );
+  if (!needs) return button;
+  return (
+    <View style={{ gap: 6 }}>
+      {button}
+      {missing.length > 0 && (
+        <Txt variant="small" tone="muted" style={{ textAlign: 'center' }}>{`Falta ${listText(missing)}`}</Txt>
+      )}
+    </View>
+  );
+}
+
+/** Un botón que es solo un icono. */
+export function IconButton({ icon: Icon, label, onPress, disabled, tone = 'text' }: {
+  icon: typeof ArrowLeft; label: string; onPress: () => void; disabled?: boolean; tone?: Tone;
 }) {
   const colors = useColors();
   return (
-    <View style={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} aria-disabled={!!disabled} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.icon, disabled && { opacity: 0.4 }, pressed && { backgroundColor: colors.sunken }]}>
+      <Icon color={colors[tone]} size={21} />
+    </Pressable>
+  );
+}
+
+export function Field({ label, hint, error, style, secureTextEntry, ...props }: TextInputProps & {
+  label: string; hint?: string; /** Por qué no vale lo escrito. */ error?: string | false | null;
+}) {
+  const colors = useColors();
+  const [shown, setShown] = useState(false);
+  return (
+    <View style={{ gap: 6, flexGrow: 1, flexShrink: 1 }}>
       <Txt variant="small">{label}</Txt>
-      <View style={styles.wrap}>
-        {options.map((option) => {
-          const selected = option.value === value;
-          return (
-            <Pressable
-              key={String(option.value)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              onPress={() => onChange(option.value)}
-              style={[
-                styles.chip,
-                { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border },
-              ]}>
-              <Txt variant="small" style={{ color: selected ? colors.onPrimary : colors.text }}>{option.label}</Txt>
-            </Pressable>
-          );
-        })}
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.muted}
+          secureTextEntry={secureTextEntry && !shown}
+          aria-invalid={!!error}
+          {...props}
+          style={[
+            styles.input,
+            { color: colors.text, borderColor: error ? colors.danger : colors.outline, backgroundColor: colors.background },
+            props.multiline && { minHeight: 190, paddingVertical: 12, textAlignVertical: 'top' },
+            props.editable === false && { backgroundColor: colors.surface, borderColor: colors.border },
+            secureTextEntry && { paddingRight: 50 },
+            style,
+          ]}
+        />
+        {secureTextEntry && (
+          <View style={{ position: 'absolute', right: 3, top: 3 }}>
+            <IconButton icon={shown ? EyeOff : Eye} tone="muted" label={shown ? 'Ocultar lo escrito' : 'Mostrar lo escrito'} onPress={() => setShown(!shown)} />
+          </View>
+        )}
       </View>
+      {error ? <Txt variant="small" tone="danger" aria-live="polite">{error}</Txt> : hint && <Txt variant="small" tone="muted">{hint}</Txt>}
+    </View>
+  );
+}
+
+/** En web, `Pressable` solo atiende la barra espaciadora si es un botón. */
+const pressWithSpace = (onPress: () => void) => Platform.OS === 'web' ? {
+  onKeyDown: (event: { key?: string; preventDefault: () => void }) => {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    onPress();
+  },
+} : {};
+
+/** Lo común a todo lo que se marca: anuncia su estado y se maneja con el teclado. */
+export function Option({ role, checked, label, onPress, style, children }: {
+  role: 'radio' | 'checkbox'; checked: boolean; label?: string; onPress: () => void;
+  style?: StyleProp<ViewStyle>; children?: ReactNode;
+}) {
+  return (
+    <Pressable accessibilityRole={role} accessibilityLabel={label} aria-checked={checked} onPress={onPress} {...pressWithSpace(onPress)}
+      style={({ pressed }) => [style, pressed && { opacity: 0.6 }]}>
+      {children}
+    </Pressable>
+  );
+}
+
+export function Chip({ role, checked, label, spoken, onPress }: {
+  role: 'radio' | 'checkbox'; checked: boolean; label: string; /** Si lo escrito va abreviado. */ spoken?: string; onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Option role={role} checked={checked} label={spoken} onPress={onPress}
+      style={[styles.chip, { backgroundColor: checked ? colors.primary : colors.background, borderColor: checked ? colors.primary : colors.border }]}>
+      <Txt variant="small" style={{ color: checked ? colors.onPrimary : colors.text }}>{label}</Txt>
+    </Option>
+  );
+}
+
+export function Choice<T extends string | number | boolean | null>({
+  label, options, value, onChange, hideLabel,
+}: {
+  label: string; options: { value: T; label: string; spoken?: string }[]; value: T; onChange: (value: T) => void; hideLabel?: boolean;
+}) {
+  return (
+    <View style={{ gap: 7 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {!hideLabel && <Txt variant="small">{label}</Txt>}
+      <View style={styles.wrap}>
+        {options.map((option) => (
+          <Chip key={String(option.value)} role="radio" checked={option.value === value} label={option.label} spoken={option.spoken}
+            onPress={() => onChange(option.value)} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Para pasar de una vista a otra de la misma pantalla. */
+export function Segments<T extends string | number>({ label, options, value, onChange }: {
+  label: string; options: { value: T; label: string; spoken?: string }[]; value: T; onChange: (value: T) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segments, { backgroundColor: colors.surface }]}>
+      {options.map((option) => {
+        const checked = option.value === value;
+        return (
+          <Option key={option.value} role="radio" checked={checked} label={option.spoken} onPress={() => onChange(option.value)}
+            style={[styles.segment, checked && { backgroundColor: colors.primary }]}>
+            <Txt variant="small" numberOfLines={1} style={{ fontFamily: fonts.semibold, color: checked ? colors.onPrimary : colors.muted }}>{option.label}</Txt>
+          </Option>
+        );
+      })}
     </View>
   );
 }
@@ -162,7 +372,7 @@ export function Tag({ children, tone }: { children: string; tone: keyof typeof s
   const colors = useColors();
   return (
     <View style={[styles.tag, { backgroundColor: colors[softOf[tone]] }]}>
-      <Txt variant="small" tone={tone}>{children}</Txt>
+      <Txt variant="small" tone={tone} style={{ fontSize: 13, lineHeight: 17, fontFamily: fonts.semibold }}>{children}</Txt>
     </View>
   );
 }
@@ -171,10 +381,21 @@ export function Notice({ tone, children }: { tone: keyof typeof softOf; children
   const colors = useColors();
   return (
     <View
-      accessibilityLiveRegion="polite"
+      aria-live="polite"
       accessibilityRole={tone === 'danger' ? 'alert' : undefined}
       style={[styles.notice, { backgroundColor: colors[softOf[tone]] }]}>
       <Txt tone={tone}>{children}</Txt>
+    </View>
+  );
+}
+
+/** Cuando no hay nada: qué irá ahí y qué se puede hacer. */
+export function Empty({ children, action }: { children: string; action?: ReactNode }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.card, { alignItems: 'flex-start', backgroundColor: colors.surface }]}>
+      <Txt tone="muted">{children}</Txt>
+      {action}
     </View>
   );
 }
@@ -189,7 +410,7 @@ export function QueryState({
   query: { isPending: boolean; error: unknown; data: unknown; refetch: () => unknown }; empty?: string;
 }) {
   const colors = useColors();
-  if (query.isPending) return <ActivityIndicator style={{ padding: 32 }} color={colors.primary} />;
+  if (query.isPending) return <ActivityIndicator accessibilityLabel="Cargando" style={{ padding: 32 }} color={colors.primary} />;
   if (query.error) {
     return (
       <View style={{ gap: 10, alignItems: 'flex-start' }}>
@@ -199,34 +420,30 @@ export function QueryState({
     );
   }
   if (empty && Array.isArray(query.data) && query.data.length === 0) {
-    return <Txt tone="muted" style={{ paddingVertical: 20 }}>{empty}</Txt>;
+    return <Empty>{empty}</Empty>;
   }
   return null;
 }
 
-/** Alert.alert no hace nada en web. */
-export function confirm(title: string, message: string, action: string, onConfirm: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n\n${message}`)) onConfirm();
-    return;
-  }
-  Alert.alert(title, message, [
-    { text: 'Volver', style: 'cancel' },
-    { text: action, style: 'destructive', onPress: onConfirm },
-  ]);
-}
-
 export const styles = StyleSheet.create({
-  screen: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, paddingBottom: 48, gap: 20 },
-  card: { borderRadius: 12, padding: 16, gap: 12 },
+  screen: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: 20, paddingBottom: 40, gap: 28 },
+  screenWide: { maxWidth: 760, alignSelf: 'flex-start', paddingHorizontal: 40, paddingTop: 32 },
+  footer: { paddingTop: 12, paddingBottom: 12, gap: 8 },
+  stack: { gap: 28 },
+  form: { gap: 18 },
+  card: { borderRadius: 16, padding: 16, gap: 14 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
   fields: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { minHeight: 48, borderRadius: 10, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  buttonSmall: { minHeight: 36, borderRadius: 8, paddingHorizontal: 14 },
-  input: { minHeight: 48, minWidth: 0, borderWidth: 1, borderRadius: 10, paddingHorizontal: 13, fontFamily: fonts.regular, fontSize: 16 },
-  chip: { minHeight: 38, borderRadius: 8, borderWidth: 1, paddingHorizontal: 13, justifyContent: 'center' },
-  tag: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
-  notice: { borderRadius: 10, padding: 13 },
+  button: { minHeight: 52, borderRadius: 12, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  buttonSmall: { minHeight: 40, borderRadius: 10, paddingHorizontal: 14 },
+  icon: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 50, minWidth: 0, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
+  chip: { minHeight: 42, minWidth: 42, borderRadius: 21, borderWidth: 1, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
+  segments: { flexDirection: 'row', borderRadius: 12, padding: 4, gap: 4 },
+  segment: { flex: 1, minHeight: 40, borderRadius: 9, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' },
+  tag: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  notice: { borderRadius: 12, padding: 14 },
 });

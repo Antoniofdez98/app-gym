@@ -19,7 +19,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1F4FC9",
+        "backgroundColor": "#101214",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -36,7 +36,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1F4FC9",
+          "backgroundColor": "#101214",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }
