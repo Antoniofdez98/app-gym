@@ -11,6 +11,7 @@ import {
 import { useAuth, useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
 import { addDays, compactDate, money, plural, today } from '@/lib/format';
+import { billing } from '@/lib/payments';
 import { api, useAction, useAttendance, useMember, useMemberships, usePlans, type Membership, type PaidWith } from '@/lib/queries';
 
 export default function Member() {
@@ -100,6 +101,7 @@ const PAYMENT: { value: PaidWith; label: string }[] = [
 ];
 
 function MembershipActions({ membership: { id, paid, paid_with, renews, online_status, ends_on: endsOn } }: { membership: Membership }) {
+  const { online_payments: sellsOnline } = useGym();
   const update = useAction(api.updateMembership);
   const remove = useAction(api.deleteMembership);
   const [editing, setEditing] = useState(false);
@@ -124,7 +126,12 @@ function MembershipActions({ membership: { id, paid, paid_with, renews, online_s
           <View style={styles.wrap}>
             {PAYMENT.map((p) => (
               <Button key={p.value} small title={p.label} busy={update.isPending}
-                onPress={() => update.mutate({ id, paid: true, paid_with: p.value }, { onSuccess: () => { setPaying(false); toast('Pago anotado'); } })} />
+                onPress={() => update.mutate({ id, paid: true, paid_with: p.value }, { onSuccess: () => {
+                  setPaying(false);
+                  toast('Pago anotado');
+                  // Si falla, el pago queda anotado igual: solo es para que no lo haga también en la app.
+                  if (sellsOnline) billing.closeCheckout(id).catch(() => {});
+                } })} />
             ))}
           </View>
         </View>

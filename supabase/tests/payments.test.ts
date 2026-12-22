@@ -159,6 +159,46 @@ test('quien ya tiene mensualidad empieza a pagar cuando acaba', async () => {
   assert.equal((await memberships('atleta'))[0].renews, true);
 });
 
+test('nadie paga dos veces lo mismo', async () => {
+  // Dos páginas a la vez: queda una.
+  await clear('socio1');
+  const pages = await Promise.all([open('socio1', { plan: UNLIMITED }), open('socio1', { plan: UNLIMITED })]);
+  assert.deepEqual(pages.map((p) => p.status).sort(), ['expired', 'open']);
+  const { subscription: first } = await fake.pay(pages.find((p) => p.status === 'open'));
+
+  // Cancela, contrata otra y quiere recuperar la primera.
+  const id = (await subscription('socio1')).id;
+  await call('socio1', { action: 'cancel', subscription: id });
+  const next = await open('socio1', { plan: UNLIMITED });
+  assert.deepEqual(await call('socio1', { action: 'cancel', subscription: id, undo: true }), {});
+  assert.equal(next.status, 'expired', 'recuperarla cierra la página de la otra');
+  await call('socio1', { action: 'cancel', subscription: id });
+  await fake.pay(await open('socio1', { plan: UNLIMITED }));
+  assert.equal((await call('socio1', { action: 'cancel', subscription: id, undo: true })).message, 'other_subscription');
+  assert.equal(first.cancel_at_period_end, true);
+
+  // Ha pagado, pero el aviso de Stripe aún no ha llegado.
+  await clear('socio2');
+  const assign = async () => (await people.admin.rpc('assign_membership', {
+    p_profile: ids.socio2, p_plan: UNLIMITED, p_starts_on: new Date().toISOString().slice(0, 10), p_paid: false,
+  }).throwOnError()).data as string;
+  let membership = await assign();
+  const late = await open('socio2', { membership });
+  late.status = 'complete';
+  late.payment_intent = fake.intent(account, 'succeeded', 'card', 7500, late.payment_intent_data.metadata).id;
+  assert.equal((await call('socio2', { action: 'checkout', membership })).message, 'already_paid');
+
+  // El gimnasio lo cobra en mano con la página abierta.
+  membership = await assign();
+  const page = await open('socio2', { membership });
+  assert.equal((await call('socio3', { action: 'close_checkout', membership })).message, 'not_allowed');
+  assert.equal((await call('coach', { action: 'close_checkout', membership })).message, 'not_allowed');
+  await call('admin', { action: 'close_checkout', membership: id });
+  assert.equal(page.status, 'open');
+  await call('admin', { action: 'close_checkout', membership });
+  assert.equal(page.status, 'expired');
+});
+
 test('una suscripción se renueva, falla, se recupera y se acaba', async () => {
   await clear('socio3');
   const { subscription: sub } = await fake.pay(await open('socio3', { plan: UNLIMITED }));

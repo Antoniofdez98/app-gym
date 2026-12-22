@@ -120,6 +120,7 @@ export class FakeStripe {
   /** Alguien paga en la página de Stripe. Con `sepa_debit`, el dinero tarda en confirmarse. */
   async pay(session: any, method = 'card') {
     const done = method === 'sepa_debit' ? 'processing' : 'succeeded';
+    if (session.status !== 'open') throw new Error('La página de pago está cerrada');
     session.status = 'complete';
     const price = session.line_items[0].price_data;
     if (session.mode === 'payment') {
