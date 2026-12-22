@@ -50,7 +50,8 @@ function Plan({ now }: { now: Day }) {
   if (!current) return <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para poder reservar.</Empty>;
   return (
     <View style={{ gap: 8 }}>
-      <UsageBar membership={current} />
+      {/* Solo los bonos se van gastando; una mensualidad con límite semanal no es algo que se acabe. */}
+      {current.kind === 'pack' && <UsageBar membership={current} />}
       <Txt variant="small" tone="muted">
         {`${current.plan_name}: ${usage(current).toLowerCase()}. Hasta el ${compactDate(current.ends_on, now)}.`}
       </Txt>
