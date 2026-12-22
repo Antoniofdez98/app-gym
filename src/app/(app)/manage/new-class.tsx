@@ -4,11 +4,12 @@ import { View } from 'react-native';
 
 import { ClassTypePicker, CoachPicker } from '@/components/pickers';
 import { Button, ErrorNotice, Field, Screen, styles } from '@/components/ui';
+import { useGym } from '@/lib/auth';
 import { parseDate, parseInteger, parseTime, shortDate, today } from '@/lib/format';
-import { api, useAction, useSettings } from '@/lib/queries';
+import { api, useAction } from '@/lib/queries';
 
 export default function NewClass() {
-  const now = today(useSettings().timezone);
+  const now = today(useGym().timezone);
   const [type, setType] = useState<string | null>(null);
   const [coach, setCoach] = useState<string | null>(null);
   const [day, setDay] = useState(shortDate(now));

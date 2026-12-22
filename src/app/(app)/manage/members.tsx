@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Choice, Field, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
+import { useGym } from '@/lib/auth';
 import { shortDate, today } from '@/lib/format';
-import { useMembers, useSettings, type MemberRow } from '@/lib/queries';
+import { useMembers, type MemberRow } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 type Filter = 'active' | 'pending' | 'none' | 'blocked';
@@ -15,7 +16,7 @@ export default function Members() {
   const [search, setSearch] = useState('');
   const colors = useColors();
   const members = useMembers();
-  const now = today(useSettings().timezone);
+  const now = today(useGym().timezone);
 
   const current = (m: MemberRow) => m.memberships.find((x) => x.starts_on <= now && x.ends_on >= now);
   const text = search.trim().toLowerCase();

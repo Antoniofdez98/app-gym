@@ -1,6 +1,6 @@
 # App Gym
 
-App para gestionar un box o gimnasio: reservas de clases con lista de espera, socios y tarifas, y WOD con ranking. Un solo código para web, Android e iOS.
+App para gestionar boxes y gimnasios: reservas de clases con lista de espera, socios y tarifas, y WOD con ranking. Un solo código para web, Android e iOS.
 
 - **App:** [Expo](https://expo.dev) (React Native) con Expo Router, en `src/`.
 - **Servidor:** [Supabase](https://supabase.com) (Postgres y cuentas de usuario), en `supabase/`.
@@ -12,6 +12,11 @@ App para gestionar un box o gimnasio: reservas de clases con lista de espera, so
 | Reservar, cancelar y lista de espera | Pasar lista y apuntar o quitar gente | Aceptar altas, roles y bloqueos |
 | Ver el WOD y apuntar su resultado | Publicar el WOD | Tarifas, contrataciones y pagos en mano |
 | Ranking del día | Crear, cambiar o anular clases | Horario semanal y ajustes |
+
+Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
+
+- **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los boxes», con el correo de quien lo administrará. Esa persona entra como administradora en cuanto crea su cuenta y confirma ese correo. Llevar la plataforma no da acceso a los datos de los socios.
+- **Unirse como socio:** con el código del gimnasio o su enlace, `https://tu-web/join/<código>`. El gimnasio acepta cada alta.
 
 Reglas de reserva (los plazos se cambian en Gestión, Ajustes):
 
@@ -33,7 +38,7 @@ cp .env.example .env.local    # copia la «Publishable key» que muestra `npx su
 npm run web
 ```
 
-Cuentas de demostración, todas con la contraseña `demo1234`: `admin@demo.test`, `coach@demo.test`, `atleta@demo.test` y `pendiente@demo.test`. Los correos que manda la app en local se ven en http://127.0.0.1:54324. Para volver a los datos iniciales: `npx supabase db reset`.
+Cuentas de demostración, todas con la contraseña `demo1234`: `plataforma@demo.test` (da de alta gimnasios), `admin@demo.test`, `coach@demo.test`, `atleta@demo.test` y `pendiente@demo.test`. Hay dos gimnasios, con códigos `box-demo` y `norte`; `coach` y `atleta` están en los dos. Los correos que manda la app en local se ven en http://127.0.0.1:54324. Para volver a los datos iniciales: `npx supabase db reset`.
 
 Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordenador en vez de `127.0.0.1` y ejecuta `npm start`.
 
@@ -48,10 +53,10 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    En Authentication, pon la dirección de la web como *Site URL*, añade `https://tu-web/**` a las *Redirect URLs*, deja activada la confirmación por correo, exige 8 caracteres de contraseña y configura un SMTP propio (el de serie solo sirve para pruebas).
 
-2. **Primera cuenta de administración.** Regístrate en la app y ejecuta esto en el editor SQL de Supabase. A partir de ahí, todo se gestiona desde la app.
+2. **Tu cuenta de plataforma.** Regístrate en la app sin código y ejecuta esto en el editor SQL de Supabase. A partir de ahí, los gimnasios se dan de alta desde la app.
 
    ```sql
-   update public.profiles set role = 'admin', status = 'active' where email = 'tu@correo.com';
+   insert into public.platform_admins select id from auth.users where email = 'tu@correo.com';
    ```
 
 3. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan. Necesita las variables de `.env.example`.

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Choice, ErrorNotice, Field, QueryState, Screen, Section, styles, Tag, Txt } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { formatScore, longDay, parseDuration, parseInteger, parseNumber, type ScoreType } from '@/lib/format';
 import { api, useAction, useRanking, useWod } from '@/lib/queries';
 
@@ -62,6 +63,7 @@ function ResultForm({ wod, type, saved }: { wod: string; type: ScoreType; saved?
   const [extra, setExtra] = useState(saved ? String(saved.extra_reps) : '');
   const [rx, setRx] = useState(saved?.rx ?? true);
   const [notes, setNotes] = useState(saved?.notes ?? '');
+  const { profile } = useAuth();
   const save = useAction(api.saveResult);
   const remove = useAction(api.deleteResult);
 
@@ -81,7 +83,7 @@ function ResultForm({ wod, type, saved }: { wod: string; type: ScoreType; saved?
       <ErrorNotice error={save.error ?? remove.error} />
       <Button title={saved ? 'Actualizar resultado' : 'Guardar resultado'} busy={save.isPending}
         disabled={value === null || extraReps === null}
-        onPress={() => save.mutate({ wod, exists: !!saved, score: value!, extra_reps: extraReps!, rx, notes: notes.trim() || null })} />
+        onPress={() => save.mutate({ wod, profile: profile!.id, exists: !!saved, score: value!, extra_reps: extraReps!, rx, notes: notes.trim() || null })} />
       {saved && <Button title="Borrar resultado" kind="plain" busy={remove.isPending} onPress={() => remove.mutate(wod)} />}
     </Card>
   );

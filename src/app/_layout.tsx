@@ -45,7 +45,7 @@ export default function RootLayout() {
 
 function Navigator() {
   const colors = useColors();
-  const { loading, session, profile, profileError, refreshProfile, signOut } = useAuth();
+  const { loading, loadError, session, active, isPlatformAdmin, refresh, signOut } = useAuth();
   const [fontsLoaded, fontsError] = useFonts({
     Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, BarlowCondensed_600SemiBold, BarlowCondensed_700Bold,
   });
@@ -56,17 +56,16 @@ function Navigator() {
   }, [ready]);
 
   if (!ready) return null;
-  if (session && profileError) {
+  if (session && loadError) {
     return (
       <Screen>
         <Notice tone="danger">No se ha podido cargar tu cuenta. Comprueba la conexión.</Notice>
-        <Button title="Reintentar" onPress={refreshProfile} />
+        <Button title="Reintentar" onPress={refresh} />
         <Button title="Cerrar sesión" kind="plain" onPress={signOut} />
       </Screen>
     );
   }
 
-  const active = profile?.status === 'active';
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Protected guard={!!session && active}>
@@ -78,6 +77,11 @@ function Navigator() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      <Stack.Protected guard={isPlatformAdmin}>
+        <Stack.Screen name="platform" />
+      </Stack.Protected>
+      <Stack.Screen name="join/index" />
+      <Stack.Screen name="join/[code]" />
       <Stack.Screen name="reset-password" />
     </Stack>
   );

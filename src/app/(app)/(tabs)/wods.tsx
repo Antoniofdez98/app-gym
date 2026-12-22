@@ -4,15 +4,15 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Button, Card, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useGym } from '@/lib/auth';
 import { addDays, formatScore, longDay, scoreTypeLabel, today, type Day } from '@/lib/format';
-import { useSettings, useWods } from '@/lib/queries';
+import { useWods } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 export default function Wods() {
   const colors = useColors();
   const { isStaff } = useAuth();
-  const now = today(useSettings().timezone);
+  const now = today(useGym().timezone);
   const [picked, setDay] = useState<Day | null>(null);
   const day = picked ?? now;
   const wods = useWods(day);

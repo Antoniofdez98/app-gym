@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 
 /** Destino del enlace del correo: llega con la sesión ya iniciada. */
 export default function ResetPassword() {
-  const { session } = useAuth();
+  const { session, home } = useAuth();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -19,7 +19,7 @@ export default function ResetPassword() {
     const result = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (result.error) setError(result.error);
-    else router.replace('/');
+    else router.replace(home);
   }
 
   if (!session) {

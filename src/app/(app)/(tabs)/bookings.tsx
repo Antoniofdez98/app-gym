@@ -1,11 +1,12 @@
 import { ClassRow } from '@/components/class-row';
 import { QueryState, Screen, Section, Txt } from '@/components/ui';
+import { useGym } from '@/lib/auth';
 import { addDays, longDay, today } from '@/lib/format';
-import { useMySessions, useSettings } from '@/lib/queries';
+import { useMySessions } from '@/lib/queries';
 
 export default function Bookings() {
-  const settings = useSettings();
-  const now = today(settings.timezone);
+  const gym = useGym();
+  const now = today(gym.timezone);
   const query = useMySessions(addDays(now, -30));
   const isNext = (s: { started: boolean; my_status: string | null }) =>
     !s.started && (s.my_status === 'booked' || s.my_status === 'waitlisted');

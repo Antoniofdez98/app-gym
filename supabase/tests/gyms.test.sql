@@ -1,0 +1,103 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+select plan(41);
+
+-- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
+truncate public.gyms, public.platform_admins cascade;
+delete from auth.users;
+create function pg_temp.id(p int, n int) returns uuid language sql as $$
+  select (p || '0000000-0000-4000-8000-00000000000' || n)::uuid;
+$$;
+create function pg_temp.login(n int) returns void language sql as $$
+  select set_config('request.jwt.claims',
+    json_build_object('sub', pg_temp.id(1, n), 'role', 'authenticated')::text, true);
+$$;
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+select pg_temp.id(1, n), 'u' || n || '@t.test', now(), jsonb_build_object('full_name', 'Persona ' || n)
+from generate_series(1, 4) n;
+insert into platform_admins values (pg_temp.id(1, 4));
+insert into gyms (id, name, code) values (pg_temp.id(5, 1), 'A', 'box-a'), (pg_temp.id(5, 2), 'B', 'box-b');
+insert into profiles (id, user_id, gym_id, email, full_name, role, status) values
+  (pg_temp.id(2, 1), pg_temp.id(1, 1), pg_temp.id(5, 1), 'u1@t.test', 'Persona 1', 'admin', 'active'),
+  (pg_temp.id(2, 2), pg_temp.id(1, 2), pg_temp.id(5, 2), 'u2@t.test', 'Persona 2', 'admin', 'active'),
+  (pg_temp.id(2, 3), pg_temp.id(1, 3), pg_temp.id(5, 1), 'u3@t.test', 'Persona 3', 'athlete', 'active');
+insert into plans (gym_id, id, name, kind, price_cents)
+select pg_temp.id(5, n), pg_temp.id(4, n), 'Libre', 'monthly', 5000 from generate_series(1, 2) n;
+insert into class_types (gym_id, id, name, color)
+select pg_temp.id(5, n), pg_temp.id(3, n), 'WOD', '#112233' from generate_series(1, 2) n;
+insert into class_sessions (gym_id, id, class_type_id, starts_at, duration_min, capacity)
+select pg_temp.id(5, n), pg_temp.id(6, n), pg_temp.id(3, n), now() + interval '1 day', 60, 5 from generate_series(1, 2) n;
+insert into wods (gym_id, id, day, title, description, score_type, published)
+select pg_temp.id(5, n), pg_temp.id(7, n), current_date, 'Fran', '', 'time', true from generate_series(1, 2) n;
+insert into memberships (id, profile_id, plan_id, plan_name, kind, price_cents, starts_on, ends_on)
+values (pg_temp.id(8, 1), pg_temp.id(2, 3), pg_temp.id(4, 1), 'Libre', 'monthly', 5000, current_date - 1, current_date + 20);
+insert into bookings (id, session_id, profile_id, membership_id, status)
+values (pg_temp.id(9, 1), pg_temp.id(6, 1), pg_temp.id(2, 3), pg_temp.id(8, 1), 'booked');
+
+set local role authenticated;
+
+-- Quien administra B no ve ni toca nada de A ---------------------------------
+select pg_temp.login(2);
+select is((select array_agg(name) from gyms), array['B'], 'solo ve su gimnasio');
+select is((select array_agg(gym_id) from profiles), array[pg_temp.id(5, 2)], 'solo sus socios');
+select is((select count(*)::int from plans), 1, 'solo sus tarifas');
+select is((select count(*)::int from class_types), 1, 'solo sus actividades');
+select is((select count(*)::int from class_sessions), 1, 'solo sus clases');
+select is((select count(*)::int from wods), 1, 'solo sus WOD');
+select is_empty('select * from memberships', 'ninguna tarifa contratada ajena');
+select is_empty('select * from bookings', 'ninguna reserva ajena');
+select is_empty($$select * from get_sessions(pg_temp.id(5, 1))$$, 'ni el calendario de A');
+select is_empty($$select * from get_attendees(pg_temp.id(6, 1))$$, 'ni sus asistentes');
+select is_empty($$select * from get_memberships(pg_temp.id(2, 3))$$, 'ni las tarifas de sus socios');
+select throws_ok($$select book_class(pg_temp.id(6, 1))$$, 'not_allowed', 'no reserva en A');
+select throws_ok($$select book_class(pg_temp.id(6, 2), pg_temp.id(2, 3))$$, 'member_not_active', 'no apunta en B a un socio de A');
+select throws_ok($$select cancel_booking(pg_temp.id(9, 1))$$, 'not_allowed', 'no cancela reservas de A');
+select throws_ok($$select set_attendance(pg_temp.id(9, 1), 'attended')$$, 'not_allowed', 'no pasa lista en A');
+select throws_ok($$select cancel_session(pg_temp.id(6, 1))$$, 'not_allowed', 'no anula clases de A');
+select throws_ok($$select update_member(pg_temp.id(2, 3), 'admin', 'active')$$, 'not_allowed', 'no cambia socios de A');
+select throws_ok($$select assign_membership(pg_temp.id(2, 3), pg_temp.id(4, 2), current_date, true)$$, 'not_allowed', 'no asigna tarifas a socios de A');
+select throws_ok($$select assign_membership(pg_temp.id(2, 2), pg_temp.id(4, 1), current_date, true)$$, 'plan_not_found', 'no usa tarifas de A');
+select throws_ok($$select create_session(pg_temp.id(3, 1), current_date + 1, '10:00', 60, 5)$$, 'not_allowed', 'no crea clases en A');
+select throws_ok($$insert into plans (gym_id, name, kind, price_cents) values (pg_temp.id(5, 1), 'X', 'monthly', 1)$$, '42501', null, 'no crea tarifas en A');
+select throws_ok($$insert into class_templates (gym_id, class_type_id, weekday, start_time, duration_min, capacity)
+  values (pg_temp.id(5, 2), pg_temp.id(3, 1), 1, '10:00', 60, 5)$$, '23503', null, 'no mezcla una actividad de A en su horario');
+select throws_ok($$update class_sessions set coach_id = pg_temp.id(2, 1) where id = pg_temp.id(6, 2)$$, '23503', null, 'ni a un entrenador de A');
+select throws_ok($$insert into wod_results (wod_id, profile_id, score) values (pg_temp.id(7, 1), pg_temp.id(2, 2), 1)$$, '42501', null, 'no puntúa en un WOD de A');
+update gyms set name = 'Mío' where id = pg_temp.id(5, 1);
+select throws_ok($$update gyms set active = true where id = pg_temp.id(5, 2)$$, '42501', null, 'no decide si su gimnasio está abierto');
+select throws_ok($$select create_gym('C', 'box-c', 'x@t.test')$$, 'not_allowed', 'no crea gimnasios');
+select is_empty('select * from list_gyms()', 'no lista los demás');
+
+-- Unirse a otro gimnasio con la misma cuenta ---------------------------------
+select pg_temp.login(3);
+select throws_ok($$select join_gym('no-existe')$$, 'gym_not_found', 'código desconocido');
+select throws_ok($$select join_gym('box-a')$$, 'already_member', 'ya está en ese gimnasio');
+select lives_ok($$select join_gym(' BOX-B ')$$, 'pide entrar en B');
+select is((select full_name || ' ' || status from profiles where gym_id = pg_temp.id(5, 2)), 'Persona 3 pending', 'queda pendiente de aceptar');
+select is_empty($$select * from get_sessions(pg_temp.id(5, 2))$$, 'y mientras tanto no ve sus clases');
+
+-- Plataforma -------------------------------------------------------------------
+select pg_temp.login(4);
+select is((select count(*)::int from list_gyms()), 2, 've los gimnasios');
+select is((select name from list_gyms() where code = 'box-a'), 'A', 'el nombre de A sigue intacto');
+select is_empty('select * from profiles', 'pero no los datos de sus socios');
+select create_gym('C', 'box-c', 'Nueva@T.test');
+select create_gym('D', 'box-d', 'u3@t.test');
+reset role;
+select is((select role::text || status from profiles where user_id = pg_temp.id(1, 3)
+  and gym_id = (select id from gyms where code = 'box-d')), 'adminactive', 'quien ya tenía cuenta administra al momento');
+insert into auth.users (id, email) values (pg_temp.id(1, 5), 'nueva@t.test');
+select is((select count(*)::int from profiles where user_id = pg_temp.id(1, 5)), 0, 'sin confirmar el correo no administra nada');
+update auth.users set email_confirmed_at = now() where id = pg_temp.id(1, 5);
+select is((select role::text from profiles where user_id = pg_temp.id(1, 5)), 'admin', 'al confirmarlo, administra su gimnasio');
+
+set local role authenticated;
+select set_gym_active(pg_temp.id(5, 1), false);
+select throws_ok($$select delete_my_account()$$, 'last_platform_admin', 'la plataforma no se queda sin nadie');
+select pg_temp.login(1);
+select is_empty($$select * from get_sessions(pg_temp.id(5, 1))$$, 'un gimnasio cerrado no muestra clases');
+select is_empty($$select * from plans$$, 'ni deja administrarlo');
+
+select * from finish();
+rollback;

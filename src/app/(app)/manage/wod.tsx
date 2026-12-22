@@ -3,13 +3,14 @@ import { useState } from 'react';
 
 import { ClassTypePicker } from '@/components/pickers';
 import { Button, Choice, confirm, ErrorNotice, Field, QueryState, Screen, Txt } from '@/components/ui';
+import { useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
 import { parseDate, scoreTypeLabel, shortDate, today, type ScoreType } from '@/lib/format';
-import { api, useAction, useSettings, useWod } from '@/lib/queries';
+import { api, useAction, useWod } from '@/lib/queries';
 
 export default function WodEditor() {
   const { id, day } = useLocalSearchParams<{ id?: string; day?: string }>();
-  const now = today(useSettings().timezone);
+  const now = today(useGym().timezone);
   const wod = useWod(id);
   if (!id) return <Screen><Form day={day ?? now} /></Screen>;
   return (
@@ -30,6 +31,7 @@ function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> 
   const [scoreType, setScoreType] = useState<ScoreType>(saved?.score_type ?? 'time');
   const [classType, setClassType] = useState(saved?.class_type_id ?? null);
   const [published, setPublished] = useState(saved?.published ?? true);
+  const gym = useGym();
   const save = useAction(api.saveWod);
   const remove = useAction(api.deleteWod);
   const date = parseDate(day);
@@ -47,7 +49,7 @@ function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> 
       <ErrorNotice error={save.error ?? remove.error} />
       <Button title="Guardar WOD" busy={save.isPending} disabled={!date || !title.trim() || !description.trim()}
         onPress={() => save.mutate({
-          id: saved?.id, day: date!, title: title.trim(), description: description.trim(),
+          id: saved?.id, gym_id: gym.id, day: date!, title: title.trim(), description: description.trim(),
           score_type: scoreType, class_type_id: classType, published,
         }, { onSuccess: close })} />
       {saved && (

@@ -1,26 +1,34 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { DeleteAccount } from '@/components/delete-account';
+import { GymSwitcher } from '@/components/gym-switcher';
 import { MembershipCard } from '@/components/membership-card';
 import { Button, Card, ErrorNotice, Field, QueryState, Screen, Section, Txt } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useGym, type Profile } from '@/lib/auth';
 import { today } from '@/lib/format';
-import { api, useAction, useMemberships, useSettings } from '@/lib/queries';
+import { api, useAction, useMemberships } from '@/lib/queries';
 
-export default function Profile() {
-  const { profile, signOut } = useAuth();
-  const settings = useSettings();
-  const memberships = useMemberships();
+/** La clave reinicia el formulario al cambiar de box: cada ficha tiene sus datos. */
+export default function ProfileTab() {
+  const { profile } = useAuth();
+  return profile && <ProfileScreen key={profile.id} profile={profile} />;
+}
+
+function ProfileScreen({ profile }: { profile: Profile }) {
+  const { isPlatformAdmin, signOut } = useAuth();
+  const gym = useGym();
+  const memberships = useMemberships(profile.id);
   const save = useAction(api.updateProfile);
-  const [name, setName] = useState(profile?.full_name ?? '');
-  const [phone, setPhone] = useState(profile?.phone ?? '');
-  if (!profile) return null;
+  const [name, setName] = useState(profile.full_name);
+  const [phone, setPhone] = useState(profile.phone ?? '');
 
-  const valid = memberships.data?.filter((m) => m.ends_on >= today(settings.timezone));
+  const valid = memberships.data?.filter((m) => m.ends_on >= today(gym.timezone));
   const changed = name.trim() !== profile.full_name || phone.trim() !== (profile.phone ?? '');
 
   return (
     <Screen onRefresh={memberships.refetch}>
+      <GymSwitcher />
       <Section title="Tu tarifa">
         <QueryState query={memberships} />
         {valid?.length === 0 && <Txt tone="muted">No tienes ninguna tarifa activa. Habla con el gimnasio para contratar una.</Txt>}
@@ -37,6 +45,8 @@ export default function Profile() {
         </Card>
       </Section>
       <Section title="Cuenta">
+        {isPlatformAdmin && <Button title="Gestionar los boxes" onPress={() => router.push('/platform')} />}
+        <Button title="Unirme a otro box" kind="secondary" onPress={() => router.push('/join')} />
         <Button title="Cerrar sesión" kind="secondary" onPress={signOut} />
         <DeleteAccount />
       </Section>

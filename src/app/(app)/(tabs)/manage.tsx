@@ -3,9 +3,9 @@ import { ChevronRight } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { QueryState, Screen, Section, styles, Txt } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useGym } from '@/lib/auth';
 import { addDays, plural, shortDate, today } from '@/lib/format';
-import { useMembers, useSettings } from '@/lib/queries';
+import { useMembers } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 export default function Manage() {
@@ -33,7 +33,7 @@ export default function Manage() {
 /** Lo que alguien tiene que resolver: altas, cobros y renovaciones. */
 function Pending() {
   const members = useMembers();
-  const now = today(useSettings().timezone);
+  const now = today(useGym().timezone);
   const soon = addDays(now, 7);
   const requests = members.data?.filter((m) => m.status === 'pending') ?? [];
   const active = members.data?.filter((m) => m.status === 'active') ?? [];

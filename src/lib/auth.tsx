@@ -5,24 +5,46 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import type { Tables } from './database.types';
 import { supabase } from './supabase';
 
-type Profile = Tables<'profiles'>;
+export type Gym = Tables<'gyms'>;
+/** La ficha de la persona en un gimnasio. Puede tener varias, una por gimnasio. */
+export type Profile = Tables<'profiles'> & { gyms: Gym };
 
 type Auth = {
   loading: boolean;
+  loadError: boolean;
   session: Session | null;
+  /** Todas sus fichas, y la del gimnasio que está usando. */
+  profiles: Profile[];
   profile: Profile | null;
-  profileError: boolean;
+  /** La ficha elegida está aceptada y el gimnasio sigue abierto. */
+  active: boolean;
+  /** Pantalla de inicio: navegar a `/` no hace nada si la ficha elegida no está activa. */
+  home: '/' | '/pending';
   isStaff: boolean;
   isAdmin: boolean;
-  refreshProfile: () => Promise<unknown>;
+  isPlatformAdmin: boolean;
+  selectGym: (gymId: string) => void;
+  refresh: () => Promise<unknown>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<Auth | null>(null);
+const GYM_KEY = 'gym';
+
+const isUsable = (p: Profile) => p.status === 'active' && p.gyms.active;
+
+async function loadAccount(userId: string) {
+  const [profiles, platform] = await Promise.all([
+    supabase.from('profiles').select('*, gyms!profiles_gym_id_fkey (*)').eq('user_id', userId).order('created_at').throwOnError(),
+    supabase.rpc('is_platform_admin').throwOnError(),
+  ]);
+  return { profiles: profiles.data as Profile[], isPlatformAdmin: platform.data };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [gymId, setGymId] = useState(() => localStorage.getItem(GYM_KEY));
   const userId = session?.user.id;
 
   useEffect(() => {
@@ -33,30 +55,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, [queryClient]);
 
-  const profile = useQuery({
-    queryKey: ['profile', userId],
+  const account = useQuery({
+    queryKey: ['account', userId],
     enabled: !!userId,
-    queryFn: async () => {
-      const { data } = await supabase.from('profiles').select().eq('id', userId!).maybeSingle().throwOnError();
-      // La cuenta se borró en otro dispositivo pero aquí queda una sesión guardada.
-      if (!data) await supabase.auth.signOut({ scope: 'local' });
-      return data;
-    },
+    queryFn: () => loadAccount(userId!),
   });
 
-  const active = profile.data?.status === 'active';
-  const role = profile.data?.role;
+  const profiles = account.data?.profiles ?? [];
+  const profile = profiles.find((p) => p.gym_id === gymId) ?? profiles.find(isUsable) ?? profiles[0] ?? null;
+  const active = !!profile && isUsable(profile);
 
   return (
     <AuthContext
       value={{
-        loading: session === undefined || (!!userId && profile.isPending),
+        loading: session === undefined || (!!userId && account.isPending),
+        loadError: account.isError && !account.data,
         session: session ?? null,
-        profile: profile.data ?? null,
-        profileError: profile.isError && !profile.data,
-        isStaff: active && (role === 'coach' || role === 'admin'),
-        isAdmin: active && role === 'admin',
-        refreshProfile: () => profile.refetch(),
+        profiles,
+        profile,
+        active,
+        home: active ? '/' : '/pending',
+        isStaff: active && profile.role !== 'athlete',
+        isAdmin: active && profile.role === 'admin',
+        isPlatformAdmin: !!account.data?.isPlatformAdmin,
+        selectGym: (id) => {
+          localStorage.setItem(GYM_KEY, id);
+          setGymId(id);
+        },
+        refresh: () => account.refetch(),
         signOut: async () => {
           await supabase.auth.signOut({ scope: 'local' });
         },
@@ -70,4 +96,11 @@ export function useAuth(): Auth {
   const auth = use(AuthContext);
   if (!auth) throw new Error('useAuth fuera de AuthProvider');
   return auth;
+}
+
+/** El gimnasio en uso. Solo dentro de `(app)`, donde siempre hay uno. */
+export function useGym(): Gym {
+  const { profile } = useAuth();
+  if (!profile) throw new Error('useGym sin gimnasio');
+  return profile.gyms;
 }

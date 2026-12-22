@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Choice, confirm, ErrorNotice, Field, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
+import { useGym } from '@/lib/auth';
 import { money, parseInteger, parseNumber } from '@/lib/format';
 import { api, useAction, usePlans } from '@/lib/queries';
 
@@ -44,6 +45,7 @@ function NewPlan() {
   const [limit, setLimit] = useState('');
   const [credits, setCredits] = useState('10');
   const [days, setDays] = useState('90');
+  const gym = useGym();
   const add = useAction(api.addPlan);
 
   const euros = parseNumber(price);
@@ -69,7 +71,7 @@ function NewPlan() {
         )}
         <ErrorNotice error={add.error} />
         <Button title="Crear tarifa" busy={add.isPending} disabled={!valid} onPress={() => add.mutate({
-          name: name.trim(), kind, price_cents: Math.round(euros! * 100),
+          gym_id: gym.id, name: name.trim(), kind, price_cents: Math.round(euros! * 100),
           ...(kind === 'monthly' ? { weekly_limit: weekly } : pack),
         })} />
       </Card>

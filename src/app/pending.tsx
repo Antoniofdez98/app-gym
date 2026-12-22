@@ -1,28 +1,46 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthForm } from '@/components/auth-form';
 import { DeleteAccount } from '@/components/delete-account';
+import { GymSwitcher } from '@/components/gym-switcher';
+import { JoinForm } from '@/components/join-form';
 import { Button } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
+function message(status: string | undefined, open: boolean | undefined) {
+  if (!status) {
+    return { title: 'Únete a tu box', intro: 'Escribe el código que te ha dado tu gimnasio.' };
+  }
+  if (!open) return { title: 'Este box está cerrado', intro: 'Ya no usa la app. Habla con el gimnasio si crees que es un error.' };
+  if (status === 'blocked') return { title: 'Tu cuenta está bloqueada', intro: 'Habla con el gimnasio para recuperar el acceso.' };
+  return {
+    title: 'Falta que el gimnasio te dé de alta',
+    intro: 'Ya tienen tu solicitud. En cuanto la acepten podrás ver las clases y reservar.',
+  };
+}
+
+/** Con sesión pero sin un box donde entrar: sin ficha, pendiente, bloqueada o con el box cerrado. */
 export default function Pending() {
-  const { profile, refreshProfile, signOut } = useAuth();
+  const { profile, isPlatformAdmin, refresh, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
-  const blocked = profile?.status === 'blocked';
 
   async function check() {
     setBusy(true);
-    await refreshProfile();
+    await refresh();
     setBusy(false);
   }
 
   return (
-    <AuthForm
-      title={blocked ? 'Tu cuenta está bloqueada' : 'Falta que el gimnasio te dé de alta'}
-      intro={blocked
-        ? 'Habla con el gimnasio para recuperar el acceso.'
-        : 'Ya tienen tu solicitud. En cuanto la acepten podrás ver las clases y reservar.'}>
-      <Button title="Comprobar de nuevo" onPress={check} busy={busy} />
+    <AuthForm {...message(profile?.status, profile?.gyms.active)}>
+      <GymSwitcher />
+      {isPlatformAdmin && <Button title="Gestionar los boxes" onPress={() => router.push('/platform')} />}
+      {profile ? (
+        <>
+          <Button title="Comprobar de nuevo" onPress={check} busy={busy} />
+          <Button title="Unirme a otro box" kind="secondary" onPress={() => router.push('/join')} />
+        </>
+      ) : <JoinForm />}
       <Button title="Cerrar sesión" kind="secondary" onPress={signOut} />
       <DeleteAccount />
     </AuthForm>
