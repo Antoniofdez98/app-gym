@@ -192,9 +192,9 @@ export const useGyms = () =>
   });
 
 /** null si el enlace no existe, ya se usó o ha caducado. */
-export const useInvite = (token: string) =>
+export const useInvite = (token: string, userId?: string) =>
   useQuery({
-    queryKey: ['invite', token],
+    queryKey: ['invite', token, userId],
     queryFn: async () => (await supabase.rpc('get_invite', { p_token: token }).throwOnError()).data[0] ?? null,
   });
 

@@ -33,7 +33,7 @@
       "lang": "es"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": { "web": false } }],
       [
         "expo-splash-screen",
         {
@@ -56,6 +56,10 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": { "projectId": "4dafbac9-50c4-48c5-ab5d-0dc84e08780f" }
+    },
+    "owner": "antoniofdez98"
   }
 }
