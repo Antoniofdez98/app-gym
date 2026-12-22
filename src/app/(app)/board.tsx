@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GymLogo } from '@/components/brand';
 import { Button, Empty, QueryState, styles, Txt } from '@/components/ui';
+import { useGym } from '@/lib/auth';
 import { toWod } from '@/lib/planner/generate';
 import { useWod, useWorkoutPlan } from '@/lib/queries';
 import { DarkContext, useColors, wideLayout } from '@/theme';
@@ -19,6 +21,7 @@ function BoardView() {
   const params = useLocalSearchParams<{ wod?: string; plan?: string; day?: string }>();
   const wod = useWod(params.wod);
   const plan = useWorkoutPlan(params.plan);
+  const gym = useGym();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -33,6 +36,7 @@ function BoardView() {
       paddingTop: insets.top + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16,
     }}>
       <View style={styles.between}>
+        <GymLogo gym={gym} height={width >= wideLayout ? 72 : 40} />
         <Txt variant="display" style={[{ flex: 1 }, width >= wideLayout && { fontSize: 72, lineHeight: 72 }]}>{shown?.title ?? ''}</Txt>
         <Button small kind="secondary" title="Cerrar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>

@@ -12,7 +12,7 @@ export default function Join({ code }: { code?: string }) {
   if (!session) return <Redirect href={{ pathname: '/sign-up', params: { code } }} />;
   if (joined) return <Redirect href={home} />;
   return (
-    <AuthForm title="Únete a un box" intro="Usarás la misma cuenta. El gimnasio tendrá que aceptarte.">
+    <AuthForm code={code} title="Únete a un box" intro="Usarás la misma cuenta. El gimnasio tendrá que aceptarte.">
       <JoinForm initialCode={code} onJoined={() => setJoined(true)} />
       <Button title="Volver" kind="plain" onPress={() => (router.canGoBack() ? router.back() : router.replace(home))} />
     </AuthForm>

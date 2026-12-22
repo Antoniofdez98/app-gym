@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { GymLogo } from '@/components/brand';
 import { ClassRow, NextClass } from '@/components/class-row';
 import { usage } from '@/components/membership-card';
 import { PushOffer } from '@/components/notifications';
@@ -22,9 +23,10 @@ export default function Classes() {
   const now = today(gym.timezone);
   const mine = useMySessions(addDays(now, -30));
   const next = mine.data?.find(isNext);
+  const wide = useWide();
 
   return (
-    <Screen title="Clases" columns onRefresh={mine.refetch}>
+    <Screen title="Clases" action={!wide && <GymLogo gym={gym} height={44} />} columns onRefresh={mine.refetch}>
       <Columns asideFirst
         main={(
           <>
@@ -91,7 +93,7 @@ function DayButton({ day, now, selected, booked, onPress }: {
   const color = selected ? colors.onPrimary : colors.text;
   return (
     <Option role="radio" checked={selected} label={`${longDay(day, now)}${booked ? ', tienes reserva' : ''}`} onPress={onPress}
-      style={[styles.day, { backgroundColor: selected ? colors.primary : colors.surface }]}>
+      style={[styles.day, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primaryEdge : colors.surface }]}>
       <Txt variant="small" style={{ color: selected ? colors.onPrimary : colors.muted }}>{shortWeekday(day)}</Txt>
       <Txt variant="title" accessibilityRole="text" style={{ color }}>{dayNumber(day)}</Txt>
       <View style={[styles.dot, booked && { backgroundColor: color }]} />
@@ -126,6 +128,6 @@ function Mine({ query, now }: { query: ReturnType<typeof useMySessions>; now: Da
 
 const styles = StyleSheet.create({
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  day: { width: 56, borderRadius: 12, paddingTop: 8, paddingBottom: 7, alignItems: 'center' },
+  day: { width: 56, borderRadius: 12, borderWidth: 1, paddingTop: 7, paddingBottom: 6, alignItems: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, marginTop: 2 },
 });

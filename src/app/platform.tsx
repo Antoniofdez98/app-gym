@@ -7,9 +7,15 @@ import { InviteLink } from '@/components/share-code';
 import { useAuth } from '@/lib/auth';
 import { plural } from '@/lib/format';
 import { api, useAction, useGyms, type GymRow } from '@/lib/queries';
+import { BrandContext } from '@/theme';
 
 /** Para quien lleva la plataforma: dar de alta boxes y a sus administradores. */
-export default function Platform() {
+export default function PlatformScreen() {
+  // Aquí no manda el color de ningún gimnasio.
+  return <BrandContext value={null}><Platform /></BrandContext>;
+}
+
+function Platform() {
   const { home } = useAuth();
   const gyms = useGyms();
   return (

@@ -53,7 +53,7 @@ export default function SignUp() {
   }
 
   return (
-    <AuthForm title="Crea tu cuenta" intro={params.invite ? 'Administrarás tu box en cuanto confirmes el correo.' : 'El gimnasio la revisará antes de que puedas reservar.'}>
+    <AuthForm code={params.code} title="Crea tu cuenta" intro={params.invite ? 'Administrarás tu box en cuanto confirmes el correo.' : 'El gimnasio la revisará antes de que puedas reservar.'}>
       {!params.invite && (
         <Field label="Código de tu box" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
           hint="Te lo da tu gimnasio. Si vas a administrar uno, usa el enlace de tu invitación." />

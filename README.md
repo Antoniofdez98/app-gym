@@ -13,6 +13,7 @@ App para gestionar boxes y gimnasios: reservas de clases con lista de espera, so
 | Ver el WOD y apuntar su resultado | Publicar el WOD | Tarifas, contrataciones y pagos en efectivo, TPV o transferencia |
 | Ranking del día | Crear, cambiar o anular clases | Horario semanal y ajustes |
 | Pagar su cuota o su bono en la app | | Cobrar por la app, si quiere |
+| | | Poner el logo y el color del gimnasio |
 
 Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
 
@@ -35,6 +36,12 @@ Generador de plannings (pestaña Planning, para atletas y personal):
 - El personal lo publica como WOD en los días que quiera. Cualquiera puede verlo en grande con «Pizarra».
 - No usa IA ni servicios externos: combina el catálogo de `src/lib/planner/exercises.ts` con las reglas de `generate.ts`. Para añadir un ejercicio basta una línea en el catálogo.
 - Cada persona ve solo los suyos, y se guardan los 50 últimos.
+
+Logo y color de cada gimnasio (Gestión, Ajustes):
+
+- El color sustituye al negro en botones, días elegidos y menús. Puede ser cualquiera: la app lo aclara u oscurece un poco si hace falta para que se lea con el tema claro y con el oscuro.
+- El logo sale en Clases, en el menú de las pantallas anchas, en la pizarra y al abrir el enlace para unirse. Se guarda en la base de datos como un PNG de 480 × 240 píxeles como mucho; no hace falta configurar ningún almacén de archivos.
+- El icono de la app en el móvil y su nombre en las tiendas son los mismos para todos.
 
 Avisos al móvil (solo en las apps de Android e iOS):
 

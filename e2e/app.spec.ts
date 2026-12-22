@@ -152,6 +152,39 @@ test('la apariencia elegida en Perfil se aplica y se recuerda', async ({ page })
   await expect(title).toHaveCSS('color', 'rgb(16, 18, 20)');
 });
 
+test('la administración pone el logo y el color de su box', async ({ page, browser }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/settings');
+  const choosing = page.waitForEvent('filechooser');
+  await button(page, /^(Elegir|Cambiar) logo$/).click();
+  await (await choosing).setFiles('assets/images/icon.png');
+  await expect(button(page, 'Quitar logo')).toBeVisible();
+  await field(page, 'Código del color (opcional)').fill('#1e88e');
+  await expect(page.getByText('Tiene que ser como #1E88E5.')).toBeVisible();
+  await field(page, 'Código del color (opcional)').fill('#7A3FC2');
+  await button(page, 'Guardar logo y color').click();
+  await expect(page.getByText('Logo y color guardados')).toBeVisible();
+  await expect(button(page, 'Guardar ajustes')).toHaveCSS('background-color', 'rgb(122, 63, 194)');
+
+  // Quien abre el enlace los ve sin tener cuenta; en otro box no cambia nada.
+  const visitor = await browser.newPage();
+  await visitor.goto('/join/box-demo');
+  await expect(visitor.locator('img[src^="data:image/png"]')).toBeAttached();
+  await visitor.goto('/join/norte');
+  await expect(visitor.getByText('Crea tu cuenta')).toBeVisible();
+  await expect(visitor.locator('img[src^="data:image/png"]')).toHaveCount(0);
+  await visitor.close();
+
+  await button(page, 'Quitar logo').click();
+  await page.getByRole('radio', { name: 'Sin color, blanco y negro' }).click();
+  await button(page, 'Guardar logo y color').click();
+  await expect(button(page, 'Guardar ajustes')).toHaveCSS('background-color', 'rgb(16, 18, 20)');
+  await expect(button(page, 'Elegir logo')).toBeVisible();
+});
+
 test('cada persona elige qué avisos recibe', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'socio5@demo.test');

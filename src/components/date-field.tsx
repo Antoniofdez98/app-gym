@@ -42,7 +42,7 @@ export function DateField({ label, value, onChange, min }: { label: string; valu
                   return (
                     <Pressable key={day} accessibilityRole="button" accessibilityLabel={`${longDay(day)}${chosen ? ', elegido' : ''}`}
                       aria-disabled={off} disabled={off} onPress={() => { onChange(day); close(); }}
-                      style={[styles.cell, chosen && { backgroundColor: colors.primary }, day === now && !chosen && { borderWidth: 2, borderColor: colors.text }]}>
+                      style={[styles.cell, chosen && { backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primaryEdge }, day === now && !chosen && { borderWidth: 2, borderColor: colors.text }]}>
                       <Txt style={{ fontFamily: fonts.medium, color: chosen ? colors.onPrimary : colors.text, opacity: off ? 0.35 : 1 }}>{dayNumber(day)}</Txt>
                     </Pressable>
                   );
