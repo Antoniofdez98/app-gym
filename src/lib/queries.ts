@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Absence } from './absences';
 import { useAuth, useGym } from './auth';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
-import type { Day } from './format';
+import { plural, type Day } from './format';
 import type { PlanOptions, PlanSession } from './planner/generate';
 import { supabase } from './supabase';
 
@@ -220,6 +220,12 @@ export const useContactRequests = (enabled = true) =>
     queryFn: async () =>
       (await supabase.from('contact_requests').select().order('created_at', { ascending: false }).limit(200).throwOnError()).data,
   });
+
+/** «2 solicitudes sin responder», o nada si no hay o no se lleva la plataforma. */
+export const useWaitingRequests = (isPlatformAdmin: boolean) => {
+  const waiting = useContactRequests(isPlatformAdmin).data?.filter((r) => !r.answered_at).length;
+  return waiting ? plural(waiting, 'solicitud sin responder', 'solicitudes sin responder') : undefined;
+};
 
 /** null si el enlace no existe, ya se usó o ha caducado. */
 export const useInvite = (token: string) =>

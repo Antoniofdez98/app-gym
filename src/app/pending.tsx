@@ -6,8 +6,9 @@ import { DeleteAccount } from '@/components/delete-account';
 import { GymSwitcher } from '@/components/gym-switcher';
 import { JoinForm } from '@/components/join-form';
 import { PushOffer } from '@/components/notifications';
-import { Button } from '@/components/ui';
+import { Button, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { useWaitingRequests } from '@/lib/queries';
 
 function message(status: string | undefined, open: boolean | undefined) {
   if (!status) {
@@ -24,6 +25,7 @@ function message(status: string | undefined, open: boolean | undefined) {
 /** Con sesión pero sin un box donde entrar: sin ficha, pendiente, bloqueada o con el box cerrado. */
 export default function Pending() {
   const { profile, isPlatformAdmin, refresh, signOut } = useAuth();
+  const requests = useWaitingRequests(isPlatformAdmin);
   const [busy, setBusy] = useState(false);
 
   async function check() {
@@ -36,6 +38,7 @@ export default function Pending() {
     <AuthForm {...message(profile?.status, profile?.gyms.active)}>
       <GymSwitcher />
       {isPlatformAdmin && <Button title="Gestionar los boxes" onPress={() => router.push('/platform')} />}
+      {requests && <Txt variant="small" tone="muted">{`Tienes ${requests}.`}</Txt>}
       {profile ? (
         <>
           {profile.status === 'pending' && profile.gyms.active && <PushOffer>Te avisamos en este móvil cuando te acepten.</PushOffer>}

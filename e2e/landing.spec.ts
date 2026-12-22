@@ -25,10 +25,12 @@ test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }
   await expect(page.getByRole('status')).toHaveText('Recibido. Te responderemos por correo.');
   expect(problems).toEqual([]);
 
-  await page.goto('/platform');
+  await page.goto('/');
   await page.getByLabel('Correo', { exact: true }).filter({ visible: true }).fill('plataforma@demo.test');
   await page.getByLabel('Contraseña', { exact: true }).filter({ visible: true }).fill('demo1234');
   await page.getByRole('button', { name: 'Entrar', exact: true }).filter({ visible: true }).click();
+  await expect(page.getByText(/solicitud(es)? sin responder/)).toBeVisible();
+  await page.getByRole('button', { name: 'Gestionar los boxes' }).click();
   await expect(page.getByText(gym)).toBeVisible();
   await page.getByRole('button', { name: `Marcar como respondida: ${gym}` }).click();
   await expect(page.getByRole('button', { name: `Marcar como sin responder: ${gym}` })).toBeVisible();
