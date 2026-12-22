@@ -69,7 +69,7 @@ function ResultForm({ wod, type, saved }: { wod: string; type: ScoreType; saved?
   const remove = useAction(api.deleteResult);
 
   const value = type === 'time' ? parseDuration(score) : type === 'weight' ? parseNumber(score) : parseInteger(score);
-  const zero = type === 'time' && value === 0;
+  const zero = type === 'time' && /^0+:00$/.test(score.trim());
   const extraReps = type === 'rounds_reps' && extra.trim() ? parseInteger(extra) : 0;
   const label = { time: 'Tiempo (min:seg)', rounds_reps: 'Rondas', reps: 'Repeticiones', weight: 'Peso (kg)', none: '' }[type];
 

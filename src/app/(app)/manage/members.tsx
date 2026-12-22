@@ -2,31 +2,26 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Avatar, Choice, Empty, Field, List, QueryState, Row, Screen, Tag, Txt } from '@/components/ui';
+import { Avatar, Button, Choice, Empty, Field, List, QueryState, Row, Screen, Tag, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
 import { compactDate, money, shortDate, today } from '@/lib/format';
-import { useMembers, usePastPayments, type MemberRow } from '@/lib/queries';
+import { useMembers, usePastPayments, type MemberFilter } from '@/lib/queries';
 
-type Filter = 'active' | 'pending' | 'none' | 'blocked' | 'deleted';
+type Filter = MemberFilter | 'deleted';
 
 export default function Members() {
   const params = useLocalSearchParams<{ filter?: Filter }>();
   const [filter, setFilter] = useState<Filter>(params.filter ?? 'active');
   const [search, setSearch] = useState('');
-  const members = useMembers();
   const now = today(useGym().timezone);
-
-  const current = (m: MemberRow) => m.memberships.find((x) => x.starts_on <= now && x.ends_on >= now);
-  const text = search.trim().toLowerCase();
-  const shown = members.data?.filter((m) =>
-    (filter === 'none' ? m.status === 'active' && m.role === 'athlete' && !current(m) : m.status === filter)
-    && (m.full_name.toLowerCase().includes(text) || m.email.toLowerCase().includes(text)));
+  const members = useMembers(filter === 'deleted' ? 'active' : filter, search, filter !== 'deleted');
+  const shown = filter === 'deleted' ? undefined : members.data;
 
   return (
     <Screen sub title="Socios" onRefresh={members.refetch}>
       <View style={{ gap: 14 }}>
         {filter !== 'deleted' && (
-          <Field label="Buscar" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder="Nombre o correo" />
+          <Field label="Buscar por nombre o correo" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />
         )}
         <Choice label="Mostrar" hideLabel value={filter} onChange={setFilter} options={[
           { value: 'active', label: 'Activos' }, { value: 'pending', label: 'Por aceptar' },
@@ -34,25 +29,25 @@ export default function Members() {
         ]} />
       </View>
       {filter === 'deleted' ? <PastPayments /> : <QueryState query={members} />}
-      {filter !== 'deleted' && shown?.length === 0 && (
-        <Empty>{text ? 'Nadie coincide con esa búsqueda.' : 'No hay nadie en esta lista.'}</Empty>
+      {shown?.length === 0 && (
+        <Empty>{search.trim() ? 'Nadie coincide con esa búsqueda.' : 'No hay nadie en esta lista.'}</Empty>
       )}
       {!!shown?.length && (
         <List>
-          {shown.map((m) => {
-            const plan = current(m);
-            return (
-              <Row key={m.id} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }} left={<Avatar name={m.full_name} />}
-                title={m.full_name} detail={plan ? `${plan.plan_name}, hasta el ${compactDate(plan.ends_on, now)}` : m.email}
-                right={(
-                  <>
-                    {m.memberships.some((x) => !x.paid) && <Tag tone="warning">Debe</Tag>}
-                    {m.role !== 'athlete' && <Tag tone="primary">{m.role === 'admin' ? 'Admin' : 'Coach'}</Tag>}
-                  </>
-                )} />
-            );
-          })}
+          {shown.map((m) => (
+            <Row key={m.id} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }} left={<Avatar name={m.full_name} />}
+              title={m.full_name} detail={m.plan_ends_on ? `${m.plan_name}, hasta el ${compactDate(m.plan_ends_on, now)}` : m.email ?? undefined}
+              right={(
+                <>
+                  {m.unpaid && <Tag tone="warning">Debe</Tag>}
+                  {m.role !== 'athlete' && <Tag tone="primary">{m.role === 'admin' ? 'Admin' : 'Coach'}</Tag>}
+                </>
+              )} />
+          ))}
         </List>
+      )}
+      {shown && members.hasNextPage && (
+        <Button kind="secondary" title="Ver más" busy={members.isFetchingNextPage} onPress={() => members.fetchNextPage()} />
       )}
     </Screen>
   );

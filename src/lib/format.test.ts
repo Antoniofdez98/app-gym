@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addDays, compactDate, formatScore, listText, longDay, money, monthDays, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
+  addDays, compactDate, formatScore, listText, longDay, minutesUntil, money, monthDays, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
   shortDate, today, trainingDays,
 } from './format.ts';
 
@@ -10,6 +10,13 @@ test('el día de hoy es el del gimnasio, no el del dispositivo', () => {
   const night = new Date('2026-12-31T23:30:00Z');
   assert.equal(today('Europe/Madrid', night), '2027-01-01');
   assert.equal(today('America/Bogota', night), '2026-12-31');
+});
+
+test('lo que falta para la clase va con la hora del gimnasio', () => {
+  const now = new Date('2026-12-22T17:45:00Z');
+  assert.equal(minutesUntil('2026-12-22', '19:00', 'Europe/Madrid', now), 15);
+  assert.equal(minutesUntil('2026-12-22', '18:30:00', 'Europe/Madrid', now), -15);
+  assert.equal(minutesUntil('2026-12-23', '00:10', 'Europe/Madrid', new Date('2026-12-22T22:50:00Z')), 20);
 });
 
 test('sumar días cruza meses y cambios de hora', () => {
@@ -62,6 +69,7 @@ test('números, dinero y resultados', () => {
   assert.equal(money(5990), '59,90 €');
   assert.equal(parseDuration('8:05'), 485);
   assert.equal(parseDuration('8:65'), null);
+  assert.equal(parseDuration('0:00'), null);
   assert.equal(formatScore('time', 485, 0), '8:05');
   assert.equal(formatScore('rounds_reps', 18, 7), '18 + 7');
   assert.equal(formatScore('weight', 82.5, 0), '82,5 kg');

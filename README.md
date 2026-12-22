@@ -15,8 +15,9 @@ App para gestionar boxes y gimnasios: reservas de clases con lista de espera, so
 
 Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
 
-- **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los boxes», con el correo de quien lo administrará, y le envía el enlace de invitación que aparece. El enlace sirve una vez, durante 7 días y solo con ese correo; se puede retirar o cambiar por otro. Quien lleva la plataforma no ve los datos de los socios, salvo que se invite a sí mismo como administrador de un gimnasio.
+- **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los boxes», con el correo de quien lo administrará, y le envía el enlace de invitación que aparece. El enlace sirve una vez, durante 7 días y solo con ese correo; se puede retirar o cambiar por otro. Quien lleva la plataforma no ve los datos de los socios, salvo que se invite como administrador de un gimnasio; esa invitación queda a la vista del gimnasio en Ajustes, «Cambios de administración».
 - **Unirse como socio:** con el código del gimnasio o su enlace, `https://tu-web/join/<código>`. El gimnasio acepta cada alta.
+- **Datos personales:** el correo y el teléfono de un socio solo los ven esa persona y la administración de su gimnasio. Los entrenadores ven el nombre.
 
 Reglas de reserva (los plazos se cambian en Gestión, Ajustes):
 
@@ -59,7 +60,11 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
    npx supabase db push
    ```
 
-   En Authentication, pon la dirección de la web como *Site URL*, añade `https://tu-web/**` a las *Redirect URLs*, deja activada la confirmación por correo, exige 8 caracteres de contraseña y configura un SMTP propio (el de serie solo sirve para pruebas).
+   En Authentication, pon la dirección de la web como *Site URL*, añade `https://tu-web/**` a las *Redirect URLs*, deja activada la confirmación por correo, exige 8 caracteres de contraseña y configura un SMTP propio (el de serie solo sirve para pruebas). Además:
+
+   - *Email Templates*: copia `supabase/templates/confirmation.html` y `recovery.html`, con los asuntos de `supabase/config.jsonc`. **Sin esto no funcionan los enlaces de los correos**: la app no acepta los de serie.
+   - Exige la contraseña actual para cambiarla y activa la protección contra contraseñas filtradas (depende del plan contratado).
+   - Revisa los límites de *Rate Limits*. El captcha (*Attack Protection*) necesita además añadirlo a las pantallas de entrada y registro: no lo actives sin hacerlo.
 
 2. **Tu cuenta de plataforma.** Regístrate en la app sin código y ejecuta esto en el editor SQL de Supabase. A partir de ahí, los gimnasios se dan de alta desde la app.
 
@@ -67,7 +72,7 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
    insert into public.platform_admins select id from auth.users where email = 'tu@correo.com';
    ```
 
-3. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan. Necesita las variables de `.env.example`.
+3. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. Necesita las variables de `.env.example`.
 
 4. **Android e iOS.** Con una cuenta de Expo, más las de Google Play y Apple Developer. Las variables de `.env.example` se definen en EAS (`npx eas-cli env:create`).
 
@@ -83,6 +88,10 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 ```bash
 npm run typecheck && npm run lint && npm test
 npm run test:db    # reglas de reserva y permisos, con `npx supabase start` en marcha
+npm run test:race  # reservas simultáneas, contra el mismo servidor
+npm run build:web && npm run test:e2e    # recorridos en el navegador, con `.env.local` apuntando a él
 ```
+
+La primera vez, `npx playwright install chromium`.
 
 Tras cambiar el esquema, crea una migración nueva en `supabase/migrations/` y ejecuta `npm run db:types`.

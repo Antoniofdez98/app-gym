@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ShareCode } from '@/components/share-code';
-import { Button, Columns, ErrorNotice, Field, Screen, Section, styles, toast } from '@/components/ui';
+import { Button, Columns, ErrorNotice, Field, List, QueryState, Row, Screen, Section, styles, toast } from '@/components/ui';
 import { useGym } from '@/lib/auth';
-import { parseInteger } from '@/lib/format';
-import { api, useAction } from '@/lib/queries';
+import { longDay, parseInteger, today } from '@/lib/format';
+import { api, useAction, useAdminLog } from '@/lib/queries';
 
 export default function Settings() {
   const gym = useGym();
@@ -18,11 +18,14 @@ export default function Settings() {
   const minutes = parseInteger(deadline);
   return (
     <Screen sub title="Ajustes" columns>
-      <Columns asideFirst
+      <Columns
         aside={(
-          <Section title="Para que se unan tus socios">
-            <ShareCode code={gym.code} />
-          </Section>
+          <>
+            <Section title="Para que se unan tus socios">
+              <ShareCode code={gym.code} />
+            </Section>
+            <AdminLog />
+          </>
         )}
         main={(
       <Section title="Datos y reservas">
@@ -43,5 +46,32 @@ export default function Settings() {
       </Section>
         )} />
     </Screen>
+  );
+}
+
+const actions: Record<string, string> = {
+  invited: 'Invitación para administrar',
+  invite_revoked: 'Invitación retirada',
+  admin_added: 'Administra el box',
+  admin_removed: 'Ya no administra el box',
+};
+
+/** Para que el box sepa quién puede ver sus datos, también si lo ha añadido la plataforma. */
+function AdminLog() {
+  const { timezone } = useGym();
+  const now = today(timezone);
+  const log = useAdminLog();
+  return (
+    <Section title="Cambios de administración">
+      <QueryState query={log} empty="No ha habido cambios." />
+      {!!log.data?.length && (
+        <List>
+          {log.data.map((entry) => (
+            <Row key={entry.id} title={entry.email}
+              detail={`${actions[entry.action]}${entry.by_platform ? ', desde la plataforma' : ''}. ${longDay(today(timezone, new Date(entry.created_at)), now)}`} />
+          ))}
+        </List>
+      )}
+    </Section>
   );
 }

@@ -52,6 +52,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
             <List>
               {isPlatformAdmin && <Row title="Gestionar los boxes" href="/platform" />}
               <Row title="Unirme a otro box" href="/join" />
+              <Row title="Cambiar contraseña" href="/reset-password" />
             </List>
             <Button title="Cerrar sesión" kind="secondary" onPress={signOut} />
             <DeleteAccount />

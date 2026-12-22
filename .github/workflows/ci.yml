@@ -29,5 +29,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx supabase db start
+      - run: npx supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,storage-api,postgres-meta,supavisor
       - run: npm run test:db
+      - run: npm run test:race
+      - run: npx supabase db reset
+      - name: Compilar la web contra el servidor local
+        run: |
+          key=$(npx supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
+          EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key npm run build:web
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { useGym } from '@/lib/auth';
-import { parseInteger, today } from '@/lib/format';
+import { minutesUntil, parseInteger } from '@/lib/format';
 import { api, useAction, useMembers, useRoster, type GymSession } from '@/lib/queries';
 import { useColors } from '@/theme';
 
@@ -14,14 +14,22 @@ import {
 
 /** Pasar lista: lo que hace el personal a pie de clase, con una mano. */
 export function Roster({ session }: { session: GymSession }) {
-  const now = today(useGym().timezone);
+  const { timezone } = useGym();
+  const [soon, setSoon] = useState(false);
   const roster = useRoster(session.id, true);
   const attendance = useAction(api.setAttendance);
   const all = useAction((ids: string[]) => Promise.all(ids.map((booking) => api.setAttendance({ booking, status: 'attended' }))));
   const cancel = useAction(api.cancelBooking);
   const open = !session.started && !session.cancelled;
-  // Se puede ir marcando a quien llega antes de empezar; que alguien falta solo se sabe después.
-  const canMark = !session.cancelled && (session.started || session.day === now);
+  // El servidor deja marcar a quien va llegando desde media hora antes; que alguien falta solo se sabe después.
+  const { day, start_time } = session;
+  useEffect(() => {
+    const check = () => setSoon(minutesUntil(day, start_time, timezone) <= 30);
+    check();
+    const timer = setInterval(check, 30_000);
+    return () => clearInterval(timer);
+  }, [day, start_time, timezone]);
+  const canMark = !session.cancelled && (session.started || soon);
   const inClass = roster.data?.filter((b) => ['booked', 'attended', 'no_show'].includes(b.status)) ?? [];
   const unmarked = inClass.filter((b) => b.status === 'booked');
   const waiting = roster.data?.filter((b) => b.status === 'waitlisted') ?? [];
@@ -41,7 +49,7 @@ export function Roster({ session }: { session: GymSession }) {
         {inClass.length > 0 && (
           <List>
             {inClass.map((b) => {
-              const name = b.profiles.full_name;
+              const name = b.full_name;
               const toggle = (status: 'attended' | 'no_show') =>
                 attendance.mutate({ booking: b.id, status: b.status === status ? 'booked' : status });
               return (
@@ -66,10 +74,10 @@ export function Roster({ session }: { session: GymSession }) {
         <Section title="Lista de espera">
           <List>
             {waiting.map((b, index) => (
-              <Row key={b.id} title={b.profiles.full_name} strong={false}
+              <Row key={b.id} title={b.full_name} strong={false}
                 left={<Txt variant="heading" accessibilityRole="text" tone="muted" style={{ width: 20 }}>{index + 1}</Txt>}
-                right={open && <IconButton icon={Trash} tone="muted" label={`Quitar a ${b.profiles.full_name}`}
-                  onPress={() => remove(b.id, b.profiles.full_name)} />} />
+                right={open && <IconButton icon={Trash} tone="muted" label={`Quitar a ${b.full_name}`}
+                  onPress={() => remove(b.id, b.full_name)} />} />
             ))}
           </List>
         </Section>
@@ -79,8 +87,8 @@ export function Roster({ session }: { session: GymSession }) {
         <Section title="Cancelaron tarde">
           <List>
             {late.map((b) => (
-              <Row key={b.id} title={b.profiles.full_name} strong={false} right={open ? (
-                <Button small title="Perdonar" kind="secondary" label={`Perdonar a ${b.profiles.full_name}`}
+              <Row key={b.id} title={b.full_name} strong={false} right={open ? (
+                <Button small title="Perdonar" kind="secondary" label={`Perdonar a ${b.full_name}`}
                   onPress={() => cancel.mutate(b.id)} />
               ) : <Tag tone="warning">Clase usada</Tag>} />
             ))}
@@ -108,11 +116,11 @@ export function AddMember({ session }: { session: GymSession }) {
   const roster = useRoster(session.id, true);
   const taken = new Set(roster.data?.filter((b) => b.status !== 'late_cancelled').map((b) => b.profile_id));
   const [search, setSearch] = useState('');
-  const members = useMembers();
   const book = useAction(api.book);
-  const text = search.trim().toLowerCase();
+  const text = search.trim();
+  const members = useMembers('active', text, !!text);
   const found = !text ? [] : (members.data ?? [])
-    .filter((m) => m.status === 'active' && !taken.has(m.id) && m.full_name.toLowerCase().includes(text)).slice(0, 6);
+    .filter((m) => !taken.has(m.id)).slice(0, 6);
   return (
     <Disclosure title="Apuntar a un socio" detail="Buscándolo por su nombre">
       <Field label="Buscar por nombre" value={search} onChangeText={(v) => { setSearch(v); book.reset(); }} />

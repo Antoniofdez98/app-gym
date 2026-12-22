@@ -8,27 +8,27 @@ import {
   Avatar, Button, Card, Choice, Columns, confirm, Disclosure, Empty, ErrorNotice, QueryState, Screen, Section, styles, toast, Txt,
 } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
+import type { Tables } from '@/lib/database.types';
 import { addDays, money, today } from '@/lib/format';
-import { api, useAction, useMembers, useMemberships, usePlans, type MemberRow } from '@/lib/queries';
+import { api, useAction, useMember, useMemberships, usePlans } from '@/lib/queries';
 
 export default function Member() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const members = useMembers();
-  const member = members.data?.find((m) => m.id === id);
+  const member = useMember(id);
   return (
-    <Screen sub columns onRefresh={members.refetch}>
-      <QueryState query={members} />
-      {members.data && !member && <Empty>Esta cuenta ya no existe.</Empty>}
-      {member && <Detail member={member} />}
+    <Screen sub columns onRefresh={member.refetch}>
+      <QueryState query={member} />
+      {member.data === null && <Empty>Esta cuenta ya no existe.</Empty>}
+      {member.data && <Detail member={member.data} />}
     </Screen>
   );
 }
 
-function Detail({ member }: { member: MemberRow }) {
+function Detail({ member }: { member: Tables<'profiles'> }) {
   const { profile } = useAuth();
   const update = useAction(api.updateMember);
   const memberships = useMemberships(member.id);
-  const change = (values: Partial<Pick<MemberRow, 'role' | 'status'>>, done: string) =>
+  const change = (values: Partial<Pick<Tables<'profiles'>, 'role' | 'status'>>, done: string) =>
     update.mutate({ p_profile: member.id, p_role: values.role ?? member.role, p_status: values.status ?? member.status },
       { onSuccess: () => toast(done) });
 

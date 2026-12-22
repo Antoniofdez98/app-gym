@@ -22,12 +22,18 @@ const messages: Record<string, string> = {
   invite_other_email: 'Esta invitación es para otro correo. Entra con esa cuenta.',
   password_needed: 'Por seguridad, cierra la sesión y entra con tu contraseña para aceptar. Si no la sabes, pide una nueva.',
   last_platform_admin: 'Eres la única persona que lleva la plataforma. Añade a otra antes de borrar tu cuenta.',
+  class_not_started: 'Podrás pasar lista desde 30 minutos antes de la clase.',
+  invalid_score: 'El tiempo tiene que ser mayor que 0:00.',
+  too_many_attempts: 'Demasiados códigos equivocados. Espera 10 minutos.',
   // Supabase Auth
   invalid_credentials: 'El correo o la contraseña no son correctos.',
   email_not_confirmed: 'Confirma tu correo con el enlace que te enviamos.',
   user_already_exists: 'Ya hay una cuenta con ese correo.',
   email_exists: 'Ya hay una cuenta con ese correo.',
   weak_password: 'La contraseña es demasiado débil. Usa al menos 8 caracteres.',
+  current_password_required: 'Escribe tu contraseña actual.',
+  current_password_invalid: 'La contraseña actual no es correcta.',
+  otp_expired: 'Este enlace ha caducado o ya se ha usado. Pide otro.',
   same_password: 'La contraseña nueva debe ser distinta de la anterior.',
   email_address_invalid: 'El correo no es válido.',
   validation_failed: 'Revisa el correo y la contraseña.',
@@ -37,6 +43,8 @@ const messages: Record<string, string> = {
   '23505': 'Ya existe uno igual.',
   '23503': 'No se puede borrar porque está en uso.',
   '23514': 'Hay algún dato fuera de los límites permitidos.',
+  '22003': 'Hay algún número demasiado grande.',
+  '22P02': 'La dirección no es correcta o ya no existe.',
   '42501': 'No tienes permiso para hacer esto.',
 };
 

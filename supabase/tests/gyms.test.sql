@@ -1,7 +1,9 @@
 begin;
+-- Solo aquí: las funciones de apoyo de la prueba las usa también `authenticated`.
+alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(60);
+select plan(73);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -83,7 +85,7 @@ select is((select count(*)::int from workout_plans), 50, 'y se conservan los 50 
 
 -- Unirse a otro gimnasio con la misma cuenta ---------------------------------
 select pg_temp.login(3);
-select throws_ok($$select join_gym('no-existe')$$, 'gym_not_found', 'código desconocido');
+select is(join_gym('no-existe'), null, 'código desconocido');
 select throws_ok($$select join_gym('box-a')$$, 'already_member', 'ya está en ese gimnasio');
 select lives_ok($$select join_gym(' BOX-B ')$$, 'pide entrar en B');
 select is((select full_name || ' ' || status from profiles where gym_id = pg_temp.id(5, 2)), 'Persona 3 pending', 'queda pendiente de aceptar');
@@ -136,6 +138,25 @@ select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(1, 1
   'session_id', gen_random_uuid())::text, true);
 select is_empty('select * from plans', 'una sesión cerrada no ve nada del gimnasio');
 
+-- Registro de administradores y datos de socios ---------------------------------
+select pg_temp.login(3);
+select results_eq($$select action from admin_log order by id$$, array['invited', 'admin_added'], 'el gimnasio ve quién lo administra desde la plataforma');
+select pg_temp.login(2);
+select is_empty('select * from admin_log', 'otro gimnasio no ve ese registro');
+select is_empty($$select * from search_members(pg_temp.id(5, 1))$$, 'ni busca socios de A');
+select is_empty($$select * from get_pending_tasks(pg_temp.id(5, 1))$$, 'ni ve lo pendiente de A');
+select is_empty($$select * from list_coaches(pg_temp.id(5, 1))$$, 'ni su personal');
+select is_empty($$select * from get_roster(pg_temp.id(6, 1))$$, 'ni sus listas de clase');
+select pg_temp.login(1);
+select is((select email || total from search_members(pg_temp.id(5, 1), p_search => 'ONA 3')), 'u3@t.test1', 'quien administra encuentra a sus socios');
+select is((select count(*)::int from get_pending_tasks(pg_temp.id(5, 1)) where kind = 'unpaid'), 1, 'y ve los cobros pendientes');
+select lives_ok($$select update_member(pg_temp.id(2, 3), 'coach', 'active')$$, 'nombra a una entrenadora');
+select pg_temp.login(3);
+select is((select count(*)::int from profiles where gym_id = pg_temp.id(5, 1)), 1, 'que solo lee su propia ficha');
+select is((select string_agg(full_name || coalesce(email, '') || coalesce(phone, ''), ',') from search_members(pg_temp.id(5, 1))),
+  'Persona 1,Persona 3', 'y de los demás solo ve el nombre');
+select is((select full_name from get_roster(pg_temp.id(6, 1))), 'Persona 3', 'también al pasar lista');
+
 -- Cuentas borradas: quedan los cobros sin nombre y el bloqueo -------------------
 reset role;
 update memberships set paid = true where id = pg_temp.id(8, 1);
@@ -158,6 +179,11 @@ select throws_ok($$select delete_my_account()$$, 'last_platform_admin', 'la plat
 select pg_temp.login(1);
 select is_empty($$select * from get_sessions(pg_temp.id(5, 1))$$, 'un gimnasio cerrado no muestra clases');
 select is_empty($$select * from plans$$, 'ni deja administrarlo');
+
+-- Adivinar códigos -------------------------------------------------------------
+select pg_temp.login(2);
+select count(join_gym('x' || n)) from generate_series(1, 20) n;
+select throws_ok($$select join_gym('box-b')$$, 'too_many_attempts', 'tras 20 fallos hay que esperar');
 
 select * from finish();
 rollback;
