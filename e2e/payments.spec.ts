@@ -34,13 +34,15 @@ const fake = new FakeStripe('whsec_simulador', async (body, signature) => {
 });
 let account = '';
 
-/** La persona llega a la página de Stripe, paga (o no) y vuelve. */
-const checkout = (page: Page, result: 'card' | 'sepa_debit' | 'cancel') =>
-  page.route('https://checkout.stripe.test/**', async (route) => {
-    const session = fake.objects.get(route.request().url().split('/').at(-1)!);
-    if (result !== 'cancel') await fake.pay(session, result);
-    await route.fulfill({ status: 302, headers: { Location: result === 'cancel' ? session.cancel_url : session.success_url } });
-  }, { times: 1 });
+/** Qué hará la persona cuando llegue a la página de pago: pagar o volver sin hacerlo. */
+const checkout = (result: 'card' | 'sepa_debit' | 'cancel') => {
+  fake.visit = async (id) => {
+    const session = fake.objects.get(id);
+    if (result === 'cancel') return session.cancel_url;
+    await fake.pay(session, result);
+    return session.success_url;
+  };
+};
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
@@ -56,11 +58,11 @@ test.afterAll(async () => {
 
 test('un box conecta su cuenta y pone tarifas a la venta', async ({ page }) => {
   await signIn(page, 'admin@demo.test', '/manage/payments');
-  await page.route('https://connect.stripe.test/**', async (route) => {
-    account = route.request().url().split('/').at(-1)!;
-    fake.objects.get(account).active = true;
-    await route.fulfill({ status: 302, headers: { Location: 'http://localhost:8081/payment?about=account&result=ok' } });
-  });
+  fake.visit = async (id) => {
+    account = id;
+    fake.objects.get(id).active = true;
+    return 'http://localhost:8081/payment?about=account&result=ok';
+  };
   await button(page, 'Conectar con Stripe').click();
   await expect(text(page, 'Tus socios ya pueden pagar en la app.')).toBeVisible();
   for (const name of [/^Ilimitada/, /^Bono 10/]) {
@@ -73,17 +75,17 @@ test('un box conecta su cuenta y pone tarifas a la venta', async ({ page }) => {
 test('un socio paga un bono, cancela otro pago y contrata una cuota', async ({ page }) => {
   await signIn(page, 'socio10@demo.test', '/profile');
   await button(page, /^Contratar una tarifa/).click();
-  await checkout(page, 'cancel');
+  checkout('cancel');
   await button(page, /^Contratar Bono 10/).click();
   await expect(text(page, 'No se ha cobrado nada')).toBeVisible();
 
   await button(page, /^Contratar una tarifa/).click();
-  await checkout(page, 'card');
+  checkout('card');
   await button(page, /^Contratar Bono 10/).click();
   await expect(text(page, 'Pagada en la app')).toBeVisible();
 
   await button(page, /^Contratar una tarifa/).click();
-  await checkout(page, 'sepa_debit');
+  checkout('sepa_debit');
   await button(page, /^Contratar Ilimitada/).click();
   await expect(text(page, /el próximo cobro, de 75 €/)).toBeVisible();
   await expect(text(page, 'Se cobrará sola')).toBeVisible();
