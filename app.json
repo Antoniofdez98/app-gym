@@ -19,10 +19,11 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1F4FC9",
+        "backgroundColor": "#101214",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "allowBackup": false,
       "predictiveBackGestureEnabled": false,
       "package": "com.antoniofdez98.appgym"
     },
@@ -32,20 +33,33 @@
       "lang": "es"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": { "web": false } }],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1F4FC9",
+          "backgroundColor": "#101214",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#101214",
+          "defaultChannel": "default"
+        }
+      ],
+      ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": { "projectId": "4dafbac9-50c4-48c5-ab5d-0dc84e08780f" }
+    },
+    "owner": "antoniofdez98"
   }
 }

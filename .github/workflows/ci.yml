@@ -29,5 +29,21 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx supabase db start
+      - run: cp supabase/tests/stripe.env supabase/functions/.env
+      - run: npx supabase start -x studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,supavisor
       - run: npm run test:db
+      - run: npm run test:race
+      - run: npm run test:payments
+      - run: npx supabase db reset
+      - name: Compilar la web contra el servidor local
+        run: |
+          key=$(npx supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
+          EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key npm run build:web
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Registros de las Edge Functions
+        if: failure()
+        run: docker logs supabase_edge_runtime_app-gym
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright, path: test-results }

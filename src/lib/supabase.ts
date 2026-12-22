@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import type { Database } from './database.types';
+import { sessionStorage } from './session-storage';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -13,11 +14,11 @@ if (!url || !key) {
 
 export const supabase = createClient<Database>(url, key, {
   auth: {
-    storage: localStorage,
+    storage: sessionStorage,
     autoRefreshToken: true,
     persistSession: true,
-    // En web, los enlaces de los correos traen la sesión en la URL.
-    detectSessionInUrl: Platform.OS === 'web',
+    // Los enlaces de los correos van a /confirm-email; una sesión en la URL no se acepta.
+    detectSessionInUrl: false,
   },
 });
 

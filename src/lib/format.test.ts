@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addDays, formatScore, longDay, money, parseDate, parseDuration, parseNumber, parseTime, shortDate, today, trainingDays } from './format.ts';
+import {
+  addDays, compactDate, formatScore, listText, longDay, minutesUntil, money, monthDays, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
+  shortDate, today, trainingDays,
+} from './format.ts';
 
 test('el día de hoy es el del gimnasio, no el del dispositivo', () => {
   const night = new Date('2026-12-31T23:30:00Z');
   assert.equal(today('Europe/Madrid', night), '2027-01-01');
   assert.equal(today('America/Bogota', night), '2026-12-31');
+});
+
+test('lo que falta para la clase va con la hora del gimnasio', () => {
+  const now = new Date('2026-12-22T17:45:00Z');
+  assert.equal(minutesUntil('2026-12-22', '19:00', 'Europe/Madrid', now), 15);
+  assert.equal(minutesUntil('2026-12-22', '18:30:00', 'Europe/Madrid', now), -15);
+  assert.equal(minutesUntil('2026-12-23', '00:10', 'Europe/Madrid', new Date('2026-12-22T22:50:00Z')), 20);
 });
 
 test('sumar días cruza meses y cambios de hora', () => {
@@ -26,6 +36,23 @@ test('nombres de los días', () => {
   assert.equal(longDay('2026-12-23', '2026-12-22'), 'Mañana');
 });
 
+test('el calendario empieza en lunes y no pierde días', () => {
+  assert.equal(monthName('2027-02-14'), 'Febrero 2027');
+  assert.equal(moveMonth('2027-01-31', 1), '2027-02-01');
+  assert.equal(moveMonth('2027-01-31', -1), '2026-12-01');
+  const may = monthDays('2027-05-20'); // el 1 de mayo de 2027 es sábado
+  assert.deepEqual(may.slice(0, 6), [null, null, null, null, null, '2027-05-01']);
+  assert.equal(may.at(-1), '2027-05-31');
+});
+
+test('fechas cortas y enumeraciones', () => {
+  assert.equal(compactDate('2026-12-24', '2026-12-22'), '24 dic');
+  assert.equal(compactDate('2027-01-16', '2026-12-22'), '16 ene');
+  assert.equal(compactDate('2027-12-16', '2026-12-22'), '16 dic 2027');
+  assert.equal(listText(['el nombre', 'el precio', 'el día']), 'el nombre, el precio y el día');
+  assert.equal(listText(['el nombre']), 'el nombre');
+});
+
 test('fechas y horas escritas a mano', () => {
   assert.equal(parseDate('5/1/2027'), '2027-01-05');
   assert.equal(parseDate(shortDate('2026-12-22')), '2026-12-22');
@@ -42,6 +69,7 @@ test('números, dinero y resultados', () => {
   assert.equal(money(5990), '59,90 €');
   assert.equal(parseDuration('8:05'), 485);
   assert.equal(parseDuration('8:65'), null);
+  assert.equal(parseDuration('0:00'), null);
   assert.equal(formatScore('time', 485, 0), '8:05');
   assert.equal(formatScore('rounds_reps', 18, 7), '18 + 7');
   assert.equal(formatScore('weight', 82.5, 0), '82,5 kg');

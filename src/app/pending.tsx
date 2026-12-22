@@ -5,6 +5,7 @@ import { AuthForm } from '@/components/auth-form';
 import { DeleteAccount } from '@/components/delete-account';
 import { GymSwitcher } from '@/components/gym-switcher';
 import { JoinForm } from '@/components/join-form';
+import { PushOffer } from '@/components/notifications';
 import { Button } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
@@ -37,11 +38,12 @@ export default function Pending() {
       {isPlatformAdmin && <Button title="Gestionar los boxes" onPress={() => router.push('/platform')} />}
       {profile ? (
         <>
+          {profile.status === 'pending' && profile.gyms.active && <PushOffer>Te avisamos en este móvil cuando te acepten.</PushOffer>}
           <Button title="Comprobar de nuevo" onPress={check} busy={busy} />
           <Button title="Unirme a otro box" kind="secondary" onPress={() => router.push('/join')} />
         </>
       ) : <JoinForm />}
-      <Button title="Cerrar sesión" kind="secondary" onPress={signOut} />
+      <Button title="Cerrar sesión" kind="plain" onPress={signOut} />
       <DeleteAccount />
     </AuthForm>
   );

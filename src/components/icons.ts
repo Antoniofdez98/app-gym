@@ -1,0 +1,26 @@
+// Cada icono por separado: importar `lucide-react-native` entero mete más de mil en la web.
+export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
+export { default as Calendar } from 'lucide-react-native/icons/calendar';
+export { default as CalendarDays } from 'lucide-react-native/icons/calendar-days';
+export { default as CalendarPlus } from 'lucide-react-native/icons/calendar-plus';
+export { default as Check } from 'lucide-react-native/icons/check';
+export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
+export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
+export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
+export { default as ClipboardList } from 'lucide-react-native/icons/clipboard-list';
+export { default as Clock } from 'lucide-react-native/icons/clock';
+export { default as CreditCard } from 'lucide-react-native/icons/credit-card';
+export { default as Dumbbell } from 'lucide-react-native/icons/dumbbell';
+export { default as Eye } from 'lucide-react-native/icons/eye';
+export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
+export { default as NotebookPen } from 'lucide-react-native/icons/notebook-pen';
+export { default as Plus } from 'lucide-react-native/icons/plus';
+export { default as RefreshCw } from 'lucide-react-native/icons/refresh-cw';
+export { default as Search } from 'lucide-react-native/icons/search';
+export { default as Settings } from 'lucide-react-native/icons/settings';
+export { default as Tag } from 'lucide-react-native/icons/tag';
+export { default as Trash } from 'lucide-react-native/icons/trash';
+export { default as Tv } from 'lucide-react-native/icons/tv';
+export { default as User } from 'lucide-react-native/icons/user';
+export { default as Users } from 'lucide-react-native/icons/users';
+export { default as X } from 'lucide-react-native/icons/x';

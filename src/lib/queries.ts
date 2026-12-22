@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { useAuth, useGym } from './auth';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
@@ -20,10 +21,18 @@ export type GymSession = Omit<
   my_status: Enums<'booking_status'> | null;
   my_position: number | null;
 };
-export type Membership = Omit<Returned<'get_memberships'>, 'weekly_limit' | 'credits'> & {
+export type Membership = Omit<Returned<'get_memberships'>, 'weekly_limit' | 'credits' | 'paid_with' | 'subscription_id' | 'online_status'> & {
   weekly_limit: number | null;
   credits: number | null;
+  /** Cómo pagó, si se sabe: `cash`, `terminal`, `transfer` u `online`. */
+  paid_with: string | null;
+  subscription_id: string | null;
+  /** El estado de su último cobro por la app. */
+  online_status: string | null;
 };
+
+/** Lo que paga un socio en el box, fuera de la app. */
+export type PaidWith = 'cash' | 'terminal' | 'transfer';
 
 async function getSessions(args: Functions['get_sessions']['Args']) {
   const { data } = await supabase.rpc('get_sessions', args).throwOnError();
@@ -66,16 +75,7 @@ export const useRoster = (session: string, enabled: boolean) =>
   useQuery({
     queryKey: ['sessions', 'roster', session],
     enabled,
-    queryFn: async () =>
-      (
-        await supabase
-          .from('bookings')
-          .select('id, status, profile_id, profiles (full_name)')
-          .eq('session_id', session)
-          .neq('status', 'cancelled')
-          .order('queued_at')
-          .throwOnError()
-      ).data,
+    queryFn: async () => (await supabase.rpc('get_roster', { p_session: session }).throwOnError()).data,
   });
 
 export const useMemberships = (profile: string) =>
@@ -191,25 +191,97 @@ export const useGyms = () =>
     queryFn: async () => (await supabase.rpc('list_gyms').throwOnError()).data,
   });
 
-export type GymRow = NonNullable<ReturnType<typeof useGyms>['data']>[number];
+/** null si el enlace no existe, ya se usó o ha caducado. */
+export const useInvite = (token: string, userId?: string) =>
+  useQuery({
+    queryKey: ['invite', token, userId],
+    queryFn: async () => (await supabase.rpc('get_invite', { p_token: token }).throwOnError()).data[0] ?? null,
+  });
 
-export const useMembers = () => {
+/** Cobros de cuentas ya borradas, sin datos de la persona. */
+export const usePastPayments = () => {
   const gym = useGym().id;
   return useQuery({
-    queryKey: ['members', gym],
+    queryKey: ['past_payments', gym],
     queryFn: async () =>
-      (
-        await supabase
-          .from('profiles')
-          .select('*, memberships (plan_name, starts_on, ends_on, paid)')
-          .eq('gym_id', gym)
-          .order('full_name')
-          .throwOnError()
-      ).data,
+      (await supabase.from('past_payments').select().eq('gym_id', gym).order('starts_on', { ascending: false }).throwOnError()).data,
   });
 };
 
-export type MemberRow = NonNullable<ReturnType<typeof useMembers>['data']>[number];
+export type GymRow = NonNullable<ReturnType<typeof useGyms>['data']>[number];
+
+export type MemberFilter = 'active' | 'pending' | 'none' | 'blocked';
+export type MemberRow = Omit<Returned<'search_members'>, 'email' | 'phone' | 'plan_name' | 'plan_ends_on'> & {
+  email: string | null;
+  phone: string | null;
+  plan_name: string | null;
+  plan_ends_on: Day | null;
+};
+
+/** Socios por páginas. El correo, el teléfono y la tarifa solo llegan a quien administra. */
+export const useMembers = (filter: MemberFilter, search: string, enabled = true) => {
+  const gym = useGym().id;
+  const text = useDebounced(search.trim());
+  return useInfiniteQuery({
+    queryKey: ['members', gym, filter, text],
+    enabled,
+    placeholderData: keepPreviousData,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) =>
+      (await supabase.rpc('search_members', { p_gym: gym, p_filter: filter, p_search: text, p_offset: pageParam }).throwOnError())
+        .data as MemberRow[],
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.flat().length;
+      return last.length && loaded < last[0].total ? loaded : undefined;
+    },
+    select: (data) => data.pages.flat(),
+  });
+};
+
+export const useMember = (id: string) => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'one', id],
+    queryFn: async () =>
+      (await supabase.from('profiles').select().eq('gym_id', gym).eq('id', id).maybeSingle().throwOnError()).data,
+  });
+};
+
+export const usePendingTasks = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'tasks'],
+    queryFn: async () => (await supabase.rpc('get_pending_tasks', { p_gym: gym }).throwOnError()).data,
+  });
+};
+
+export const useCoaches = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'coaches'],
+    queryFn: async () => (await supabase.rpc('list_coaches', { p_gym: gym }).throwOnError()).data,
+  });
+};
+
+/** Los últimos cambios en quién administra el gimnasio. */
+export const useAdminLog = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['admin_log', gym],
+    queryFn: async () =>
+      (await supabase.from('admin_log').select().eq('gym_id', gym).order('id', { ascending: false }).limit(20).throwOnError()).data,
+  });
+};
+
+/** El valor cuando lleva un momento sin cambiar, para no consultar en cada tecla. */
+function useDebounced(value: string) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), 250);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return settled;
+}
 
 /** Una escritura que refresca todo: los datos son pocos y así nada queda desfasado. */
 export function useAction<Args = void, Result = unknown>(action: (args: Args) => Promise<Result>) {
@@ -242,18 +314,27 @@ export const api = {
     supabase.from('plans').update({ active: false }).eq('id', id).throwOnError(),
   assignMembership: async (args: Functions['assign_membership']['Args']) =>
     supabase.rpc('assign_membership', args).throwOnError(),
-  updateMembership: async ({ id, ...values }: { id: string; paid?: boolean; ends_on?: Day }) =>
+  updateMembership: async ({ id, ...values }: { id: string; paid?: boolean; paid_with?: PaidWith; ends_on?: Day }) =>
     supabase.from('memberships').update(values).eq('id', id).throwOnError(),
   deleteMembership: async (id: string) => supabase.from('memberships').delete().eq('id', id).throwOnError(),
   updateMember: async (args: Functions['update_member']['Args']) =>
     supabase.rpc('update_member', args).throwOnError(),
   updateProfile: async ({ id, ...values }: { id: string; full_name: string; phone: string | null }) =>
     supabase.from('profiles').update(values).eq('id', id).throwOnError(),
+  setNotificationsOff: async (p: { id: string; off: string[] }) =>
+    supabase.from('profiles').update({ notifications_off: p.off }).eq('id', p.id).throwOnError(),
   updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'cancel_deadline_minutes'>) =>
     supabase.from('gyms').update(values).eq('id', id).throwOnError(),
-  joinGym: async (code: string) => (await supabase.rpc('join_gym', { p_code: code }).throwOnError()).data,
-  createGym: async (args: Functions['create_gym']['Args']) => supabase.rpc('create_gym', args).throwOnError(),
-  addGymAdmin: async (args: Functions['add_gym_admin']['Args']) => supabase.rpc('add_gym_admin', args).throwOnError(),
+  joinGym: async (code: string) => {
+    const { data } = await supabase.rpc('join_gym', { p_code: code }).throwOnError();
+    if (!data) throw { message: 'gym_not_found' };
+    return data;
+  },
+  createGym: async (args: Functions['create_gym']['Args']) => (await supabase.rpc('create_gym', args).throwOnError()).data,
+  addGymAdmin: async (args: Functions['add_gym_admin']['Args']) =>
+    (await supabase.rpc('add_gym_admin', args).throwOnError()).data,
+  revokeInvite: async (args: Functions['revoke_gym_invite']['Args']) => supabase.rpc('revoke_gym_invite', args).throwOnError(),
+  acceptInvite: async (token: string) => (await supabase.rpc('accept_invite', { p_token: token }).throwOnError()).data,
   setGymActive: async (args: Functions['set_gym_active']['Args']) => supabase.rpc('set_gym_active', args).throwOnError(),
   saveWod: async ({ id, ...row }: TablesInsert<'wods'>) =>
     id

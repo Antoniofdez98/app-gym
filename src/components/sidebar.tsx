@@ -1,0 +1,72 @@
+import { Link, usePathname, type Href } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { useAuth, useGym } from '@/lib/auth';
+import { useColors } from '@/theme';
+
+import { LoadedBar } from './brand';
+import { CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, NotebookPen, Settings, Tag, User, Users } from './icons';
+import { Avatar, Txt } from './ui';
+
+type Item = { href: Href; label: string; icon: typeof User; under?: string[] };
+
+const MAIN: Item[] = [
+  { href: '/', label: 'Clases', icon: CalendarDays, under: ['/class/'] },
+  { href: '/wods', label: 'WOD', icon: Dumbbell, under: ['/wod/', '/manage/wod'] },
+  { href: '/planning', label: 'Planning', icon: NotebookPen, under: ['/planning/'] },
+];
+const ADMIN: Item[] = [
+  { href: '/manage/members', label: 'Socios', icon: Users, under: ['/manage/member/'] },
+  { href: '/manage/schedule', label: 'Horario semanal', icon: Clock },
+  { href: '/manage/plans', label: 'Tarifas', icon: Tag },
+  { href: '/manage/payments', label: 'Cobros online', icon: CreditCard },
+  { href: '/manage/settings', label: 'Ajustes', icon: Settings },
+];
+
+/** El menú de las pantallas anchas. Está en todas, también en las que en el móvil se abren encima. */
+export function Sidebar() {
+  const colors = useColors();
+  const gym = useGym();
+  const { profile, isStaff, isAdmin } = useAuth();
+  return (
+    <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
+        <View style={styles.brand}>
+          <View style={styles.mark}><LoadedBar height={24} /></View>
+          <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={{ flex: 1 }}>{gym.name}</Txt>
+        </View>
+        {MAIN.map((item) => <Entry key={item.label} {...item} />)}
+        {isStaff && <Entry href="/manage" label="Gestión" icon={ClipboardList} under={['/manage/new-class']} />}
+        {isAdmin && ADMIN.map((item) => <Entry key={item.label} {...item} inner />)}
+        <View style={{ flex: 1, minHeight: 24 }} />
+        <Entry href="/profile" label={profile?.full_name ?? 'Perfil'} icon={User} person />
+      </ScrollView>
+    </View>
+  );
+}
+
+function Entry({ href, label, icon: Icon, under = [], inner, person }: Item & { inner?: boolean; person?: boolean }) {
+  const colors = useColors();
+  const path = usePathname();
+  const current = path === href || under.some((start) => path.startsWith(start));
+  const color = current ? colors.onPrimary : colors.text;
+  return (
+    <Link href={href} asChild>
+      <Pressable aria-current={current ? 'page' : undefined} style={StyleSheet.flatten([styles.entry, inner && styles.inner, current && { backgroundColor: colors.primary }])}>
+        {person ? <Avatar name={label} size={32} /> : <Icon color={color} size={inner ? 18 : 21} />}
+        <View style={{ flexShrink: 1 }}>
+          <Txt variant={inner ? 'small' : 'strong'} numberOfLines={1} style={{ color }}>{label}</Txt>
+          {person && <Txt variant="small" style={{ color }}>Tu perfil</Txt>}
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { width: 244 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 22, paddingTop: 8, paddingHorizontal: 4 },
+  mark: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#101214', alignItems: 'center', justifyContent: 'center' },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, borderRadius: 11, paddingHorizontal: 12 },
+  inner: { minHeight: 40, marginLeft: 20 },
+});

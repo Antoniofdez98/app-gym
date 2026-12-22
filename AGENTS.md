@@ -48,5 +48,11 @@ Docs: https://docs.expo.dev/eas/index.md
 - `profiles` es una persona en un gimnasio: `profiles.id` no es `auth.uid()`; la cuenta es `profiles.user_id`.
 - Los errores de negocio se lanzan en SQL con un código y se traducen en `src/lib/errors.ts`.
 - Los días viajan como `AAAA-MM-DD` en la zona horaria del gimnasio. No uses la hora del dispositivo.
-- `Alert.alert` no funciona en web: usa `confirm` de `src/components/ui.tsx`.
+- `Alert.alert` no funciona en web: usa `confirm` de `src/components/ui.tsx`, y `toast` para decir que algo ha salido bien.
+- Interfaz en tinta y blanco: el color se reserva para las actividades y los avisos (`src/theme.ts`). Todo se mira en claro y en oscuro: se elige en Perfil (`src/lib/appearance.ts`), así que usa `useColors` y no `useColorScheme`. Reutiliza `Screen`, `Columns`, `List`, `Row`, `Disclosure` y `Empty` de `ui.tsx` antes de crear piezas nuevas.
+- Los estados van con `aria-*` (`aria-checked`, `aria-disabled`…): `accessibilityState` no llega a la web. Lo que se marca usa `Option` o `Chip`; lo que lleva a otra pantalla es un `Link` (`Row` con `href`), no un `Pressable` con `onPress`.
+- Los botones de un formulario explican lo que falta con `needs`. Los días se eligen con `DateField`.
+- Los iconos se importan desde `src/components/icons.ts`, uno por uno.
 - Tras cambiar el esquema: migración nueva, `npm run test:db` y `npm run db:types`.
+- Los avisos al móvil se encolan en SQL con `private.notify(ficha, tipo, título, texto, ruta, caducidad)`, nunca desde la app. Un tipo que se pueda apagar va también en el `check` de `profiles.notifications_off` y en `src/components/notifications.tsx`. Lo nativo está en `src/lib/push.native.ts`; `push.ts` es la versión web, sin avisos.
+- Cobros: la app llama a la Edge Function `payments`, y los estados llegan por `stripe-webhook`. Las tablas de cobros solo se escriben con las funciones SQL `stripe_*`, siempre con un objeto recién leído de Stripe, y el gimnasio se deduce de la cuenta, nunca de los metadatos. Lo común está en `supabase/functions/_shared/`, sin dependencias y sin `Deno`, para que `npm run test:payments` lo ejecute en Node con el Stripe de `supabase/tests/fake-stripe.ts`. La versión de la API de Stripe está fijada en `stripe.ts`: comprueba su documentación antes de cambiar una llamada.

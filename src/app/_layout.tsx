@@ -1,17 +1,20 @@
+import { SofiaSans_400Regular, SofiaSans_500Medium, SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans';
 import {
-  Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold,
-} from '@expo-google-fonts/barlow';
-import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
+  SofiaSansExtraCondensed_700Bold, SofiaSansExtraCondensed_800ExtraBold,
+} from '@expo-google-fonts/sofia-sans-extra-condensed';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { FeedbackHost } from '@/components/feedback';
 import { Button, Notice, Screen } from '@/components/ui';
+import { useSystemAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { usePushDevice, useTappedPush } from '@/lib/push';
 import { useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -27,6 +30,7 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  useSystemAppearance();
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
@@ -37,6 +41,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <Navigator />
+        <FeedbackHost />
       </AuthProvider>
       <StatusBar style="auto" />
     </QueryClientProvider>
@@ -47,7 +52,7 @@ function Navigator() {
   const colors = useColors();
   const { loading, loadError, session, active, isPlatformAdmin, refresh, signOut } = useAuth();
   const [fontsLoaded, fontsError] = useFonts({
-    Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, BarlowCondensed_600SemiBold, BarlowCondensed_700Bold,
+    SofiaSans_400Regular, SofiaSans_500Medium, SofiaSans_700Bold, SofiaSansExtraCondensed_700Bold, SofiaSansExtraCondensed_800ExtraBold,
   });
   const ready = !loading && (fontsLoaded || !!fontsError);
 
@@ -55,10 +60,21 @@ function Navigator() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
-  if (!ready) return null;
+  // Al iniciar sesión se deja puesta la pantalla anterior hasta tener la cuenta: si se desmontara,
+  // se perdería la ruta en la que estaba (por ejemplo, una invitación).
+  const next = { signedIn: !!session, active, isPlatformAdmin };
+  const [guards, setGuards] = useState<typeof next | null>(null);
+  if (ready && (guards?.signedIn !== next.signedIn || guards.active !== active || guards.isPlatformAdmin !== isPlatformAdmin)) {
+    setGuards(next);
+  }
+
+  usePushDevice(session?.user.id);
+  useOpenPush(!!guards?.active && ready);
+
+  if (!guards || (!ready && guards.signedIn)) return null;
   if (session && loadError) {
     return (
-      <Screen>
+      <Screen title="Sin conexión">
         <Notice tone="danger">No se ha podido cargar tu cuenta. Comprueba la conexión.</Notice>
         <Button title="Reintentar" onPress={refresh} />
         <Button title="Cerrar sesión" kind="plain" onPress={signOut} />
@@ -68,21 +84,45 @@ function Navigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Protected guard={!!session && active}>
+      <Stack.Protected guard={guards.signedIn && guards.active}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
-      <Stack.Protected guard={!!session && !active}>
+      <Stack.Protected guard={guards.signedIn && !guards.active}>
         <Stack.Screen name="pending" />
       </Stack.Protected>
-      <Stack.Protected guard={!session}>
+      <Stack.Protected guard={!guards.signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={isPlatformAdmin}>
+      <Stack.Protected guard={guards.isPlatformAdmin}>
         <Stack.Screen name="platform" />
       </Stack.Protected>
       <Stack.Screen name="join/index" />
       <Stack.Screen name="join/[code]" />
+      <Stack.Screen name="invite/[token]" />
       <Stack.Screen name="reset-password" />
+      <Stack.Screen name="payment" />
+      <Stack.Screen name="+not-found" />
     </Stack>
   );
+}
+
+/** Al tocar un aviso, pasa al gimnasio del que viene y abre su pantalla. */
+function useOpenPush(ready: boolean) {
+  const { link, clear } = useTappedPush();
+  const { profile, profiles, active, selectGym } = useAuth();
+  const url = link?.url;
+  const gym = link?.gym;
+  useEffect(() => {
+    if (!url || !gym || !profile) return;
+    if (profile.gym_id !== gym) {
+      // El cambio de gimnasio vuelve a pasar por aquí, ya con su ficha.
+      if (!profiles.some((p) => p.gym_id === gym)) { clear(); return; }
+      // Lo que hubiera abierto era del otro gimnasio.
+      if (router.canDismiss()) router.dismissAll();
+      selectGym(gym);
+    } else if (ready && active) {
+      clear();
+      router.navigate(url as Href);
+    }
+  }, [url, gym, profile, profiles, active, ready, selectGym, clear]);
 }

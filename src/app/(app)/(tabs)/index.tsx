@@ -1,51 +1,131 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ClassRow } from '@/components/class-row';
-import { QueryState, Screen, Txt } from '@/components/ui';
-import { useGym } from '@/lib/auth';
-import { addDays, dayNumber, longDay, shortWeekday, today, type Day } from '@/lib/format';
-import { useDaySessions } from '@/lib/queries';
+import { ClassRow, NextClass } from '@/components/class-row';
+import { usage } from '@/components/membership-card';
+import { PushOffer } from '@/components/notifications';
+import { Button, Columns, Empty, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
+import { useAuth, useGym } from '@/lib/auth';
+import { addDays, compactDate, dayNumber, longDay, monthName, shortWeekday, today, type Day } from '@/lib/format';
+import { useDaySessions, useMemberships, useMySessions, type GymSession } from '@/lib/queries';
 import { useColors } from '@/theme';
 
+type Mode = 'all' | 'mine';
+
+const isNext = (s: GymSession) =>
+  !s.started && !s.cancelled && (s.my_status === 'booked' || s.my_status === 'waitlisted');
+
 export default function Classes() {
+  const { view = 'all' } = useLocalSearchParams<{ view?: Mode }>();
   const gym = useGym();
   const now = today(gym.timezone);
-  const [picked, setPicked] = useState<Day>(now);
-  const day = picked < now ? now : picked; // la app puede quedarse abierta de un día para otro
-  const sessions = useDaySessions(day);
-  const days = Array.from({ length: Math.max(gym.booking_open_days, 14) + 1 }, (_, n) => addDays(now, n));
+  const mine = useMySessions(addDays(now, -30));
+  const next = mine.data?.find(isNext);
 
   return (
-    <Screen onRefresh={sessions.refetch}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>
-        {days.map((d) => <DayButton key={d} day={d} now={now} selected={d === day} onPress={() => setPicked(d)} />)}
-      </ScrollView>
-      <View style={{ gap: 10 }}>
-        <Txt variant="title">{longDay(day, now)}</Txt>
-        <QueryState query={sessions} empty="No hay clases este día." />
-        {sessions.data?.map((session) => <ClassRow key={session.id} session={session} />)}
-      </View>
+    <Screen title="Clases" columns onRefresh={mine.refetch}>
+      <Columns asideFirst
+        main={(
+          <>
+            <PushOffer>Te avisamos si entras desde la lista de espera o si anulan tu clase, y te recordamos las que tienes.</PushOffer>
+            <Segments label="Qué clases ver" value={view} onChange={(value) => router.setParams({ view: value })}
+              options={[{ value: 'all', label: 'Horario' }, { value: 'mine', label: 'Mis reservas' }]} />
+            {view === 'mine' ? <Mine query={mine} now={now} /> : <Timetable now={now} booked={mine.data?.filter(isNext).map((s) => s.day) ?? []} />}
+          </>
+        )}
+        aside={next && view === 'all' ? <><NextClass session={next} day={longDay(next.day, now)} /><Plan now={now} /></> : <Plan now={now} />} />
     </Screen>
   );
 }
 
-function DayButton({ day, now, selected, onPress }: { day: Day; now: Day; selected: boolean; onPress: () => void }) {
+/** Cuántas clases quedan, para no descubrirlo al reservar. */
+function Plan({ now }: { now: Day }) {
+  const { profile, isStaff } = useAuth();
+  const memberships = useMemberships(profile!.id);
+  const current = memberships.data?.find((m) => m.current);
+  if (!memberships.data || (!current && isStaff)) return null;
+  if (!current) return <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para poder reservar.</Empty>;
+  return (
+    <Txt variant="small" tone="muted">
+      {`${current.plan_name}: ${usage(current).toLowerCase()}. Hasta el ${compactDate(current.ends_on, now)}.`}
+    </Txt>
+  );
+}
+
+function Timetable({ now, booked }: { now: Day; booked: Day[] }) {
+  const wide = useWide();
+  const gym = useGym();
+  const [picked, setPicked] = useState<Day>(now);
+  const day = picked < now ? now : picked; // la app puede quedarse abierta de un día para otro
+  const sessions = useDaySessions(day);
+  const days = Array.from({ length: Math.max(gym.booking_open_days, 14) + 1 }, (_, n) => addDays(now, n));
+  const buttons = days.map((d) => (
+    <DayButton key={d} day={d} now={now} selected={d === day} booked={booked.includes(d)} onPress={() => setPicked(d)} />
+  ));
+  return (
+    <>
+      <View style={{ gap: 8 }}>
+        <Txt variant="small" tone="muted">{monthName(day)}</Txt>
+        {/* Con ratón no se puede arrastrar una tira: en pantallas anchas se ven todos los días. */}
+        {wide ? <View accessibilityRole="radiogroup" accessibilityLabel="Día" style={styles.days}>{buttons}</View> : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Día"
+            contentContainerStyle={{ gap: 6, paddingHorizontal: 20 }} style={{ flexGrow: 0, marginHorizontal: -20 }}>
+            {buttons}
+          </ScrollView>
+        )}
+      </View>
+      <View style={{ gap: 10 }}>
+        <Txt variant="title">{longDay(day, now)}</Txt>
+        <QueryState query={sessions} empty="No hay clases este día. Prueba con otro." />
+        <View>{sessions.data?.map((session) => <ClassRow key={session.id} session={session} />)}</View>
+      </View>
+    </>
+  );
+}
+
+function DayButton({ day, now, selected, booked, onPress }: {
+  day: Day; now: Day; selected: boolean; booked: boolean; onPress: () => void;
+}) {
   const colors = useColors();
   const color = selected ? colors.onPrimary : colors.text;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={longDay(day, now)}
-      accessibilityState={{ selected }}
-      onPress={onPress}
+    <Option role="radio" checked={selected} label={`${longDay(day, now)}${booked ? ', tienes reserva' : ''}`} onPress={onPress}
       style={[styles.day, { backgroundColor: selected ? colors.primary : colors.surface }]}>
-      <Txt variant="small" style={{ color }}>{shortWeekday(day)}</Txt>
-      <Txt variant="title" style={{ color }}>{dayNumber(day)}</Txt>
-    </Pressable>
+      <Txt variant="small" style={{ color: selected ? colors.onPrimary : colors.muted }}>{shortWeekday(day)}</Txt>
+      <Txt variant="title" accessibilityRole="text" style={{ color }}>{dayNumber(day)}</Txt>
+      <View style={[styles.dot, booked && { backgroundColor: color }]} />
+    </Option>
+  );
+}
+
+function Mine({ query, now }: { query: ReturnType<typeof useMySessions>; now: Day }) {
+  const next = query.data?.filter(isNext) ?? [];
+  const past = query.data?.filter((s) => !isNext(s)).reverse() ?? [];
+  return (
+    <>
+      <QueryState query={query} />
+      {query.data && (
+        <Section title="Próximas">
+          {next.length === 0 && (
+            <Empty action={<Button small title="Ver el horario" onPress={() => router.setParams({ view: 'all' })} />}>
+              No tienes ninguna clase reservada.
+            </Empty>
+          )}
+          <View>{next.map((s) => <ClassRow key={s.id} session={s} day={longDay(s.day, now)} />)}</View>
+        </Section>
+      )}
+      {past.length > 0 && (
+        <Section title="Últimos 30 días">
+          <View>{past.map((s) => <ClassRow key={s.id} session={s} day={longDay(s.day, now)} />)}</View>
+        </Section>
+      )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  day: { width: 54, borderRadius: 10, paddingVertical: 8, alignItems: 'center' },
+  days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  day: { width: 56, borderRadius: 12, paddingTop: 8, paddingBottom: 7, alignItems: 'center' },
+  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 2 },
 });

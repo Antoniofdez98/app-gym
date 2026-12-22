@@ -1,7 +1,9 @@
 begin;
+-- Solo aquí: las funciones de apoyo de la prueba las usa también `authenticated`.
+alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(46);
+select plan(73);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -83,7 +85,7 @@ select is((select count(*)::int from workout_plans), 50, 'y se conservan los 50 
 
 -- Unirse a otro gimnasio con la misma cuenta ---------------------------------
 select pg_temp.login(3);
-select throws_ok($$select join_gym('no-existe')$$, 'gym_not_found', 'código desconocido');
+select is(join_gym('no-existe'), null, 'código desconocido');
 select throws_ok($$select join_gym('box-a')$$, 'already_member', 'ya está en ese gimnasio');
 select lives_ok($$select join_gym(' BOX-B ')$$, 'pide entrar en B');
 select is((select full_name || ' ' || status from profiles where gym_id = pg_temp.id(5, 2)), 'Persona 3 pending', 'queda pendiente de aceptar');
@@ -94,22 +96,94 @@ select pg_temp.login(4);
 select is((select count(*)::int from list_gyms()), 2, 've los gimnasios');
 select is((select name from list_gyms() where code = 'box-a'), 'A', 'el nombre de A sigue intacto');
 select is_empty('select * from profiles', 'pero no los datos de sus socios');
-select create_gym('C', 'box-c', 'Nueva@T.test');
-select create_gym('D', 'box-d', 'u3@t.test');
+-- El enlace solo lo devuelve la función; aquí se guarda para usarlo después.
+create temp table link (gym text, token text);
+insert into link values ('c', create_gym('C', 'box-c', 'Nueva@T.test')), ('d', create_gym('D', 'box-d', 'u3@t.test')),
+  ('e', create_gym('E', 'box-e', 'errata@t.test'));
+select revoke_gym_invite(id, 'Errata@t.test') from list_gyms() where code = 'box-e';
+select is_empty($$select * from get_invite((select token from link where gym = 'e'))$$, 'una invitación retirada deja de servir');
+select is((select gym_name || ' ' || email from get_invite((select token from link where gym = 'c'))), 'C nueva@t.test', 'el enlace dice a qué invita');
+
+-- Con cuenta previa: hace falta el enlace, el mismo correo y haber entrado con contraseña.
+create function pg_temp.login(n int, p_method text) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(1, n), 'role', 'authenticated',
+    'amr', json_build_array(json_build_object('method', p_method)))::text, true);
+$$;
+select pg_temp.login(1, 'password');
+select throws_ok($$select accept_invite((select token from link where gym = 'd'))$$, 'invite_other_email', 'el enlace no sirve con otro correo');
+select throws_ok($$select revoke_gym_invite(pg_temp.id(5, 1), 'u3@t.test')$$, 'not_allowed', 'un gimnasio no toca las invitaciones');
+select pg_temp.login(3, 'otp');
+select throws_ok($$select accept_invite((select token from link where gym = 'd'))$$, 'password_needed', 'ni entrando sin contraseña');
+select throws_ok($$select accept_invite('otro')$$, 'invite_not_found', 'ni con un enlace inventado');
+select pg_temp.login(3, 'password');
+select lives_ok($$select accept_invite((select token from link where gym = 'd'))$$, 'con todo en orden, acepta');
+select is((select role::text || status from profiles where user_id = auth.uid()
+  and gym_id = (select id from gyms where code = 'box-d')), 'adminactive', 'y administra el gimnasio');
+select throws_ok($$select accept_invite((select token from link where gym = 'd'))$$, 'invite_not_found', 'el enlace es de un solo uso');
+
+-- Cuenta nueva.
 reset role;
-select is((select role::text || status from profiles where user_id = pg_temp.id(1, 3)
-  and gym_id = (select id from gyms where code = 'box-d')), 'adminactive', 'quien ya tenía cuenta administra al momento');
-insert into auth.users (id, email) values (pg_temp.id(1, 5), 'nueva@t.test');
+insert into auth.users (id, email, email_confirmed_at) values (pg_temp.id(1, 6), 'nueva@t.test', now());
+select is((select count(*)::int from profiles where user_id = pg_temp.id(1, 6)), 0, 'el correo sin el enlace no da nada');
+delete from auth.users where id = pg_temp.id(1, 6);
+insert into auth.users (id, email, raw_user_meta_data)
+select pg_temp.id(1, 5), 'nueva@t.test', jsonb_build_object('invite', token) from link where gym = 'c';
 select is((select count(*)::int from profiles where user_id = pg_temp.id(1, 5)), 0, 'sin confirmar el correo no administra nada');
 update auth.users set email_confirmed_at = now() where id = pg_temp.id(1, 5);
 select is((select role::text from profiles where user_id = pg_temp.id(1, 5)), 'admin', 'al confirmarlo, administra su gimnasio');
 
+-- Una sesión cerrada en el servidor no da acceso aunque el token siga vigente.
 set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(1, 1), 'role', 'authenticated',
+  'session_id', gen_random_uuid())::text, true);
+select is_empty('select * from plans', 'una sesión cerrada no ve nada del gimnasio');
+
+-- Registro de administradores y datos de socios ---------------------------------
+select pg_temp.login(3);
+select results_eq($$select action from admin_log order by id$$, array['invited', 'admin_added'], 'el gimnasio ve quién lo administra desde la plataforma');
+select pg_temp.login(2);
+select is_empty('select * from admin_log', 'otro gimnasio no ve ese registro');
+select is_empty($$select * from search_members(pg_temp.id(5, 1))$$, 'ni busca socios de A');
+select is_empty($$select * from get_pending_tasks(pg_temp.id(5, 1))$$, 'ni ve lo pendiente de A');
+select is_empty($$select * from list_coaches(pg_temp.id(5, 1))$$, 'ni su personal');
+select is_empty($$select * from get_roster(pg_temp.id(6, 1))$$, 'ni sus listas de clase');
+select pg_temp.login(1);
+select is((select email || total from search_members(pg_temp.id(5, 1), p_search => 'ONA 3')), 'u3@t.test1', 'quien administra encuentra a sus socios');
+select is((select count(*)::int from get_pending_tasks(pg_temp.id(5, 1)) where kind = 'unpaid'), 1, 'y ve los cobros pendientes');
+select lives_ok($$select update_member(pg_temp.id(2, 3), 'coach', 'active')$$, 'nombra a una entrenadora');
+select pg_temp.login(3);
+select is((select count(*)::int from profiles where gym_id = pg_temp.id(5, 1)), 1, 'que solo lee su propia ficha');
+select is((select string_agg(full_name || coalesce(email, '') || coalesce(phone, ''), ',') from search_members(pg_temp.id(5, 1))),
+  'Persona 1,Persona 3', 'y de los demás solo ve el nombre');
+select is((select full_name from get_roster(pg_temp.id(6, 1))), 'Persona 3', 'también al pasar lista');
+
+-- Cuentas borradas: quedan los cobros sin nombre y el bloqueo -------------------
+reset role;
+update memberships set paid = true where id = pg_temp.id(8, 1);
+update profiles set status = 'blocked' where id = pg_temp.id(2, 3);
+delete from auth.users where id = pg_temp.id(1, 3);
+set local role authenticated;
+select pg_temp.login(1);
+select results_eq('select plan_name, price_cents from past_payments', $$values ('Libre', 5000)$$, 'el gimnasio conserva el cobro');
+select throws_ok('select * from gym_blocked_emails', '42501', null, 'las huellas de correos no se pueden leer');
+select pg_temp.login(2);
+select is_empty('select * from past_payments', 'otro gimnasio no ve esos cobros');
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values (pg_temp.id(1, 7), 'U3@t.test', '{"gym_code":"box-a"}');
+select is((select status::text from profiles where user_id = pg_temp.id(1, 7)), 'blocked', 'quien vuelve estando bloqueado sigue bloqueado');
+
+set local role authenticated;
+select pg_temp.login(4);
 select set_gym_active(pg_temp.id(5, 1), false);
 select throws_ok($$select delete_my_account()$$, 'last_platform_admin', 'la plataforma no se queda sin nadie');
 select pg_temp.login(1);
 select is_empty($$select * from get_sessions(pg_temp.id(5, 1))$$, 'un gimnasio cerrado no muestra clases');
 select is_empty($$select * from plans$$, 'ni deja administrarlo');
+
+-- Adivinar códigos -------------------------------------------------------------
+select pg_temp.login(2);
+select count(join_gym('x' || n)) from generate_series(1, 20) n;
+select throws_ok($$select join_gym('box-b')$$, 'too_many_attempts', 'tras 20 fallos hay que esperar');
 
 select * from finish();
 rollback;

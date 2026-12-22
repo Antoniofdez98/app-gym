@@ -1,15 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { RefreshCw } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { RefreshCw, Tv } from '@/components/icons';
 import { PublishPlan } from '@/components/publish-plan';
-import { Button, Card, confirm, ErrorNotice, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
+import { Button, Card, confirm, Empty, ErrorNotice, IconButton, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
   focusText, levelLabel, modalityLabel, rerollBlock, sessionMinutes, swapItem, type Block, type PlanSession,
 } from '@/lib/planner/generate';
 import { api, useAction, useWorkoutPlan, type WorkoutPlan } from '@/lib/queries';
-import { useColors } from '@/theme';
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 const close = () => router.dismissTo('/planning');
@@ -18,9 +17,9 @@ export default function PlanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const plan = useWorkoutPlan(id);
   return (
-    <Screen onRefresh={plan.refetch}>
+    <Screen sub onRefresh={plan.refetch}>
       <QueryState query={plan} />
-      {plan.data === null && <Txt tone="muted">Este planning ya no existe.</Txt>}
+      {plan.data === null && <Empty>Este planning ya no existe.</Empty>}
       {plan.data && <Plan plan={plan.data} />}
     </Screen>
   );
@@ -46,7 +45,7 @@ function Plan({ plan }: { plan: WorkoutPlan }) {
       <ErrorNotice error={save.error ?? remove.error} />
       {sessions.map((session, s) => (
         <Section key={s} title={sessions.length > 1 ? `Día ${s + 1}: ${focusText(session.focus).toLowerCase()}` : `${sessionMinutes(session)} minutos`}
-          action={<Button small kind="secondary" title="Pizarra" label={`Ver el día ${s + 1} en la pizarra`}
+          action={<Button small kind="secondary" icon={Tv} title="Pizarra" label={`Ver el día ${s + 1} en la pizarra`}
             onPress={() => router.push({ pathname: '/board', params: { plan: id, day: String(s) } })} />}>
           {session.blocks.map((block, b) => (
             <BlockCard key={block.kind} block={block} disabled={save.isPending}
@@ -67,7 +66,6 @@ function Plan({ plan }: { plan: WorkoutPlan }) {
 function BlockCard({ block, disabled, onReroll, onSwap }: {
   block: Block; disabled: boolean; onReroll: () => void; onSwap: (item: number) => void;
 }) {
-  const colors = useColors();
   return (
     <Card>
       <View style={styles.between}>
@@ -75,9 +73,7 @@ function BlockCard({ block, disabled, onReroll, onSwap }: {
           <Txt variant="heading">{block.title}</Txt>
           <Txt variant="small" tone="muted">{`${block.minutes} min`}</Txt>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Otra versión de ${block.title}`} hitSlop={8} disabled={disabled} onPress={onReroll}>
-          <Txt variant="small" tone="primary">Otra versión</Txt>
-        </Pressable>
+        <Button small kind="secondary" title="Otra versión" label={`Otra versión de ${block.title}`} disabled={disabled} onPress={onReroll} />
       </View>
       <Txt>{block.detail}</Txt>
       {block.items.map((item, i) => (
@@ -86,9 +82,7 @@ function BlockCard({ block, disabled, onReroll, onSwap }: {
             <Txt variant="strong">{item.name}</Txt>
             {!!item.dose && <Txt variant="small" tone="muted">{item.dose}</Txt>}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Cambiar ${item.name}`} hitSlop={12} disabled={disabled} onPress={() => onSwap(i)}>
-            <RefreshCw color={colors.primary} size={19} />
-          </Pressable>
+          <IconButton icon={RefreshCw} label={`Cambiar ${item.name}`} disabled={disabled} onPress={() => onSwap(i)} />
         </View>
       ))}
     </Card>

@@ -20,6 +20,13 @@ export function today(timeZone: string, now = new Date()): Day {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+/** Lo que falta para un día y una hora del gimnasio; negativo si ya ha pasado. */
+export function minutesUntil(day: Day, time: string, timeZone: string, now = new Date()): number {
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  const at = (d: Day, t: string) => Date.parse(`${d}T${t.slice(0, 5)}:00Z`);
+  return (at(day, time) - at(today(timeZone, now), clock)) / 60_000;
+}
+
 export function addDays(day: Day, n: number): Day {
   const date = utc(day);
   date.setUTCDate(date.getUTCDate() + n);
@@ -31,13 +38,14 @@ export function trainingDays(from: Day, weekdays: number[], count: number): Day[
   if (!weekdays.length) return [];
   const days: Day[] = [];
   for (let day = from; days.length < count; day = addDays(day, 1)) {
-    if (weekdays.includes(utc(day).getUTCDay() || 7)) days.push(day);
+    if (weekdays.includes(isoWeekday(day))) days.push(day);
   }
   return days;
 }
 
 /** 1 = lunes … 7 = domingo */
 export const weekdayName = (isoWeekday: number) => capitalize(WEEKDAYS[isoWeekday % 7]);
+export const isoWeekday = (day: Day) => utc(day).getUTCDay() || 7;
 export const shortWeekday = (day: Day) => capitalize(WEEKDAYS[utc(day).getUTCDay()].slice(0, 3));
 export const dayNumber = (day: Day) => String(utc(day).getUTCDate());
 
@@ -47,6 +55,31 @@ export function longDay(day: Day, now?: Day): string {
   if (now && day === addDays(now, -1)) return 'Ayer';
   const date = utc(day);
   return `${capitalize(WEEKDAYS[date.getUTCDay()])} ${date.getUTCDate()} de ${MONTHS[date.getUTCMonth()]}`;
+}
+
+/** «16 ene», y con el año solo si puede confundirse con otro. */
+export function compactDate(day: Day, now: Day): string {
+  const date = utc(day);
+  const text = `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()].slice(0, 3)}`;
+  return day > addDays(now, -180) && day < addDays(now, 300) ? text : `${text} ${day.slice(0, 4)}`;
+}
+
+/** «Enero 2027» */
+export const monthName = (day: Day) => `${capitalize(MONTHS[utc(day).getUTCMonth()])} ${day.slice(0, 4)}`;
+
+/** El día 1 del mes que está `n` meses después. */
+export function moveMonth(day: Day, n: number): Day {
+  const date = utc(`${day.slice(0, 7)}-01`);
+  date.setUTCMonth(date.getUTCMonth() + n);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Los días del mes de `day`, con huecos delante para que la semana empiece en lunes. */
+export function monthDays(day: Day): (Day | null)[] {
+  const first = moveMonth(day, 0);
+  const blanks = (utc(first).getUTCDay() || 7) - 1;
+  const count = utc(addDays(moveMonth(day, 1), -1)).getUTCDate();
+  return [...Array<null>(blanks).fill(null), ...Array.from({ length: count }, (_, i) => addDays(first, i))];
 }
 
 export const shortDate = (day: Day) => day.split('-').reverse().join('/');
@@ -84,7 +117,7 @@ export function money(cents: number): string {
 
 export function parseDuration(text: string): number | null {
   const match = text.trim().match(/^(\d{1,3}):([0-5]\d)$/);
-  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+  return (match && Number(match[1]) * 60 + Number(match[2])) || null; // 0:00 no es un tiempo
 }
 
 export function formatScore(type: ScoreType, score: number, extraReps: number): string {
@@ -113,3 +146,7 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 export function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** «a, b y c» (sin `Intl.ListFormat`, que no está en Android ni iOS). */
+export const listText = (items: string[]) =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`;

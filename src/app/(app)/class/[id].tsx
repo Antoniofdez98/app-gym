@@ -1,77 +1,100 @@
 import { useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Plate, StatusTag, useBooking } from '@/components/class-row';
-import { SessionAdmin } from '@/components/session-admin';
-import { Button, Card, ErrorNotice, Notice, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
+import { Seats, StatusTag, useBooking } from '@/components/class-row';
+import { AddMember, EditSession, Roster } from '@/components/session-admin';
+import { Avatar, Button, Columns, Empty, ErrorNotice, List, Notice, QueryState, Row, Screen, Section, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { longDay, plural, today } from '@/lib/format';
 import { useAttendees, useSession, type GymSession } from '@/lib/queries';
+import { fonts, inkOn } from '@/theme';
 
 export default function ClassScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const session = useSession(id);
+  if (session.data) return <Detail session={session.data} onRefresh={session.refetch} />;
   return (
-    <Screen onRefresh={session.refetch}>
+    <Screen sub>
       <QueryState query={session} />
-      {session.data === null && <Txt tone="muted">Esta clase ya no existe.</Txt>}
-      {session.data && <Detail session={session.data} />}
+      {session.data === null && <Empty>Esta clase ya no existe.</Empty>}
     </Screen>
   );
 }
 
-function Detail({ session }: { session: GymSession }) {
+function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => Promise<unknown> }) {
   const { isStaff } = useAuth();
   const gym = useGym();
+  const wide = useWide();
   const booking = useBooking(session);
-  return (
+  const color = inkOn(session.color);
+  const free = Math.max(0, session.capacity - session.occupied);
+  const late = booking.canCancel && session.my_status === 'booked' && session.late_cancel;
+
+  const action = booking.canBook ? (
+    <Button title={booking.full ? 'Apuntarme a la lista de espera' : 'Reservar plaza'} kind={isStaff ? 'secondary' : 'primary'} busy={booking.busy} onPress={booking.book} />
+  ) : booking.canCancel ? (
+    <Button kind="secondary" title={session.my_status === 'waitlisted' ? 'Salir de la lista de espera' : 'Cancelar mi reserva'}
+      busy={booking.busy} onPress={booking.cancel} />
+  ) : null;
+
+  const about = (
     <>
-      <View style={[styles.row, { gap: 18 }]}>
-        <Plate session={session} size={92} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt variant="small" tone="muted">{longDay(session.day, today(gym.timezone))}</Txt>
-          <Txt variant="display">{session.class_name}</Txt>
-          <Txt>{`${session.start_time} a ${session.end_time}${session.coach_name ? ` con ${session.coach_name}` : ''}`}</Txt>
-          <StatusTag session={session} />
-        </View>
+      <View style={[styles.hero, { backgroundColor: session.color }]}>
+        <Txt variant="small" style={{ color, fontFamily: fonts.semibold }}>{longDay(session.day, today(gym.timezone))}</Txt>
+        <Txt variant="display" style={{ color }}>{session.class_name}</Txt>
+        <Txt style={[styles.time, { color }]}>{session.start_time}</Txt>
+        <Txt style={{ color }}>{`Hasta las ${session.end_time}${session.coach_name ? `, con ${session.coach_name}` : ''}`}</Txt>
       </View>
-
-      <View style={{ gap: 10 }}>
-        <ErrorNotice error={booking.error} />
-        {booking.canBook && <Button title={booking.bookTitle} busy={booking.busy} onPress={booking.book} />}
-        {booking.canCancel && (
-          <>
-            <Button kind="danger" title={session.my_status === 'waitlisted' ? 'Salir de la lista de espera' : 'Cancelar reserva'}
-              busy={booking.busy} onPress={booking.cancel} />
-            {session.my_status === 'booked' && session.late_cancel && (
-              <Notice tone="warning">Ya ha pasado el plazo para cancelar: si lo haces, la clase contará como usada.</Notice>
-            )}
-          </>
-        )}
-        {!session.bookable && !session.started && !session.cancelled && (
-          <Txt tone="muted">
-            {`Las reservas se abren ${plural(gym.booking_open_days, 'día', 'días')} antes de la clase.`}
-          </Txt>
-        )}
+      <View style={{ gap: 8 }}>
+        <Seats session={session} height={12} />
+        <Txt>{[
+          free ? plural(free, 'plaza libre', 'plazas libres') : 'Completa',
+          `${session.occupied} de ${session.capacity} ocupadas`,
+          session.waitlisted > 0 && `${session.waitlisted} en espera`,
+        ].filter(Boolean).join(', ')}</Txt>
+        <View style={{ flexDirection: 'row' }}><StatusTag session={session} /></View>
       </View>
-
-      {isStaff ? <SessionAdmin session={session} /> : <Attendees session={session} />}
+      <ErrorNotice error={booking.error} />
+      {late && <Notice tone="warning">Ya ha pasado el plazo para cancelar: si lo haces, la clase contará como usada.</Notice>}
+      {!session.bookable && !session.started && !session.cancelled && (
+        <Txt tone="muted">{`Las reservas se abren ${plural(gym.booking_open_days, 'día', 'días')} antes de la clase.`}</Txt>
+      )}
+      {(wide || isStaff) && action}
+      {isStaff && wide && <Admin session={session} />}
     </>
   );
+  return (
+    <Screen sub columns onRefresh={onRefresh} footer={wide || isStaff ? undefined : action}>
+      <Columns asideFirst main={isStaff ? <Roster session={session} /> : <Attendees session={session} />} aside={about} />
+      {isStaff && !wide && <Admin session={session} />}
+    </Screen>
+  );
 }
+
+const Admin = ({ session }: { session: GymSession }) => !session.started && !session.cancelled && (
+  <>
+    <AddMember session={session} />
+    <EditSession key={`${session.capacity}-${session.coach_id}`} session={session} />
+  </>
+);
 
 function Attendees({ session }: { session: GymSession }) {
   const attendees = useAttendees(session.id);
   return (
-    <Section title={`Van a clase (${session.occupied}/${session.capacity})`}>
-      <QueryState query={attendees} empty="Nadie ha reservado todavía." />
+    <Section title="Quién va">
+      <QueryState query={attendees} empty="Todavía no se ha apuntado nadie." />
       {!!attendees.data?.length && (
-        <Card>
+        <List>
           {attendees.data.map((a, index) => (
-            <Txt key={index} variant={a.is_me ? 'strong' : 'body'}>{a.is_me ? `${a.name} (tú)` : a.name}</Txt>
+            <Row key={index} left={<Avatar name={a.name} />} title={a.is_me ? `${a.name} (tú)` : a.name} strong={a.is_me} />
           ))}
-        </Card>
+        </List>
       )}
     </Section>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: { borderRadius: 18, padding: 20, gap: 2 },
+  time: { fontFamily: fonts.display, fontSize: 104, lineHeight: 98 },
+});

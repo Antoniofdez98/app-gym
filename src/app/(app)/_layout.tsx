@@ -1,5 +1,8 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
+import { View } from 'react-native';
 
+import { Sidebar } from '@/components/sidebar';
+import { useWide } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { fonts, useColors } from '@/theme';
 
@@ -7,33 +10,44 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
   const colors = useColors();
+  const wide = useWide();
+  const board = usePathname() === '/board';
   const { isStaff, isAdmin } = useAuth();
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.primary,
-        headerTitleStyle: { fontFamily: fonts.displaySemibold, fontSize: 21, color: colors.text },
-        headerShadowVisible: false,
-        headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: colors.background },
-      }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="class/[id]" options={{ title: 'Clase' }} />
-      <Stack.Screen name="wod/[id]" options={{ title: 'WOD' }} />
-      <Stack.Screen name="planning/[id]" options={{ title: 'Tu planning' }} />
-      <Stack.Screen name="board" options={{ headerShown: false, animation: 'fade' }} />
-      <Stack.Protected guard={isStaff}>
-        <Stack.Screen name="manage/new-class" options={{ title: 'Clase suelta' }} />
-        <Stack.Screen name="manage/wod" options={({ route }) => ({ title: (route.params as { id?: string } | undefined)?.id ? 'Editar WOD' : 'Nuevo WOD' })} />
-      </Stack.Protected>
-      <Stack.Protected guard={isAdmin}>
-        <Stack.Screen name="manage/members" options={{ title: 'Socios' }} />
-        <Stack.Screen name="manage/member/[id]" options={{ title: 'Ficha de socio' }} />
-        <Stack.Screen name="manage/plans" options={{ title: 'Tarifas' }} />
-        <Stack.Screen name="manage/schedule" options={{ title: 'Horario semanal' }} />
-        <Stack.Screen name="manage/settings" options={{ title: 'Ajustes' }} />
-      </Stack.Protected>
-    </Stack>
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.background }}>
+      {wide && !board && <Sidebar />}
+      <View style={{ flex: 1 }}>
+        <Stack
+          screenOptions={{
+            // Con el menú a la izquierda, el título y «Volver» los pone cada pantalla.
+            headerShown: !wide,
+            headerStyle: { backgroundColor: colors.background },
+            headerTintColor: colors.text,
+            headerTitleStyle: { fontFamily: fonts.displaySemibold, fontSize: 25, color: colors.text },
+            headerShadowVisible: false,
+            headerBackButtonDisplayMode: 'minimal',
+            contentStyle: { backgroundColor: colors.background },
+          }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="bookings" options={{ headerShown: false }} />
+          <Stack.Screen name="class/[id]" options={{ title: 'Clase' }} />
+          <Stack.Screen name="wod/[id]" options={{ title: 'WOD' }} />
+          <Stack.Screen name="planning/[id]" options={{ title: 'Tu planning' }} />
+          <Stack.Screen name="board" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Protected guard={isStaff}>
+            <Stack.Screen name="manage/new-class" options={{ title: 'Clase suelta' }} />
+            <Stack.Screen name="manage/wod" options={({ route }) => ({ title: (route.params as { id?: string } | undefined)?.id ? 'Editar WOD' : 'Nuevo WOD' })} />
+          </Stack.Protected>
+          <Stack.Protected guard={isAdmin}>
+            <Stack.Screen name="manage/members" options={{ title: 'Socios' }} />
+            <Stack.Screen name="manage/member/[id]" options={{ title: 'Ficha de socio' }} />
+            <Stack.Screen name="manage/plans" options={{ title: 'Tarifas' }} />
+            <Stack.Screen name="manage/schedule" options={{ title: 'Horario semanal' }} />
+            <Stack.Screen name="manage/payments" options={{ title: 'Cobros online' }} />
+            <Stack.Screen name="manage/settings" options={{ title: 'Ajustes' }} />
+          </Stack.Protected>
+        </Stack>
+      </View>
+    </View>
   );
 }

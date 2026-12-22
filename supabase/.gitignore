@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# claves de las Edge Functions
+functions/.env

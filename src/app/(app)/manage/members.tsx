@@ -1,55 +1,73 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Choice, Field, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
+import { Avatar, Button, Choice, Empty, Field, List, QueryState, Row, Screen, Tag, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
-import { shortDate, today } from '@/lib/format';
-import { useMembers, type MemberRow } from '@/lib/queries';
-import { useColors } from '@/theme';
+import { compactDate, money, shortDate, today } from '@/lib/format';
+import { useMembers, usePastPayments, type MemberFilter } from '@/lib/queries';
 
-type Filter = 'active' | 'pending' | 'none' | 'blocked';
+type Filter = MemberFilter | 'deleted';
 
 export default function Members() {
   const params = useLocalSearchParams<{ filter?: Filter }>();
   const [filter, setFilter] = useState<Filter>(params.filter ?? 'active');
   const [search, setSearch] = useState('');
-  const colors = useColors();
-  const members = useMembers();
   const now = today(useGym().timezone);
-
-  const current = (m: MemberRow) => m.memberships.find((x) => x.starts_on <= now && x.ends_on >= now);
-  const text = search.trim().toLowerCase();
-  const shown = members.data?.filter((m) =>
-    (filter === 'none' ? m.status === 'active' && m.role === 'athlete' && !current(m) : m.status === filter)
-    && (m.full_name.toLowerCase().includes(text) || m.email.toLowerCase().includes(text)));
+  const members = useMembers(filter === 'deleted' ? 'active' : filter, search, filter !== 'deleted');
+  const shown = filter === 'deleted' ? undefined : members.data;
 
   return (
-    <Screen onRefresh={members.refetch}>
-      <Field label="Buscar por nombre o correo" value={search} onChangeText={setSearch} autoCapitalize="none" />
-      <Choice label="Mostrar" value={filter} onChange={setFilter} options={[
-        { value: 'active', label: 'Activos' }, { value: 'pending', label: 'Por aceptar' },
-        { value: 'none', label: 'Sin tarifa' }, { value: 'blocked', label: 'Bloqueados' },
-      ]} />
-      <QueryState query={members} />
-      {shown?.length === 0 && <Txt tone="muted">No hay nadie en esta lista.</Txt>}
-      <View style={{ gap: 8 }}>
-        {shown?.map((m) => {
-          const plan = current(m);
-          return (
-            <Pressable key={m.id} accessibilityRole="link"
-              onPress={() => router.push({ pathname: '/manage/member/[id]', params: { id: m.id } })}
-              style={({ pressed }) => [styles.card, styles.between, { backgroundColor: colors.surface }, pressed && { opacity: 0.6 }]}>
-              <View style={{ flex: 1 }}>
-                <Txt variant="strong">{m.full_name}</Txt>
-                <Txt variant="small" tone="muted">{plan ? `${plan.plan_name}, hasta el ${shortDate(plan.ends_on)}` : m.email}</Txt>
-              </View>
-              {m.memberships.some((x) => !x.paid) && <Tag tone="warning">Debe</Tag>}
-              {m.role !== 'athlete' && <Tag tone="primary">{m.role === 'admin' ? 'Admin' : 'Coach'}</Tag>}
-            </Pressable>
-          );
-        })}
+    <Screen sub title="Socios" onRefresh={members.refetch}>
+      <View style={{ gap: 14 }}>
+        {filter !== 'deleted' && (
+          <Field label="Buscar por nombre o correo" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />
+        )}
+        <Choice label="Mostrar" hideLabel value={filter} onChange={setFilter} options={[
+          { value: 'active', label: 'Activos' }, { value: 'pending', label: 'Por aceptar' },
+          { value: 'none', label: 'Sin tarifa' }, { value: 'blocked', label: 'Bloqueados' }, { value: 'deleted', label: 'Cuentas borradas' },
+        ]} />
       </View>
+      {filter === 'deleted' ? <PastPayments /> : <QueryState query={members} />}
+      {shown?.length === 0 && (
+        <Empty>{search.trim() ? 'Nadie coincide con esa búsqueda.' : 'No hay nadie en esta lista.'}</Empty>
+      )}
+      {!!shown?.length && (
+        <List>
+          {shown.map((m) => (
+            <Row key={m.id} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }} left={<Avatar name={m.full_name} />}
+              title={m.full_name} detail={m.plan_ends_on ? `${m.plan_name}, hasta el ${compactDate(m.plan_ends_on, now)}` : m.email ?? undefined}
+              right={(
+                <>
+                  {m.unpaid && <Tag tone="warning">Debe</Tag>}
+                  {m.role !== 'athlete' && <Tag tone="primary">{m.role === 'admin' ? 'Admin' : 'Coach'}</Tag>}
+                </>
+              )} />
+          ))}
+        </List>
+      )}
+      {shown && members.hasNextPage && (
+        <Button kind="secondary" title="Ver más" busy={members.isFetchingNextPage} onPress={() => members.fetchNextPage()} />
+      )}
     </Screen>
+  );
+}
+
+/** De quien borró su cuenta solo quedan los cobros, para que cuadren las cuentas del box. */
+function PastPayments() {
+  const payments = usePastPayments();
+  return (
+    <>
+      <Txt tone="muted">Tarifas que pagó gente que ya ha borrado su cuenta. No se guarda de quién eran.</Txt>
+      <QueryState query={payments} empty="No hay ninguna." />
+      {!!payments.data?.length && (
+        <List>
+          {payments.data.map((p) => (
+            <Row key={p.id} title={p.plan_name} detail={`Del ${shortDate(p.starts_on)} al ${shortDate(p.ends_on)}`}
+              right={<Txt variant="heading" accessibilityRole="text">{money(p.price_cents)}</Txt>} />
+          ))}
+        </List>
+      )}
+    </>
   );
 }
