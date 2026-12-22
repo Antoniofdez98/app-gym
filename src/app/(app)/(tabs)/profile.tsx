@@ -8,8 +8,8 @@ import { BuyPlan, PaymentHistory, PayMembership, Subscriptions } from '@/compone
 import { Button, Columns, Disclosure, Empty, ErrorNotice, Field, List, QueryState, Row, Screen, Section, Segments, toast, Txt } from '@/components/ui';
 import { setAppearance, useAppearance, type AppearanceMode } from '@/lib/appearance';
 import { useAuth, useGym, type Profile } from '@/lib/auth';
-import { today } from '@/lib/format';
-import { api, useAction, useMemberships } from '@/lib/queries';
+import { plural, today } from '@/lib/format';
+import { api, useAction, useContactRequests, useMemberships } from '@/lib/queries';
 
 const APPEARANCES: { value: AppearanceMode; label: string }[] = [
   { value: 'auto', label: 'Automática' }, { value: 'light', label: 'Clara' }, { value: 'dark', label: 'Oscura' },
@@ -26,6 +26,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
   const gym = useGym();
   const appearance = useAppearance();
   const memberships = useMemberships(profile.id);
+  const requests = useContactRequests(isPlatformAdmin).data?.filter((r) => !r.answered_at).length;
   const save = useAction(api.updateProfile);
   const [name, setName] = useState(profile.full_name);
   const [phone, setPhone] = useState(profile.phone ?? '');
@@ -67,7 +68,10 @@ function ProfileScreen({ profile }: { profile: Profile }) {
             </Section>
             <Section title="Cuenta">
               <List>
-                {isPlatformAdmin && <Row title="Gestionar los boxes" href="/platform" />}
+                {isPlatformAdmin && (
+                  <Row title="Gestionar los boxes" href="/platform"
+                    detail={requests ? plural(requests, 'solicitud sin responder', 'solicitudes sin responder') : undefined} />
+                )}
                 <Row title="Unirme a otro box" href="/join" />
                 <Row title="Cambiar contraseña" href="/reset-password" />
               </List>

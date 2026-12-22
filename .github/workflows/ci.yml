@@ -38,7 +38,7 @@ jobs:
       - name: Compilar la web contra el servidor local
         run: |
           key=$(npx supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
-          EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key npm run build:web
+          EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key LANDING_OWNER='Responsable de prueba' LANDING_OWNER_DETAILS='NIF de prueba' LANDING_EMAIL=info@demo.test npm run build:web
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Registros de las Edge Functions

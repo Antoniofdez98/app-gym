@@ -73,6 +73,15 @@ Cobros online (opcionales en cada gimnasio, con [Stripe](https://stripe.com/es))
 - A quien está bloqueado, o en un gimnasio cerrado, se le cancela la cuota en vez de cobrarle el mes siguiente. Al borrar la cuenta se cancelan todas las suyas.
 - **La app no emite facturas.** La página de pago es de Stripe: aquí no se guardan tarjetas ni cuentas bancarias.
 
+## Página para otros boxes
+
+`landing/` es la página que presenta la app a otros gimnasios, con el generador funcionando y un formulario de contacto. No es una pantalla de Expo Router: es HTML ya escrito, para que cargue rápido y la lean los buscadores y las vistas previas de los enlaces.
+
+- **Verla:** `npm run landing:preview` la deja en `dist-landing/`, con un responsable de ejemplo y sin enviar nada. Sírvela con `python3 -m http.server -d dist-landing` y abre `/boxes.html`.
+- **Publicarla:** `npm run build:web` la añade a `dist/` solo si están el responsable, su NIF y dirección, y el correo (`LANDING_…` en `.env.example`). Sin ellos, la web sale sin la página.
+- **Solicitudes:** llegan a `contact_requests` y solo las ve quien lleva la plataforma, en Perfil, «Gestionar los boxes». La app no avisa por correo ni al móvil: Perfil muestra cuántas hay sin responder. Se borran al año, como dice el texto de privacidad. Si cambias el plazo o la región del servidor, cambia también ese texto.
+- **Lo que dice tiene que ser verdad:** las apps de las tiendas, los avisos y el cobro online salen como «en preparación», y no hay precio. Cámbialo en `landing/index.html` cuando deje de ser así.
+
 ## Probarla en tu ordenador
 
 Hacen falta Node 22.13 o posterior y Docker.
@@ -125,6 +134,8 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
    - Cada gimnasio elige en su panel de Stripe, en *Métodos de pago*, si acepta domiciliación (SEPA) y Bizum, además de la tarjeta. Bizum solo sirve para los bonos: no permite cobros que se repiten. En *Billing* decide cuántos días se reintenta un cobro fallido; al terminar, la suscripción tiene que quedar cancelada.
 
 4. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. Necesita las variables de `.env.example`.
+
+   La página para vender la app a otros boxes va en la misma web, en `/boxes`, y solo se publica si defines los tres `LANDING_…` de `.env.example`. Mira «Página para otros boxes».
 
 5. **Android e iOS.** Con una cuenta de Expo, más las de Google Play y Apple Developer. Las variables de `.env.example` se definen en EAS (`npx eas-cli env:create`).
 

@@ -1,0 +1,35 @@
+/** La página para boxes. Hace falta haber compilado con los datos `LANDING_…`. */
+import { existsSync } from 'node:fs';
+
+import { expect, test } from '@playwright/test';
+
+test.skip(!existsSync('dist/boxes.html'), 'compilada sin los datos del responsable');
+
+test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
+
+  await page.goto('/boxes');
+  await page.getByRole('radio', { name: 'Hyrox' }).check();
+  await expect(page.locator('#board h2')).toHaveText('Hyrox: cuerpo entero');
+
+  const gym = `Box ${Date.now()}`;
+  await page.getByRole('button', { name: 'Enviar' }).click();
+  await expect(page.getByRole('status')).toContainText('Escribe tu nombre.');
+  await page.getByLabel('Tu nombre').fill('Eva');
+  await page.getByLabel('Nombre del box o gimnasio').fill(gym);
+  await page.getByLabel('Correo', { exact: true }).fill('eva@box.test');
+  await page.getByLabel(/^Socios/).selectOption('De 50 a 150');
+  await page.getByRole('button', { name: 'Enviar' }).click();
+  await expect(page.getByRole('status')).toHaveText('Recibido. Te responderemos por correo.');
+  expect(problems).toEqual([]);
+
+  await page.goto('/platform');
+  await page.getByLabel('Correo', { exact: true }).filter({ visible: true }).fill('plataforma@demo.test');
+  await page.getByLabel('Contraseña', { exact: true }).filter({ visible: true }).fill('demo1234');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).filter({ visible: true }).click();
+  await expect(page.getByText(gym)).toBeVisible();
+  await page.getByRole('button', { name: `Marcar como respondida: ${gym}` }).click();
+  await expect(page.getByRole('button', { name: `Marcar como sin responder: ${gym}` })).toBeVisible();
+});

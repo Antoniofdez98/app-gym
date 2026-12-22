@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Button, Card, Columns, confirm, Disclosure, ErrorNotice, Field, QueryState, Screen, Section, styles, Tag, Txt } from '@/components/ui';
 import { InviteLink } from '@/components/share-code';
 import { useAuth } from '@/lib/auth';
-import { plural } from '@/lib/format';
-import { api, useAction, useGyms, type GymRow } from '@/lib/queries';
+import { compactDate, plural, today } from '@/lib/format';
+import type { Tables } from '@/lib/database.types';
+import { api, useAction, useContactRequests, useGyms, type GymRow } from '@/lib/queries';
 import { BrandContext } from '@/theme';
 
 /** Para quien lleva la plataforma: dar de alta boxes y a sus administradores. */
@@ -18,18 +19,64 @@ export default function PlatformScreen() {
 function Platform() {
   const { home } = useAuth();
   const gyms = useGyms();
+  const requests = useContactRequests();
   return (
-    <Screen title="Boxes" columns onRefresh={gyms.refetch}
+    <Screen title="Boxes" columns onRefresh={() => Promise.all([gyms.refetch(), requests.refetch()])}
       action={<Button small kind="secondary" title="Volver" onPress={() => (router.canGoBack() ? router.back() : router.replace(home))} />}>
       <Columns asideFirst
         main={(
-          <Section title="Dados de alta">
-            <QueryState query={gyms} empty="Todavía no hay ninguno. Crea el primero." />
-            {gyms.data?.map((g) => <GymCard key={g.id} gym={g} />)}
-          </Section>
+          <>
+            {(requests.error || !!requests.data?.length) && (
+              <Section title="Solicitudes de información">
+                <QueryState query={requests} />
+                {/* Primero las que esperan respuesta. */}
+                {requests.data?.filter((r) => !r.answered_at).map((r) => <RequestCard key={r.id} request={r} />)}
+                {requests.data?.filter((r) => r.answered_at).map((r) => <RequestCard key={r.id} request={r} />)}
+              </Section>
+            )}
+            <Section title="Dados de alta">
+              <QueryState query={gyms} empty="Todavía no hay ninguno. Crea el primero." />
+              {gyms.data?.map((g) => <GymCard key={g.id} gym={g} />)}
+            </Section>
+          </>
         )}
         aside={gyms.data && <NewGym startOpen={gyms.data.length === 0} />} />
     </Screen>
+  );
+}
+
+function RequestCard({ request: r }: { request: Tables<'contact_requests'> }) {
+  const answer = useAction(api.answerRequest);
+  const remove = useAction(api.deleteRequest);
+  const day = (time: string) => today('Europe/Madrid', new Date(time));
+  return (
+    <Card>
+      <View style={styles.between}>
+        <Txt variant="heading" style={{ flexShrink: 1 }}>{r.gym_name}</Txt>
+        {!r.answered_at && <Tag tone="warning">Sin responder</Tag>}
+      </View>
+      <View>
+        <Txt variant="small">{[r.name, r.email, r.phone].filter(Boolean).join(', ')}</Txt>
+        <Txt variant="small" tone="muted">
+          {[compactDate(day(r.created_at), day(new Date().toISOString())), r.members && `${r.members} socios`].filter(Boolean).join(', ')}
+        </Txt>
+      </View>
+      {!!r.message && <Txt>{r.message}</Txt>}
+      <ErrorNotice error={answer.error ?? remove.error} />
+      <View style={styles.wrap}>
+        <Button small kind="secondary" title="Correo" label={`Correo a ${r.name}`}
+          onPress={() => Linking.openURL(`mailto:${encodeURIComponent(r.email)}`)} />
+        {!!r.phone && (
+          <Button small kind="secondary" title="Llamar" label={`Llamar a ${r.name}`}
+            onPress={() => Linking.openURL(`tel:${r.phone!.replace(/[^\d+]/g, '')}`)} />
+        )}
+        <Button small kind={r.answered_at ? 'plain' : 'primary'} title={r.answered_at ? 'Sin responder' : 'Respondida'}
+          label={`Marcar como ${r.answered_at ? 'sin responder' : 'respondida'}: ${r.gym_name}`} busy={answer.isPending}
+          onPress={() => answer.mutate({ id: r.id, answered: !r.answered_at })} />
+        <Button small kind="plain" title="Borrar" label={`Borrar la solicitud de ${r.gym_name}`} busy={remove.isPending}
+          onPress={() => confirm(`¿Borrar la solicitud de «${r.gym_name}»?`, 'Se borran sus datos y no se pueden recuperar.', 'Borrar', () => remove.mutate(r.id))} />
+      </View>
+    </Card>
   );
 }
 
