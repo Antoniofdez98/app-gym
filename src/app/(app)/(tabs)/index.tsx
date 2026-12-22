@@ -3,17 +3,18 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ClassRow } from '@/components/class-row';
 import { QueryState, Screen, Txt } from '@/components/ui';
+import { useGym } from '@/lib/auth';
 import { addDays, dayNumber, longDay, shortWeekday, today, type Day } from '@/lib/format';
-import { useDaySessions, useSettings } from '@/lib/queries';
+import { useDaySessions } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 export default function Classes() {
-  const settings = useSettings();
-  const now = today(settings.timezone);
+  const gym = useGym();
+  const now = today(gym.timezone);
   const [picked, setPicked] = useState<Day>(now);
   const day = picked < now ? now : picked; // la app puede quedarse abierta de un día para otro
   const sessions = useDaySessions(day);
-  const days = Array.from({ length: Math.max(settings.booking_open_days, 14) + 1 }, (_, n) => addDays(now, n));
+  const days = Array.from({ length: Math.max(gym.booking_open_days, 14) + 1 }, (_, n) => addDays(now, n));
 
   return (
     <Screen onRefresh={sessions.refetch}>

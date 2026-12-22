@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { ClassTypePicker, CoachPicker } from '@/components/pickers';
 import { Button, Card, confirm, ErrorNotice, Field, Notice, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
+import { useGym } from '@/lib/auth';
 import { parseInteger, parseTime, plural, weekdayName } from '@/lib/format';
 import { api, useAction, useClassTypes, useTemplates } from '@/lib/queries';
 import { plateColors, useColors } from '@/theme';
@@ -62,6 +63,7 @@ const Dot = ({ color }: { color: string }) => (
 function Activities() {
   const colors = useColors();
   const types = useClassTypes();
+  const gym = useGym();
   const add = useAction(api.addClassType);
   const archive = useAction(api.archiveClassType);
   const [name, setName] = useState('');
@@ -88,7 +90,7 @@ function Activities() {
         </View>
         <ErrorNotice error={add.error ?? archive.error} />
         <Button kind="secondary" title="Añadir actividad" busy={add.isPending} disabled={!name.trim()}
-          onPress={() => add.mutate({ name: name.trim(), color }, { onSuccess: () => setName('') })} />
+          onPress={() => add.mutate({ gym_id: gym.id, name: name.trim(), color }, { onSuccess: () => setName('') })} />
       </Card>
     </Section>
   );
@@ -102,6 +104,7 @@ function AddTemplates() {
   const [times, setTimes] = useState('');
   const [duration, setDuration] = useState('60');
   const [capacity, setCapacity] = useState('12');
+  const gym = useGym();
   const add = useAction(api.addTemplates);
 
   const hours = times.split(/[,\s]+/).filter(Boolean).map(parseTime);
@@ -139,7 +142,7 @@ function AddTemplates() {
         <Button title="Añadir al horario" busy={add.isPending} disabled={!valid}
           onPress={() => add.mutate(
             days.flatMap((weekday) => [...new Set(hours)].map((start_time) => ({
-              class_type_id: type!, coach_id: coach, weekday, start_time: start_time!, duration_min: minutes!, capacity: places!,
+              gym_id: gym.id, class_type_id: type!, coach_id: coach, weekday, start_time: start_time!, duration_min: minutes!, capacity: places!,
             }))),
             { onSuccess: () => { setDays([]); setTimes(''); } },
           )} />

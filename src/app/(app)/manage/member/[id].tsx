@@ -4,9 +4,9 @@ import { View } from 'react-native';
 
 import { MembershipCard } from '@/components/membership-card';
 import { Button, Card, Choice, confirm, ErrorNotice, Field, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useGym } from '@/lib/auth';
 import { addDays, money, parseDate, shortDate, today } from '@/lib/format';
-import { api, useAction, useMembers, useMemberships, usePlans, useSettings, type MemberRow } from '@/lib/queries';
+import { api, useAction, useMembers, useMemberships, usePlans, type MemberRow } from '@/lib/queries';
 
 export default function Member() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -99,7 +99,7 @@ function MembershipActions({ id, paid, endsOn }: { id: string; paid: boolean; en
 
 function AssignPlan({ member, lastDay }: { member: string; lastDay?: string }) {
   const plans = usePlans();
-  const now = today(useSettings().timezone);
+  const now = today(useGym().timezone);
   const [plan, setPlan] = useState<string | null>(null);
   // Si renueva, empieza al día siguiente de la anterior.
   const [start, setStart] = useState(shortDate(lastDay && lastDay >= now ? addDays(lastDay, 1) : now));

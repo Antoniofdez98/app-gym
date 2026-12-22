@@ -4,9 +4,9 @@ import { View } from 'react-native';
 import { Plate, StatusTag, useBooking } from '@/components/class-row';
 import { SessionAdmin } from '@/components/session-admin';
 import { Button, Card, ErrorNotice, Notice, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useGym } from '@/lib/auth';
 import { longDay, plural, today } from '@/lib/format';
-import { useAttendees, useSession, useSettings, type GymSession } from '@/lib/queries';
+import { useAttendees, useSession, type GymSession } from '@/lib/queries';
 
 export default function ClassScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,14 +22,14 @@ export default function ClassScreen() {
 
 function Detail({ session }: { session: GymSession }) {
   const { isStaff } = useAuth();
-  const settings = useSettings();
+  const gym = useGym();
   const booking = useBooking(session);
   return (
     <>
       <View style={[styles.row, { gap: 18 }]}>
         <Plate session={session} size={92} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt variant="small" tone="muted">{longDay(session.day, today(settings.timezone))}</Txt>
+          <Txt variant="small" tone="muted">{longDay(session.day, today(gym.timezone))}</Txt>
           <Txt variant="display">{session.class_name}</Txt>
           <Txt>{`${session.start_time} a ${session.end_time}${session.coach_name ? ` con ${session.coach_name}` : ''}`}</Txt>
           <StatusTag session={session} />
@@ -50,7 +50,7 @@ function Detail({ session }: { session: GymSession }) {
         )}
         {!session.bookable && !session.started && !session.cancelled && (
           <Txt tone="muted">
-            {`Las reservas se abren ${plural(settings.booking_open_days, 'día', 'días')} antes de la clase.`}
+            {`Las reservas se abren ${plural(gym.booking_open_days, 'día', 'días')} antes de la clase.`}
           </Txt>
         )}
       </View>

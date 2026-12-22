@@ -5,15 +5,16 @@ select plan(47);
 
 -- Escenario propio, independiente de los datos de demostración.
 truncate public.bookings, public.memberships, public.class_sessions, public.class_templates,
-  public.wods, public.wod_results cascade;
+  public.wods, public.wod_results, public.gyms, public.platform_admins cascade;
 delete from auth.users;
-update public.gym_settings set timezone = 'Europe/Madrid', booking_open_days = 7, cancel_deadline_minutes = 120;
+insert into public.gyms (id, name, code, booking_open_days) values
+  ('50000000-0000-4000-8000-000000000001', 'Prueba', 'prueba', 21);
 
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('10000000-0000-4000-8000-000000000001', 'ana@t.test', '{"full_name":"Ana Ruiz Gil","role":"admin"}'),
-  ('10000000-0000-4000-8000-000000000002', 'bea@t.test', '{"full_name":"Bea Sol"}'),
-  ('10000000-0000-4000-8000-000000000003', 'cris@t.test', '{}'),
-  ('10000000-0000-4000-8000-000000000009', 'jefe@t.test', '{"full_name":"Jefe"}');
+  ('10000000-0000-4000-8000-000000000001', 'ana@t.test', '{"full_name":"Ana Ruiz Gil","role":"admin","gym_code":" PRUEBA "}'),
+  ('10000000-0000-4000-8000-000000000002', 'bea@t.test', '{"full_name":"Bea Sol","gym_code":"prueba"}'),
+  ('10000000-0000-4000-8000-000000000003', 'cris@t.test', '{"gym_code":"prueba"}'),
+  ('10000000-0000-4000-8000-000000000009', 'jefe@t.test', '{"full_name":"Jefe","gym_code":"prueba"}');
 
 create function pg_temp.login(n int) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -24,6 +25,9 @@ create function pg_temp.uid(n int) returns uuid language sql as $$
 $$;
 create function pg_temp.ses(n int) returns uuid language sql as $$
   select ('20000000-0000-4000-8000-00000000000' || n)::uuid;
+$$;
+create function pg_temp.gym() returns uuid language sql as $$
+  select '50000000-0000-4000-8000-000000000001'::uuid;
 $$;
 create function pg_temp.st(p_ses int, p_user int) returns text language sql security definer as $$
   select status::text from public.bookings
@@ -36,33 +40,35 @@ create function pg_temp.bid(p_ses int, p_user int) returns uuid language sql sec
     and profile_id = ('10000000-0000-4000-8000-00000000000' || p_user)::uuid;
 $$;
 
+-- La ficha usa aquí el mismo id que la cuenta, para simplificar.
+update profiles set id = user_id;
+
 select is((select full_name from profiles where id = pg_temp.uid(3)), 'cris', 'sin nombre se usa el correo');
 select is((select role::text || status::text from profiles where id = pg_temp.uid(1)), 'athletepending',
   'nadie elige su rol al registrarse');
 
 update profiles set status = 'active' where id <> pg_temp.uid(3);
 update profiles set role = 'admin' where id = pg_temp.uid(9);
-insert into class_types (id, name, color) values ('30000000-0000-4000-8000-000000000001', 'Test', '#112233');
-insert into plans (id, name, kind, weekly_limit, credits, valid_days, price_cents) values
-  ('40000000-0000-4000-8000-000000000001', 'Dos', 'monthly', 2, null, null, 5000),
-  ('40000000-0000-4000-8000-000000000002', 'Bono 1', 'pack', null, 1, 30, 1000),
-  ('40000000-0000-4000-8000-000000000003', 'Libre', 'monthly', null, null, null, 7000)
+insert into class_types (gym_id, id, name, color) values ('50000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'Test', '#112233');
+insert into plans (gym_id, id, name, kind, weekly_limit, credits, valid_days, price_cents) values
+  ('50000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 'Dos', 'monthly', 2, null, null, 5000),
+  ('50000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000002', 'Bono 1', 'pack', null, 1, 30, 1000),
+  ('50000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000003', 'Libre', 'monthly', null, null, null, 7000)
 ;
 -- 1: mañana, 1 plaza · 2: dentro de 1 h · 3: ya empezada · 4: dentro de 40 días · 5 y 6: misma semana
-insert into class_sessions (id, class_type_id, starts_at, duration_min, capacity)
-select pg_temp.ses(n), '30000000-0000-4000-8000-000000000001', at, 60, cap
+insert into class_sessions (gym_id, id, class_type_id, starts_at, duration_min, capacity)
+select '50000000-0000-4000-8000-000000000001', pg_temp.ses(n), '30000000-0000-4000-8000-000000000001', at, 60, cap
 from (values (1, now() + interval '1 day', 1), (2, now() + interval '1 hour', 1),
   (3, now() - interval '10 min', 5), (4, now() + interval '40 days', 5),
   (5, date_trunc('week', now()) + interval '16 days 10 hours', 5),
   (6, date_trunc('week', now()) + interval '16 days 12 hours', 5),
   (7, date_trunc('week', now()) + interval '16 days 14 hours', 5)) v (n, at, cap);
-update gym_settings set booking_open_days = 21;
 
 set local role authenticated;
 
 -- Permisos ------------------------------------------------------------------
 select pg_temp.login(3);
-select is((select count(*)::int from get_sessions()), 0, 'un socio pendiente no ve las clases');
+select is((select count(*)::int from get_sessions(pg_temp.gym())), 0, 'un socio pendiente no ve las clases');
 select throws_ok($$select book_class(pg_temp.ses(1))$$, 'not_allowed', 'un socio pendiente no reserva');
 select pg_temp.login(1);
 select throws_ok($$update profiles set role = 'admin' where id = pg_temp.uid(1)$$, '42501', null, 'no puede ascenderse');
@@ -92,7 +98,7 @@ select throws_ok($$select book_class(pg_temp.ses(4))$$, 'not_open_yet', 'no rese
 select throws_ok($$select book_class(pg_temp.ses(2), pg_temp.uid(2))$$, 'not_allowed', 'no apunta a otros');
 select pg_temp.login(2);
 select is(book_class(pg_temp.ses(1))::text, 'waitlisted', 'con la clase llena entra en lista de espera');
-select is((select my_position from get_sessions(p_id => pg_temp.ses(1))), 1, 'ocupa el puesto 1');
+select is((select my_position from get_sessions(pg_temp.gym(), p_id => pg_temp.ses(1))), 1, 'ocupa el puesto 1');
 select throws_ok($$select cancel_booking(pg_temp.bid(1, 1))$$, 'not_allowed', 'no cancela reservas ajenas');
 select results_eq($$select name from get_attendees(pg_temp.ses(1))$$, array['Ana R.'], 've solo nombre e inicial');
 select pg_temp.login(1);
@@ -131,9 +137,9 @@ select is(pg_temp.st(5, 2), 'cancelled', 'bloquear libera sus reservas');
 select throws_ok($$select delete_my_account()$$, 'last_admin', 'el último administrador no puede borrarse');
 
 -- Horario: hora local constante aunque cambie el horario de verano ------------
-insert into class_templates (class_type_id, weekday, start_time, duration_min, capacity)
-select '30000000-0000-4000-8000-000000000001', d, '18:00', 60, 10 from generate_series(1, 7) d;
-select is((select array_agg(distinct start_time) from get_sessions() s
+insert into class_templates (gym_id, class_type_id, weekday, start_time, duration_min, capacity)
+select pg_temp.gym(), '30000000-0000-4000-8000-000000000001', d, '18:00', 60, 10 from generate_series(1, 7) d;
+select is((select array_agg(distinct start_time) from get_sessions(pg_temp.gym()) s
   join class_sessions c on c.id = s.id where c.template_id is not null), array['18:00'], 'genera clases a la hora local');
 select remove_template(id) from class_templates;
 select is((select count(*)::int from class_sessions where template_id is not null), 0, 'quitar el hueco borra las vacías');

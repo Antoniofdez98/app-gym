@@ -13,9 +13,12 @@ const messages: Record<string, string> = {
   not_cancellable: 'Esta reserva ya no se puede cambiar.',
   plan_not_found: 'Esta tarifa ya no está disponible.',
   cannot_edit_self: 'No puedes cambiar tu propio rol ni tu acceso.',
-  last_admin: 'Eres la única persona que administra el gimnasio. Nombra a otra antes de borrar tu cuenta.',
+  last_admin: 'Eres la única persona que administra uno de tus boxes. Nombra a otra antes de borrar tu cuenta.',
   wod_has_results: 'Este WOD ya tiene resultados: no se puede cambiar cómo se puntúa.',
   invalid_timezone: 'La zona horaria no existe. Ejemplo: Europe/Madrid.',
+  gym_not_found: 'No hay ningún box con ese código. Revísalo con tu gimnasio.',
+  already_member: 'Ya tienes una ficha en ese box.',
+  last_platform_admin: 'Eres la única persona que lleva la plataforma. Añade a otra antes de borrar tu cuenta.',
   // Supabase Auth
   invalid_credentials: 'El correo o la contraseña no son correctos.',
   email_not_confirmed: 'Confirma tu correo con el enlace que te enviamos.',
