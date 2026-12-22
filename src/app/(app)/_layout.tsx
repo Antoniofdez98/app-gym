@@ -40,6 +40,7 @@ export default function AppLayout() {
           </Stack.Protected>
           <Stack.Protected guard={isAdmin}>
             <Stack.Screen name="manage/members" options={{ title: 'Socios' }} />
+            <Stack.Screen name="manage/inactive" options={{ title: 'Dejan de venir' }} />
             <Stack.Screen name="manage/member/[id]" options={{ title: 'Ficha de socio' }} />
             <Stack.Screen name="manage/plans" options={{ title: 'Tarifas' }} />
             <Stack.Screen name="manage/schedule" options={{ title: 'Horario semanal' }} />
