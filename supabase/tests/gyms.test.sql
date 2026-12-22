@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(73);
+select plan(74);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -38,6 +38,7 @@ insert into bookings (id, session_id, profile_id, membership_id, status)
 values (pg_temp.id(9, 1), pg_temp.id(6, 1), pg_temp.id(2, 3), pg_temp.id(8, 1), 'booked');
 insert into workout_plans (id, profile_id, options, sessions) values
   (pg_temp.id(7, 5), pg_temp.id(2, 3), '{}', '[]'), (pg_temp.id(7, 6), pg_temp.id(2, 2), '{}', '[]');
+insert into member_imports (gym_id, email, full_name) values (pg_temp.id(5, 1), 'importada@t.test', 'Importada');
 
 set local role authenticated;
 
@@ -51,6 +52,7 @@ select is((select count(*)::int from class_sessions), 1, 'solo sus clases');
 select is((select count(*)::int from wods), 1, 'solo sus WOD');
 select is_empty('select * from memberships', 'ninguna tarifa contratada ajena');
 select is_empty('select * from bookings', 'ninguna reserva ajena');
+select is_empty('select * from member_imports', 'ningún socio importado por A');
 select is_empty($$select * from get_sessions(pg_temp.id(5, 1))$$, 'ni el calendario de A');
 select is_empty($$select * from get_attendees(pg_temp.id(6, 1))$$, 'ni sus asistentes');
 select is_empty($$select * from get_memberships(pg_temp.id(2, 3))$$, 'ni las tarifas de sus socios');

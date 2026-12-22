@@ -221,6 +221,32 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"member_imports": {
+                  Row: {
+                    "created_at": string,"credits": number | null,"email": string,"ends_on": string | null,"full_name": string,"gym_id": string,"id": string,"paid": boolean,"phone": string | null,"plan_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"credits"?: number | null,"email": string,"ends_on"?: string | null,"full_name": string,"gym_id": string,"id"?: string,"paid"?: boolean,"phone"?: string | null,"plan_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"credits"?: number | null,"email"?: string,"ends_on"?: string | null,"full_name"?: string,"gym_id"?: string,"id"?: string,"paid"?: boolean,"phone"?: string | null,"plan_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_imports_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_imports_gym_id_plan_id_fkey"
+      columns: ["gym_id","plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["gym_id","id"]
+    }
+                  ]
                 },"memberships": {
                   Row: {
                     "created_at": string,"credits": number | null,"ends_on": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"paid": boolean,"paid_with": string | null,"plan_id": string,"plan_name": string,"price_cents": number,"profile_id": string,"starts_on": string,"subscription_id": string | null,"weekly_limit": number | null
@@ -562,6 +588,11 @@ isOneToOne: false
                            },
 "gym_by_code":
 { Args: { "p_code": string }; Returns: string
+                           },
+"import_members":
+{ Args: { "p_gym": string,"p_rows": Json }; Returns: {
+              "blocked": number,"present": number,"waiting": number
+            }[]
                            },
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean

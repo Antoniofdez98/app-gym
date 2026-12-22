@@ -32,6 +32,12 @@ const messages: Record<string, string> = {
   subscription_not_found: 'Esta cuota ya no está en marcha.',
   subscription_active: 'Todavía tienes una cuota automática. Cancélala en Perfil y vuelve a intentarlo.',
   stripe_failed: 'Stripe no ha respondido bien. Vuelve a intentarlo en unos minutos.',
+  import_too_big: 'Son demasiadas personas de una vez. Divide el archivo: caben 5.000.',
+  // Archivos para importar (src/lib/import)
+  file_too_big: 'El archivo es demasiado grande. Deja solo la lista de socios.',
+  old_excel: 'Es un Excel antiguo (.xls). Ábrelo y guárdalo como .xlsx o CSV.',
+  unreadable_file: 'No se puede leer este archivo. Tiene que ser un Excel (.xlsx) o un CSV.',
+  empty_file: 'No hay ninguna fila que leer.',
   // Supabase Auth
   invalid_credentials: 'El correo o la contraseña no son correctos.',
   email_not_confirmed: 'Confirma tu correo con el enlace que te enviamos.',

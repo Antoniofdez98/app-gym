@@ -166,3 +166,44 @@ test('cada persona elige qué avisos recibe', async ({ page }) => {
     await expect(reminder).toBeChecked({ checked });
   }
 });
+
+test('el box importa a sus socios y quien se registra entra con su tarifa', async ({ page, browser }) => {
+  const id = unique();
+  const email = `eva${id}@demo.test`;
+  const year = new Date().getFullYear() + 1;
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/members');
+  await button(page, 'Importar socios de otro programa').click();
+  const chooser = page.waitForEvent('filechooser');
+  await button(page, 'Elegir archivo').click();
+  await (await chooser).setFiles({
+    name: 'atletas.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`Nombre;Apellidos;Email;Tarifa;Fecha fin;Estado\nEva;Núñez ${id};${email};Libre total;31/12/${year};Activo\nLeo;Paz;leo@demo.test;Bono;;Baja\n`, 'latin1'),
+  });
+  await expect(page.getByText('1 persona para importar')).toBeVisible();
+  await expect(page.getByText('1 fila no se importa')).toBeVisible();
+  await expect(page.getByText('Falta elegir las tarifas')).toBeVisible(); // «Libre total» no existe en el box
+  await page.getByRole('radio', { name: 'Ilimitada' }).click();
+  await button(page, 'Importar 1 persona').click();
+  await expect(page.getByText(/1 persona entrará en cuanto se registre/)).toBeVisible();
+  await expect(page.getByText(`Eva Núñez ${id}`)).toBeVisible();
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto('/join/box-demo');
+  await field(guest, 'Nombre y apellidos').fill('Eva Núñez');
+  await field(guest, 'Correo').fill(email);
+  await field(guest, 'Contraseña').fill('una-clave-larga');
+  await button(guest, 'Crear cuenta').click();
+  await expect(guest.getByText('Revisa tu correo')).toBeVisible();
+  await guest.goto(await mailLink(guest, email, 'Confirma tu cuenta'));
+  await button(guest, 'Continuar').click();
+  await expect(day(guest, 'Mañana')).toBeVisible(); // sin que nadie acepte el alta
+  await guest.goto('/profile');
+  await expect(guest.getByText('Ilimitada').first()).toBeVisible();
+
+  await page.reload();
+  await expect(button(page, 'Elegir archivo')).toBeVisible();
+  await expect(page.getByText(`Eva Núñez ${id}`)).toHaveCount(0);
+});

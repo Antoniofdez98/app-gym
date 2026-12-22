@@ -16,7 +16,7 @@ const MAIN: Item[] = [
   { href: '/planning', label: 'Planning', icon: NotebookPen, under: ['/planning/'] },
 ];
 const ADMIN: Item[] = [
-  { href: '/manage/members', label: 'Socios', icon: Users, under: ['/manage/member/'] },
+  { href: '/manage/members', label: 'Socios', icon: Users, under: ['/manage/member/', '/manage/import'] },
   { href: '/manage/schedule', label: 'Horario semanal', icon: Clock },
   { href: '/manage/plans', label: 'Tarifas', icon: Tag },
   { href: '/manage/payments', label: 'Cobros online', icon: CreditCard },
