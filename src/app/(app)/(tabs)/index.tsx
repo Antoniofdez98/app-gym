@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { GymLogo } from '@/components/brand';
 import { ClassRow, NextClass } from '@/components/class-row';
-import { usage } from '@/components/membership-card';
+import { usage, UsageBar } from '@/components/membership-card';
 import { PushOffer } from '@/components/notifications';
 import { Button, Columns, Empty, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
@@ -49,9 +49,12 @@ function Plan({ now }: { now: Day }) {
   if (!memberships.data || (!current && isStaff)) return null;
   if (!current) return <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para poder reservar.</Empty>;
   return (
-    <Txt variant="small" tone="muted">
-      {`${current.plan_name}: ${usage(current).toLowerCase()}. Hasta el ${compactDate(current.ends_on, now)}.`}
-    </Txt>
+    <View style={{ gap: 8 }}>
+      <UsageBar membership={current} />
+      <Txt variant="small" tone="muted">
+        {`${current.plan_name}: ${usage(current).toLowerCase()}. Hasta el ${compactDate(current.ends_on, now)}.`}
+      </Txt>
+    </View>
   );
 }
 
