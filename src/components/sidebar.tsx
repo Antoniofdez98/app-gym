@@ -5,7 +5,7 @@ import { useAuth, useGym } from '@/lib/auth';
 import { useColors } from '@/theme';
 
 import { LoadedBar } from './brand';
-import { CalendarDays, ClipboardList, Clock, Dumbbell, NotebookPen, Settings, Tag, User, Users } from './icons';
+import { CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, NotebookPen, Settings, Tag, User, Users } from './icons';
 import { Avatar, Txt } from './ui';
 
 type Item = { href: Href; label: string; icon: typeof User; under?: string[] };
@@ -19,6 +19,7 @@ const ADMIN: Item[] = [
   { href: '/manage/members', label: 'Socios', icon: Users, under: ['/manage/member/'] },
   { href: '/manage/schedule', label: 'Horario semanal', icon: Clock },
   { href: '/manage/plans', label: 'Tarifas', icon: Tag },
+  { href: '/manage/payments', label: 'Cobros online', icon: CreditCard },
   { href: '/manage/settings', label: 'Ajustes', icon: Settings },
 ];
 

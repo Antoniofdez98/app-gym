@@ -36,6 +36,13 @@
     }
   },
 
+  // Comprueban ellas mismas quién llama: `payments`, con la sesión en cada función SQL, y
+  // `stripe-webhook`, con la firma de Stripe.
+  "functions": {
+    "payments": { "verify_jwt": false },
+    "stripe-webhook": { "verify_jwt": false }
+  },
+
   "db": {
     // Port to use for the local database URL.
     "port": 54322,

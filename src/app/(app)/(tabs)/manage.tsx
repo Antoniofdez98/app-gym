@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { CalendarPlus, Clock, Dumbbell, NotebookPen, Settings, Tag, Users } from '@/components/icons';
+import { CalendarPlus, Clock, CreditCard, Dumbbell, NotebookPen, Settings, Tag, Users } from '@/components/icons';
 import { Button, Columns, Empty, List, QueryState, Row, Screen, Section } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { longDay, plural, today } from '@/lib/format';
@@ -28,6 +28,7 @@ export default function Manage() {
                   <Row href="/manage/members" left={<Glyph icon={Users} />} title="Socios" detail="Altas, tarifas contratadas y pagos" />
                   <Row href="/manage/schedule" left={<Glyph icon={Clock} />} title="Horario semanal" detail="Actividades y clases que se repiten" />
                   <Row href="/manage/plans" left={<Glyph icon={Tag} />} title="Tarifas" detail="Mensualidades y bonos" />
+                  <Row href="/manage/payments" left={<Glyph icon={CreditCard} />} title="Cobros online" detail="Que tus socios paguen en la app" />
                   <Row href="/manage/settings" left={<Glyph icon={Settings} />} title="Ajustes" detail="Nombre, reservas y cancelaciones" />
                 </List>
               </Section>

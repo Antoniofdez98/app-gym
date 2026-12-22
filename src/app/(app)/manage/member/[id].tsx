@@ -4,13 +4,14 @@ import { View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
 import { MembershipCard } from '@/components/membership-card';
+import { PaymentHistory, Subscriptions } from '@/components/payments';
 import {
   Avatar, Button, Card, Choice, Columns, confirm, Disclosure, Empty, ErrorNotice, QueryState, Screen, Section, styles, toast, Txt,
 } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
 import { addDays, money, today } from '@/lib/format';
-import { api, useAction, useMember, useMemberships, usePlans } from '@/lib/queries';
+import { api, useAction, useMember, useMemberships, usePlans, type Membership, type PaidWith } from '@/lib/queries';
 
 export default function Member() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -55,7 +56,9 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
         main={(
           <Section title="Tarifas contratadas">
             <QueryState query={memberships} empty="Todavía no tiene ninguna." />
-            {memberships.data?.map((m) => <MembershipCard key={m.id} membership={m}><MembershipActions id={m.id} paid={m.paid} endsOn={m.ends_on} /></MembershipCard>)}
+            {memberships.data?.map((m) => <MembershipCard key={m.id} membership={m}><MembershipActions membership={m} /></MembershipCard>)}
+            <Subscriptions profile={member.id} />
+            <PaymentHistory profile={member.id} />
           </Section>
         )}
         aside={(
@@ -72,7 +75,7 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
                 {member.status === 'active' ? (
                   <Button title="Bloquear acceso" kind="danger" busy={update.isPending}
                     onPress={() => confirm(`¿Bloquear a ${member.full_name}?`,
-                      'No podrá usar la app y se cancelarán sus próximas reservas.', 'Bloquear', () => change({ status: 'blocked' }, 'Acceso bloqueado'))} />
+                      'No podrá usar la app y se cancelarán sus próximas reservas. Si tiene una cuota automática, no se le cobrará otro mes.', 'Bloquear', () => change({ status: 'blocked' }, 'Acceso bloqueado'))} />
                 ) : (
                   <Button title="Devolver el acceso" busy={update.isPending} onPress={() => change({ status: 'active' }, 'Acceso devuelto')} />
                 )}
@@ -84,11 +87,19 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
   );
 }
 
-function MembershipActions({ id, paid, endsOn }: { id: string; paid: boolean; endsOn: string }) {
+const PAYMENT: { value: PaidWith; label: string }[] = [
+  { value: 'cash', label: 'Efectivo' }, { value: 'terminal', label: 'TPV' }, { value: 'transfer', label: 'Transferencia' },
+];
+
+function MembershipActions({ membership: { id, paid, paid_with, renews, online_status, ends_on: endsOn } }: { membership: Membership }) {
   const update = useAction(api.updateMembership);
   const remove = useAction(api.deleteMembership);
   const [editing, setEditing] = useState(false);
   const [end, setEnd] = useState(endsOn);
+  const [paying, setPaying] = useState(false);
+  // Lo que cobra la app lo lleva Stripe: aquí no se marca a mano.
+  const online = renews || online_status === 'processing' || (paid && paid_with === 'online');
+  if (renews) return null;
   return (
     <>
       <ErrorNotice error={update.error ?? remove.error} />
@@ -99,10 +110,22 @@ function MembershipActions({ id, paid, endsOn }: { id: string; paid: boolean; en
             onPress={() => update.mutate({ id, ends_on: end }, { onSuccess: () => setEditing(false) })} />
         </View>
       )}
+      {paying && !paid && (
+        <View style={{ gap: 7 }}>
+          <Txt variant="small">¿Cómo ha pagado?</Txt>
+          <View style={styles.wrap}>
+            {PAYMENT.map((p) => (
+              <Button key={p.value} small title={p.label} busy={update.isPending}
+                onPress={() => update.mutate({ id, paid: true, paid_with: p.value }, { onSuccess: () => { setPaying(false); toast('Pago anotado'); } })} />
+            ))}
+          </View>
+        </View>
+      )}
       <View style={styles.wrap}>
-        <Button small kind={paid ? 'secondary' : 'primary'} title={paid ? 'Marcar sin pagar' : 'Marcar como pagada'}
-          busy={update.isPending} 
-          onPress={() => update.mutate({ id, paid: !paid }, { onSuccess: () => toast(paid ? 'Marcada sin pagar' : 'Pago anotado') })} />
+        {!online && !paying && (
+          <Button small kind={paid ? 'secondary' : 'primary'} title={paid ? 'Marcar sin pagar' : 'Marcar como pagada'} busy={update.isPending}
+            onPress={() => (paid ? update.mutate({ id, paid: false }, { onSuccess: () => toast('Marcada sin pagar') }) : setPaying(true))} />
+        )}
         {!editing && <Button small kind="secondary" title="Cambiar fecha" onPress={() => setEditing(true)} />}
         <Button small kind="plain" title="Borrar" label="Borrar esta tarifa" onPress={() => confirm('¿Borrar esta tarifa?',
           'Solo se puede si no se ha usado para reservar. Si ya se usó, cambia la fecha de fin.', 'Borrar', () => remove.mutate(id))} />
@@ -117,7 +140,7 @@ function AssignPlan({ member, lastDay }: { member: string; lastDay?: string }) {
   const [plan, setPlan] = useState<string | null>(null);
   // Si renueva, empieza al día siguiente de la anterior.
   const [start, setStart] = useState(lastDay && lastDay >= now ? addDays(lastDay, 1) : now);
-  const [paid, setPaid] = useState(true);
+  const [paidWith, setPaidWith] = useState<PaidWith | 'pending' | null>(null);
   const assign = useAction(api.assignMembership);
   return (
     <Disclosure title={lastDay ? 'Renovar o añadir tarifa' : 'Asignar tarifa'} detail="Mensualidad o bono" startOpen={!lastDay || lastDay < now}>
@@ -127,11 +150,11 @@ function AssignPlan({ member, lastDay }: { member: string; lastDay?: string }) {
             <Choice label="Tarifa" value={plan} onChange={setPlan}
               options={plans.data.map((p) => ({ value: p.id as string | null, label: `${p.name}, ${money(p.price_cents)}` }))} />
             <DateField label="Empieza el" value={start} onChange={setStart} />
-            <Choice label="Pago" value={paid} onChange={setPaid}
-              options={[{ value: true, label: 'Ya ha pagado' }, { value: false, label: 'Pendiente' }]} />
+            <Choice label="Pago" value={paidWith} onChange={setPaidWith}
+              options={[...PAYMENT, { value: 'pending', label: 'Aún no ha pagado' }] as { value: PaidWith | 'pending' | null; label: string }[]} />
             <ErrorNotice error={assign.error} />
-            <Button title="Asignar tarifa" busy={assign.isPending} needs={{ 'elegir la tarifa': !!plan }}
-              onPress={() => assign.mutate({ p_profile: member, p_plan: plan!, p_starts_on: start, p_paid: paid },
+            <Button title="Asignar tarifa" busy={assign.isPending} needs={{ 'elegir la tarifa': !!plan, 'decir cómo ha pagado': !!paidWith }}
+              onPress={() => assign.mutate({ p_profile: member, p_plan: plan!, p_starts_on: start, p_paid: paidWith !== 'pending', p_paid_with: paidWith === 'pending' ? undefined : paidWith! },
                 { onSuccess: () => toast('Tarifa asignada') })} />
           </>
         )}

@@ -21,10 +21,18 @@ export type GymSession = Omit<
   my_status: Enums<'booking_status'> | null;
   my_position: number | null;
 };
-export type Membership = Omit<Returned<'get_memberships'>, 'weekly_limit' | 'credits'> & {
+export type Membership = Omit<Returned<'get_memberships'>, 'weekly_limit' | 'credits' | 'paid_with' | 'subscription_id' | 'online_status'> & {
   weekly_limit: number | null;
   credits: number | null;
+  /** Cómo pagó, si se sabe: `cash`, `terminal`, `transfer` u `online`. */
+  paid_with: string | null;
+  subscription_id: string | null;
+  /** El estado de su último cobro por la app. */
+  online_status: string | null;
 };
+
+/** Lo que paga un socio en el box, fuera de la app. */
+export type PaidWith = 'cash' | 'terminal' | 'transfer';
 
 async function getSessions(args: Functions['get_sessions']['Args']) {
   const { data } = await supabase.rpc('get_sessions', args).throwOnError();
@@ -306,7 +314,7 @@ export const api = {
     supabase.from('plans').update({ active: false }).eq('id', id).throwOnError(),
   assignMembership: async (args: Functions['assign_membership']['Args']) =>
     supabase.rpc('assign_membership', args).throwOnError(),
-  updateMembership: async ({ id, ...values }: { id: string; paid?: boolean; ends_on?: Day }) =>
+  updateMembership: async ({ id, ...values }: { id: string; paid?: boolean; paid_with?: PaidWith; ends_on?: Day }) =>
     supabase.from('memberships').update(values).eq('id', id).throwOnError(),
   deleteMembership: async (id: string) => supabase.from('memberships').delete().eq('id', id).throwOnError(),
   updateMember: async (args: Functions['update_member']['Args']) =>

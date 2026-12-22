@@ -5,6 +5,7 @@ import { shortDate } from '@/lib/format';
 import type { Membership } from '@/lib/queries';
 import { useColors } from '@/theme';
 
+import { membershipState, PAID_WITH } from './payments';
 import { Card, styles, Tag, Txt } from './ui';
 
 export function usage(m: Membership) {
@@ -15,12 +16,13 @@ export function usage(m: Membership) {
 
 export function MembershipCard({ membership: m, children }: { membership: Membership; children?: ReactNode }) {
   const colors = useColors();
+  const state = membershipState(m);
   const total = m.kind === 'pack' ? m.credits : m.current ? m.weekly_limit : null;
   return (
     <Card>
       <View style={styles.between}>
         <Txt variant="heading" style={{ flexShrink: 1 }}>{m.plan_name}</Txt>
-        <Tag tone={m.paid ? 'success' : 'warning'}>{m.paid ? 'Pagada' : 'Pendiente de pago'}</Tag>
+        <Tag tone={state.tone}>{state.text}</Tag>
       </View>
       {!!total && total <= 24 && (
         <View aria-hidden style={{ flexDirection: 'row', gap: 4 }}>
@@ -32,6 +34,7 @@ export function MembershipCard({ membership: m, children }: { membership: Member
       <View>
         <Txt>{usage(m)}</Txt>
         <Txt variant="small" tone="muted">{`Del ${shortDate(m.starts_on)} al ${shortDate(m.ends_on)}${m.current ? '' : ' (no está en uso)'}`}</Txt>
+        {m.paid_with && <Txt variant="small" tone="muted">{`Pagada ${PAID_WITH[m.paid_with]}`}</Txt>}
       </View>
       {children}
     </Card>

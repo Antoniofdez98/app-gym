@@ -4,6 +4,7 @@ import { DeleteAccount } from '@/components/delete-account';
 import { GymSwitcher } from '@/components/gym-switcher';
 import { MembershipCard } from '@/components/membership-card';
 import { PushSettings } from '@/components/notifications';
+import { BuyPlan, PaymentHistory, PayMembership, Subscriptions } from '@/components/payments';
 import { Button, Columns, Disclosure, Empty, ErrorNotice, Field, List, QueryState, Row, Screen, Section, Segments, toast, Txt } from '@/components/ui';
 import { setAppearance, useAppearance, type AppearanceMode } from '@/lib/appearance';
 import { useAuth, useGym, type Profile } from '@/lib/auth';
@@ -40,8 +41,11 @@ function ProfileScreen({ profile }: { profile: Profile }) {
             <GymSwitcher />
             <Section title="Tu tarifa">
               <QueryState query={memberships} />
-              {valid?.length === 0 && <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para contratar una.</Empty>}
-              {valid?.map((m) => <MembershipCard key={m.id} membership={m} />)}
+              {valid?.length === 0 && <Empty>{`No tienes ninguna tarifa activa. ${gym.online_payments ? 'Contrata una aquí o habla con el gimnasio.' : 'Habla con el gimnasio para contratar una.'}`}</Empty>}
+              {valid?.map((m) => <MembershipCard key={m.id} membership={m}><PayMembership membership={m} /></MembershipCard>)}
+              <Subscriptions profile={profile.id} />
+              {memberships.data && <BuyPlan profile={profile.id} memberships={memberships.data} />}
+              <PaymentHistory profile={profile.id} />
             </Section>
             <Disclosure title="Tus datos" detail={[profile.email, profile.phone].filter(Boolean).join(', ')}>
               <Field label="Correo" value={profile.email} editable={false} />

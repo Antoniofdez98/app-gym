@@ -9,6 +9,7 @@ export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
 export { default as ClipboardList } from 'lucide-react-native/icons/clipboard-list';
 export { default as Clock } from 'lucide-react-native/icons/clock';
+export { default as CreditCard } from 'lucide-react-native/icons/credit-card';
 export { default as Dumbbell } from 'lucide-react-native/icons/dumbbell';
 export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';

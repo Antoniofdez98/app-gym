@@ -19,6 +19,7 @@
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
     "lucide-react-native": "^1.95.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -52,6 +53,7 @@
     "test:db": "supabase test db",
     "db:types": "supabase gen types --lang typescript --local --schema public > src/lib/database.types.ts",
     "test:race": "node --test supabase/tests/race.test.ts",
+    "test:payments": "node --test supabase/tests/payments.test.ts",
     "test:e2e": "playwright test"
   },
   "private": true,

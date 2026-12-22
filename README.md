@@ -10,8 +10,9 @@ App para gestionar boxes y gimnasios: reservas de clases con lista de espera, so
 | Atletas | Entrenadores | Administración |
 | --- | --- | --- |
 | Reservar, cancelar y lista de espera | Pasar lista y apuntar o quitar gente | Aceptar altas, roles y bloqueos |
-| Ver el WOD y apuntar su resultado | Publicar el WOD | Tarifas, contrataciones y pagos en mano |
+| Ver el WOD y apuntar su resultado | Publicar el WOD | Tarifas, contrataciones y pagos en efectivo, TPV o transferencia |
 | Ranking del día | Crear, cambiar o anular clases | Horario semanal y ajustes |
+| Pagar su cuota o su bono en la app | | Cobrar por la app, si quiere |
 
 Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
 
@@ -39,13 +40,22 @@ Avisos al móvil (solo en las apps de Android e iOS):
 | Quién | Cuándo |
 | --- | --- |
 | Atletas | Entran desde la lista de espera, se anula su clase, el personal les quita, les aceptan el alta, y un recordatorio de cada clase reservada |
+| Atletas | No se ha podido cobrar su cuota o su bono |
 | Administración | Alguien pide el alta |
 
 - El recordatorio sale una hora antes de que acabe el plazo para cancelar. Si eso cae antes de las 8:00, sale a las 20:00 del día anterior.
 - Cada persona elige los suyos en Perfil, «Avisos en el móvil», y por separado en cada box. Al cerrar sesión, ese móvil deja de recibirlos.
 - Los encola la base de datos (`private.notify`) y los manda cada minuto al servicio de Expo (`private.push_tick`). No hay ningún servidor más que mantener.
 
-Todavía no hay cobros online.
+Cobros online (opcionales en cada gimnasio, con [Stripe](https://stripe.com/es)):
+
+- **Cada gimnasio cobra en su propia cuenta de Stripe**, que conecta en Gestión, «Cobros online». Él paga las comisiones y desde su panel hace las devoluciones. El dinero no pasa por quien lleva la plataforma, que no cobra comisión.
+- La administración elige qué tarifas se venden en la app. Las demás siguen como siempre: las asigna a mano y anota si se han pagado en efectivo, por TPV o por transferencia. Se pueden usar las dos formas a la vez.
+- Las mensualidades se renuevan solas cada mes hasta que el socio o la administración las cancelan; al cancelar, valen hasta el final del mes pagado. Quien ya tiene una mensualidad en marcha empieza a pagar cuando le acabe. Los bonos se pagan una vez.
+- Si se domicilia, el socio puede reservar desde el primer momento, aunque el banco tarda unos días en confirmar. Si lo rechaza, pierde la tarifa y las reservas que tuviera con ella.
+- Si falla la renovación, el socio recibe un aviso y Stripe lo reintenta los días que el gimnasio tenga configurados. Mientras tanto puede reservar en el mes en curso, pero no en el siguiente.
+- A quien está bloqueado, o en un gimnasio cerrado, se le cancela la cuota en vez de cobrarle el mes siguiente. Al borrar la cuenta se cancelan todas las suyas.
+- **La app no emite facturas.** La página de pago es de Stripe: aquí no se guardan tarjetas ni cuentas bancarias.
 
 ## Probarla en tu ordenador
 
@@ -59,6 +69,8 @@ npm run web
 ```
 
 Cuentas de demostración, todas con la contraseña `demo1234`: `plataforma@demo.test` (da de alta gimnasios), `admin@demo.test`, `coach@demo.test`, `atleta@demo.test` y `pendiente@demo.test`. Hay dos gimnasios, con códigos `box-demo` y `norte`; `coach` y `atleta` están en los dos. Las cuentas nuevas hay que confirmarlas: los correos que manda la app en local se ven en http://127.0.0.1:54324. Para volver a los datos iniciales: `npx supabase db reset`.
+
+Para probar los cobros, copia `supabase/functions/.env.example` a `supabase/functions/.env`, pon tu clave de **pruebas** de Stripe y reinicia Supabase. Con la [CLI de Stripe](https://docs.stripe.com/stripe-cli), `stripe listen --forward-connect-to http://127.0.0.1:54321/functions/v1/stripe-webhook` trae los avisos a tu ordenador y muestra el secreto del webhook. Sin esas claves todo lo demás funciona igual.
 
 Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordenador en vez de `127.0.0.1` y ejecuta `npm start`. Los avisos no funcionan en Expo Go para Android: hace falta una compilación propia (`npx eas-cli build --profile development`).
 
@@ -83,9 +95,22 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
    insert into public.platform_admins select id from auth.users where email = 'tu@correo.com';
    ```
 
-3. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. Necesita las variables de `.env.example`.
+3. **Cobros online** (se puede dejar para más adelante). Hazlo primero entero con las claves de pruebas de Stripe.
 
-4. **Android e iOS.** Con una cuenta de Expo, más las de Google Play y Apple Developer. Las variables de `.env.example` se definen en EAS (`npx eas-cli env:create`).
+   - Crea una cuenta de Stripe para la plataforma, activa *Connect* y completa su perfil. Es distinta de las cuentas de los gimnasios.
+   - En *Webhooks*, añade el destino `https://<proyecto>.supabase.co/functions/v1/stripe-webhook` para los eventos de **cuentas conectadas** (no los de tu cuenta): `account.updated`, `account.application.deauthorized`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.created`, `invoice.finalized`, `invoice.updated`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `invoice.marked_uncollectible`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated` y `charge.dispute.closed`.
+   - Guarda las claves en Supabase, nunca en el repositorio, y publica las funciones:
+
+     ```bash
+     npx supabase secrets set STRIPE_SECRET_KEY=… STRIPE_WEBHOOK_SECRET=… WEB_URL=https://tu-web
+     npx supabase functions deploy
+     ```
+
+   - Cada gimnasio elige en su panel de Stripe, en *Métodos de pago*, si acepta domiciliación (SEPA) y Bizum, además de la tarjeta. Bizum solo sirve para los bonos: no permite cobros que se repiten. En *Billing* decide cuántos días se reintenta un cobro fallido; al terminar, la suscripción tiene que quedar cancelada.
+
+4. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. Necesita las variables de `.env.example`.
+
+5. **Android e iOS.** Con una cuenta de Expo, más las de Google Play y Apple Developer. Las variables de `.env.example` se definen en EAS (`npx eas-cli env:create`).
 
    ```bash
    npx eas-cli build --platform all --profile production
@@ -109,9 +134,10 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 npm run typecheck && npm run lint && npm test
 npm run test:db    # reglas de reserva y permisos, con `npx supabase start` en marcha
 npm run test:race  # reservas simultáneas, contra el mismo servidor
+npm run test:payments  # cobros de punta a punta, con un Stripe de mentira
 npm run build:web && npm run test:e2e    # recorridos en el navegador, con `.env.local` apuntando a él
 ```
 
-La primera vez, `npx playwright install chromium`.
+La primera vez, `npx playwright install chromium`. Los cobros en el navegador necesitan las claves de mentira: `cp supabase/tests/stripe.env supabase/functions/.env` y reiniciar Supabase. Sin ellas, esas pruebas se saltan. Las pruebas cambian los datos de demostración: `npx supabase db reset` los devuelve.
 
 Tras cambiar el esquema, crea una migración nueva en `supabase/migrations/` y ejecuta `npm run db:types`.

@@ -100,6 +100,7 @@ function Navigator() {
       <Stack.Screen name="join/[code]" />
       <Stack.Screen name="invite/[token]" />
       <Stack.Screen name="reset-password" />
+      <Stack.Screen name="payment" />
       <Stack.Screen name="+not-found" />
     </Stack>
   );

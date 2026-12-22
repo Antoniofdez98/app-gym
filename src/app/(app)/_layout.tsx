@@ -43,6 +43,7 @@ export default function AppLayout() {
             <Stack.Screen name="manage/member/[id]" options={{ title: 'Ficha de socio' }} />
             <Stack.Screen name="manage/plans" options={{ title: 'Tarifas' }} />
             <Stack.Screen name="manage/schedule" options={{ title: 'Horario semanal' }} />
+            <Stack.Screen name="manage/payments" options={{ title: 'Cobros online' }} />
             <Stack.Screen name="manage/settings" options={{ title: 'Ajustes' }} />
           </Stack.Protected>
         </Stack>
