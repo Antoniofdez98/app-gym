@@ -29,6 +29,7 @@ const messages: Record<string, string> = {
   already_subscribed: 'Ya tienes una cuota automática. Cancélala antes de contratar otra.',
   already_covered: 'Ya tienes la tarifa pagada para más de un mes. Podrás contratar la cuota cuando se acerque el final.',
   already_paid: 'Esta tarifa ya está pagada o se está cobrando.',
+  other_subscription: 'Ya tienes otra cuota que se renueva. Cancélala antes de recuperar esta.',
   subscription_not_found: 'Esta cuota ya no está en marcha.',
   subscription_active: 'Todavía tienes una cuota automática. Cancélala en Perfil y vuelve a intentarlo.',
   invalid_logo: 'Esa imagen no sirve como logo. Prueba con un PNG o un JPG.',

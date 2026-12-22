@@ -117,7 +117,7 @@ function Person({ absence: a }: { absence: Absence }) {
             <Button small kind="plain" title="Quitar de contactados" label={`Quitar de contactados a ${a.full_name}`} busy={follow.isPending}
               onPress={() => follow.mutate({ profile: a.profile_id })} />
           ) : (
-            <Button small title="Hecho" label={`Ya he contactado con ${a.full_name}`} onPress={() => setAsking(true)} />
+            <Button small title="Hecho" label={`Hecho: ya he contactado con ${a.full_name}`} onPress={() => setAsking(true)} />
           )}
         </View>
       )}

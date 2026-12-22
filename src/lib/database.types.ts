@@ -602,6 +602,9 @@ isOneToOne: false
 "checkout_info":
 { Args: { "p_membership"?: string,"p_plan"?: string }; Returns: Json
                            },
+"claim_email":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "create_gym":
 { Args: { "p_admin_email": string,"p_code": string,"p_name": string }; Returns: string
                            },
@@ -685,6 +688,9 @@ isOneToOne: false
               "active": boolean,"admins": (string)[],"code": string,"expired": (string)[],"id": string,"invited": (string)[],"members": number,"name": string
             }[]
                            },
+"membership_checkout":
+{ Args: { "p_membership": string }; Returns: Json
+                           },
 "my_live_subscriptions":
 { Args: Record<PropertyKey, never>; Returns: {
               "account": string,"subscription": string
@@ -732,7 +738,7 @@ isOneToOne: false
 { Args: { "p_account": string,"p_gym": string }; Returns: string
                            },
 "stripe_save_customer":
-{ Args: { "p_customer": string,"p_profile": string,"p_session": string }; Returns: undefined
+{ Args: { "p_customer": string,"p_profile": string,"p_session": string }; Returns: string
                            },
 "stripe_save_portal":
 { Args: { "p_account": string,"p_portal": string }; Returns: undefined
@@ -753,7 +759,7 @@ isOneToOne: false
 { Args: { "p_account": string,"p_ending": boolean,"p_period_end": number,"p_plan": string,"p_price": number,"p_profile": string,"p_status": string,"p_subscription": string }; Returns: undefined
                            },
 "subscription_ref":
-{ Args: { "p_subscription": string }; Returns: Json
+{ Args: { "p_renew"?: boolean,"p_subscription": string }; Returns: Json
                            },
 "update_member":
 { Args: { "p_profile": string,"p_role": Database["public"]['Enums']["member_role"],"p_status": Database["public"]['Enums']["member_status"] }; Returns: undefined

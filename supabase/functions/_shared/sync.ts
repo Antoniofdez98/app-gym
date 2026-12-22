@@ -90,3 +90,32 @@ export async function syncCharge(env: Env, account: string, intent: string) {
     p_disputed: disputes.data.some((d: { status: string }) => d.status === 'lost' || /^(needs_response|under_review)$/.test(d.status)),
   });
 }
+
+/**
+ * Cierra una página de pago para que nadie pague en ella. Si ya se había pagado, lo apunta sin
+ * esperar al aviso de Stripe y devuelve «paid». Con `membership`, solo si es la de esa tarifa.
+ */
+export async function closeCheckout(env: Env, account: string, session: string, membership?: string): Promise<'closed' | 'paid'> {
+  const path = `/v1/checkout/sessions/${session}`;
+  // Pasa si el gimnasio ha cambiado de cuenta de Stripe: esa página ya no existe para él.
+  const read = () => stripe(env, 'GET', path, { account }).catch((error) => {
+    if (error.status === 404) return null;
+    throw error;
+  });
+  let s = await read();
+  if (!s || (membership && s.metadata?.membership !== membership)) return 'closed';
+  if (s.status === 'open') {
+    try {
+      await stripe(env, 'POST', `${path}/expire`, { account });
+      return 'closed';
+    } catch (error) {
+      // Se ha pagado justo ahora.
+      s = await read();
+      if (s?.status === 'open') throw error;
+    }
+  }
+  if (s?.status !== 'complete') return 'closed';
+  if (s.subscription) await syncSubscription(env, account, s.subscription);
+  else if (s.payment_intent) await syncPayment(env, account, s.payment_intent);
+  return 'paid';
+}

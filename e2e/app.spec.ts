@@ -84,7 +84,7 @@ test('quien administra ve quién deja de venir y apunta que le ha escrito', asyn
   await page.goto('/manage/inactive');
   await expect(page.getByText('Vera Campos')).toBeVisible();
   await expect(page.getByText('Lucía Atleta')).toHaveCount(0);
-  await button(page, 'Ya he contactado con Celia Ramos').click();
+  await button(page, 'Hecho: ya he contactado con Celia Ramos').click();
   await button(page, '2 semanas: Celia Ramos').click();
   await expect(page.getByText('Celia Ramos')).toHaveCount(0);
   await page.getByRole('radio', { name: /^Contactados/ }).click();
@@ -119,6 +119,8 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await expect(guest.getByText('Revisa tu correo')).toBeVisible();
   await guest.goto(await mailLink(guest, email, 'Confirma tu cuenta'));
   await button(guest, 'Continuar').click();
+  await field(guest, 'Contraseña').fill('una-clave-larga'); // la misma de antes
+  await button(guest, 'Guardar contraseña').click();
   await expect(guest.getByText('Gestión').first()).toBeVisible();
 });
 
@@ -248,6 +250,8 @@ test('el box importa a sus socios y quien se registra entra con su tarifa', asyn
   await expect(guest.getByText('Revisa tu correo')).toBeVisible();
   await guest.goto(await mailLink(guest, email, 'Confirma tu cuenta'));
   await button(guest, 'Continuar').click();
+  await field(guest, 'Contraseña').fill('una-clave-larga'); // la misma de antes
+  await button(guest, 'Guardar contraseña').click();
   await expect(day(guest, 'Mañana')).toBeVisible(); // sin que nadie acepte el alta
   await guest.goto('/profile');
   await expect(guest.getByText('Ilimitada').first()).toBeVisible();
