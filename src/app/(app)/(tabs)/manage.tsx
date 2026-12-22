@@ -16,6 +16,7 @@ export default function Manage() {
       <Section title="Clases y WOD">
         <LinkRow href="/manage/new-class" title="Crear una clase suelta" detail="Fuera del horario semanal" />
         <LinkRow href="/manage/wod" title="Añadir WOD" />
+        <LinkRow href="/planning" title="Generar un planning" detail="Para publicarlo como WOD o ponerlo en la pizarra" />
       </Section>
       {isAdmin && (
         <Section title="Gimnasio">

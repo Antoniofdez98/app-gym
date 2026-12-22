@@ -21,6 +21,8 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="class/[id]" options={{ title: 'Clase' }} />
       <Stack.Screen name="wod/[id]" options={{ title: 'WOD' }} />
+      <Stack.Screen name="planning/[id]" options={{ title: 'Tu planning' }} />
+      <Stack.Screen name="board" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Protected guard={isStaff}>
         <Stack.Screen name="manage/new-class" options={{ title: 'Clase suelta' }} />
         <Stack.Screen name="manage/wod" options={({ route }) => ({ title: (route.params as { id?: string } | undefined)?.id ? 'Editar WOD' : 'Nuevo WOD' })} />

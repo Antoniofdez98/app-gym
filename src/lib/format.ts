@@ -26,6 +26,16 @@ export function addDays(day: Day, n: number): Day {
   return date.toISOString().slice(0, 10);
 }
 
+/** Los próximos `count` días, contando el primero, que caen en esos días de la semana (1 = lunes). */
+export function trainingDays(from: Day, weekdays: number[], count: number): Day[] {
+  if (!weekdays.length) return [];
+  const days: Day[] = [];
+  for (let day = from; days.length < count; day = addDays(day, 1)) {
+    if (weekdays.includes(utc(day).getUTCDay() || 7)) days.push(day);
+  }
+  return days;
+}
+
 /** 1 = lunes … 7 = domingo */
 export const weekdayName = (isoWeekday: number) => capitalize(WEEKDAYS[isoWeekday % 7]);
 export const shortWeekday = (day: Day) => capitalize(WEEKDAYS[utc(day).getUTCDay()].slice(0, 3));

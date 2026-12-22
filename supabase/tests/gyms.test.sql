@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(41);
+select plan(46);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -34,6 +34,8 @@ insert into memberships (id, profile_id, plan_id, plan_name, kind, price_cents, 
 values (pg_temp.id(8, 1), pg_temp.id(2, 3), pg_temp.id(4, 1), 'Libre', 'monthly', 5000, current_date - 1, current_date + 20);
 insert into bookings (id, session_id, profile_id, membership_id, status)
 values (pg_temp.id(9, 1), pg_temp.id(6, 1), pg_temp.id(2, 3), pg_temp.id(8, 1), 'booked');
+insert into workout_plans (id, profile_id, options, sessions) values
+  (pg_temp.id(7, 5), pg_temp.id(2, 3), '{}', '[]'), (pg_temp.id(7, 6), pg_temp.id(2, 2), '{}', '[]');
 
 set local role authenticated;
 
@@ -68,6 +70,16 @@ update gyms set name = 'Mío' where id = pg_temp.id(5, 1);
 select throws_ok($$update gyms set active = true where id = pg_temp.id(5, 2)$$, '42501', null, 'no decide si su gimnasio está abierto');
 select throws_ok($$select create_gym('C', 'box-c', 'x@t.test')$$, 'not_allowed', 'no crea gimnasios');
 select is_empty('select * from list_gyms()', 'no lista los demás');
+select is((select array_agg(id) from workout_plans), array[pg_temp.id(7, 6)], 'solo ve sus propios plannings');
+select throws_ok($$insert into workout_plans (profile_id, options, sessions) values (pg_temp.id(2, 3), '{}', '[]')$$, '42501', null, 'no guarda plannings a nombre de otra persona');
+
+-- Los plannings son privados incluso para quien administra el mismo gimnasio --
+select pg_temp.login(1);
+select is_empty('select * from workout_plans', 'el box no ve los plannings de sus atletas');
+select pg_temp.login(3);
+select lives_ok($$insert into workout_plans (profile_id, options, sessions)
+  select pg_temp.id(2, 3), '{}', '[]' from generate_series(1, 55)$$, 'cada atleta guarda los suyos');
+select is((select count(*)::int from workout_plans), 50, 'y se conservan los 50 últimos');
 
 -- Unirse a otro gimnasio con la misma cuenta ---------------------------------
 select pg_temp.login(3);
