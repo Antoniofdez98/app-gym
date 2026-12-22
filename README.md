@@ -108,6 +108,8 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
    npx supabase db push
    ```
 
+   El plan gratuito no envía correos a cualquiera ni deja cambiar las plantillas sin un SMTP propio. Para una prueba sin él, desactiva la confirmación por correo (*Confirm email*): se entra al crear la cuenta, pero no se puede recuperar la contraseña. Actívala antes de que entren socios de verdad.
+
    En Authentication, pon la dirección de la web como *Site URL*, añade `https://tu-web/**` a las *Redirect URLs*, deja activada la confirmación por correo, exige 8 caracteres de contraseña y configura un SMTP propio (el de serie solo sirve para pruebas). Además:
 
    - *Email Templates*: copia `supabase/templates/confirmation.html` y `recovery.html`, con los asuntos de `supabase/config.jsonc`. **Sin esto no funcionan los enlaces de los correos**: la app no acepta los de serie.
@@ -133,7 +135,7 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    - Cada gimnasio elige en su panel de Stripe, en *Métodos de pago*, si acepta domiciliación (SEPA) y Bizum, además de la tarjeta. Bizum solo sirve para los bonos: no permite cobros que se repiten. En *Billing* decide cuántos días se reintenta un cobro fallido; al terminar, la suscripción tiene que quedar cancelada.
 
-4. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. Necesita las variables de `.env.example`.
+4. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. En EAS Hosting (`npx eas-cli deploy --prod`) las rutas funcionan, pero no se aplican esas cabeceras: sirve para probar, no para la versión definitiva. `asyncRoutes` está desactivado en `app.json` porque ese alojamiento no sirve los archivos con corchetes en el nombre. Necesita las variables de `.env.example`.
 
    La página para vender la app a otros boxes va en la misma web, en `/boxes`, y solo se publica si defines los tres `LANDING_…` de `.env.example`. Mira «Página para otros boxes».
 

@@ -12,13 +12,16 @@ export default function InviteScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const { session, home, selectGym, refresh, signOut } = useAuth();
   const [accepted, setAccepted] = useState(false);
-  const invite = useInvite(token);
+  const [cameSignedIn] = useState(!!session);
+  const invite = useInvite(token, session?.user.id);
   const accept = useAction(async () => {
     selectGym(await api.acceptInvite(token));
     await refresh();
   });
 
-  if (accepted) return <Redirect href={home} />;
+  // Si el correo no hay que confirmarlo, crear la cuenta ya gasta la invitación.
+  const claimed = !cameSignedIn && !!session && invite.data === null;
+  if (accepted || claimed) return <Redirect href={home} />;
   if (!invite.data) {
     return (
       <AuthForm title="Invitación">
