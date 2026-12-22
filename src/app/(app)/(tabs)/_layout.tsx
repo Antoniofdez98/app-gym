@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { CalendarDays, ClipboardList, Dumbbell, Ticket, User } from 'lucide-react-native';
+import { CalendarDays, ClipboardList, Dumbbell, NotebookPen, Ticket, User } from 'lucide-react-native';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,6 +31,7 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Clases', tabBarIcon: (p) => <CalendarDays color={p.color} size={p.size} /> }} />
       <Tabs.Screen name="wods" options={{ title: 'WOD', tabBarIcon: (p) => <Dumbbell color={p.color} size={p.size} /> }} />
+      <Tabs.Screen name="planning" options={{ title: 'Planning', tabBarIcon: (p) => <NotebookPen color={p.color} size={p.size} /> }} />
       <Tabs.Screen name="bookings" options={{ title: 'Reservas', tabBarIcon: (p) => <Ticket color={p.color} size={p.size} /> }} />
       <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: (p) => <User color={p.color} size={p.size} /> }} />
       <Tabs.Protected guard={isStaff}>

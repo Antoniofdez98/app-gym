@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { useGym } from './auth';
+import { useAuth, useGym } from './auth';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
 import type { Day } from './format';
+import type { PlanOptions, PlanSession } from './planner/generate';
 import { supabase } from './supabase';
 
 type Functions = Database['public']['Functions'];
@@ -122,6 +123,32 @@ export const useRanking = (wod: string) =>
     queryFn: async () => (await supabase.rpc('get_ranking', { p_wod: wod }).throwOnError()).data,
   });
 
+export type WorkoutPlan = Omit<Tables<'workout_plans'>, 'options' | 'sessions'> & { options: PlanOptions; sessions: PlanSession[] };
+
+export const useWorkoutPlans = () => {
+  const profile = useAuth().profile!.id;
+  return useQuery({
+    queryKey: ['workout_plans', profile],
+    queryFn: async () =>
+      (
+        await supabase
+          .from('workout_plans')
+          .select()
+          .eq('profile_id', profile)
+          .order('created_at', { ascending: false })
+          .throwOnError()
+      ).data as unknown as WorkoutPlan[],
+  });
+};
+
+export const useWorkoutPlan = (id: string | undefined) =>
+  useQuery({
+    queryKey: ['workout_plans', 'one', id],
+    enabled: !!id,
+    queryFn: async () =>
+      (await supabase.from('workout_plans').select().eq('id', id!).maybeSingle().throwOnError()).data as unknown as WorkoutPlan | null,
+  });
+
 export const useClassTypes = () => {
   const gym = useGym().id;
   return useQuery({
@@ -232,7 +259,13 @@ export const api = {
     id
       ? supabase.from('wods').update(row).eq('id', id).throwOnError()
       : supabase.from('wods').insert(row).throwOnError(),
+  addWods: async (rows: TablesInsert<'wods'>[]) => supabase.from('wods').insert(rows).throwOnError(),
   deleteWod: async (id: string) => supabase.from('wods').delete().eq('id', id).throwOnError(),
+  addWorkoutPlan: async (row: { profile_id: string; options: PlanOptions; sessions: PlanSession[] }) =>
+    (await supabase.from('workout_plans').insert(row).select('id').single().throwOnError()).data.id,
+  updateWorkoutPlan: async ({ id, sessions }: { id: string; sessions: PlanSession[] }) =>
+    supabase.from('workout_plans').update({ sessions }).eq('id', id).throwOnError(),
+  deleteWorkoutPlan: async (id: string) => supabase.from('workout_plans').delete().eq('id', id).throwOnError(),
   saveResult: async (p: { wod: string; profile: string; exists: boolean; score: number; extra_reps: number; rx: boolean; notes: string | null }) => {
     const { wod, profile, exists, ...values } = p;
     // RLS limita la lectura y la escritura a los resultados propios.

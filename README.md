@@ -25,6 +25,13 @@ Reglas de reserva (los plazos se cambian en Gestión, Ajustes):
 - Cancelar con menos de 2 horas gasta la clase. Quien entró desde la lista de espera ya fuera de plazo puede salir sin gastarla.
 - Las mensualidades pueden tener límite semanal, de lunes a domingo. Los bonos tienen un número de clases y caducan.
 
+Generador de plannings (pestaña Planning, para atletas y personal):
+
+- Se elige modalidad, bloques (calentamiento, fuerza, WOD…), formato del WOD, enfoque, días, duración, nivel y material. Cada ejercicio o bloque se puede cambiar por otro.
+- El personal lo publica como WOD en los días que quiera. Cualquiera puede verlo en grande con «Pizarra».
+- No usa IA ni servicios externos: combina el catálogo de `src/lib/planner/exercises.ts` con las reglas de `generate.ts`. Para añadir un ejercicio basta una línea en el catálogo.
+- Cada persona ve solo los suyos, y se guardan los 50 últimos.
+
 Todavía no hay cobros online ni avisos en el móvil: quien entra desde la lista de espera lo ve al abrir la app.
 
 ## Probarla en tu ordenador

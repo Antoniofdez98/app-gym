@@ -1,0 +1,79 @@
+import { useKeepAwake } from 'expo-keep-awake';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button, QueryState, styles, Txt } from '@/components/ui';
+import { toWod } from '@/lib/planner/generate';
+import { useWod, useWorkoutPlan } from '@/lib/queries';
+import { useColors, wideLayout } from '@/theme';
+
+/** El entrenamiento en grande, para la tele del box o para tenerlo a la vista. */
+export default function BoardScreen() {
+  const params = useLocalSearchParams<{ wod?: string; plan?: string; day?: string }>();
+  const wod = useWod(params.wod);
+  const plan = useWorkoutPlan(params.plan);
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+
+  const session = plan.data?.sessions[Number(params.day ?? 0)];
+  const shown = params.wod ? wod.data : session && toWod(plan.data!.options, session);
+  const query = params.wod ? wod : plan;
+  return (
+    <View style={{
+      flex: 1, backgroundColor: colors.background, gap: 12, padding: 16,
+      paddingTop: insets.top + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16,
+    }}>
+      <View style={styles.between}>
+        <Txt variant="display" style={{ flex: 1 }}>{shown?.title ?? ''}</Txt>
+        <Button small kind="secondary" title="Cerrar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      </View>
+      <QueryState query={query} />
+      {!query.isPending && !query.error && !shown && <Txt tone="muted">Este entrenamiento ya no está disponible.</Txt>}
+      {/* La clave vuelve a ajustar el tamaño si cambia la pantalla o el texto. */}
+      {shown && <Board key={`${width}x${height}${shown.description}`} text={shown.description} width={width} />}
+    </View>
+  );
+}
+
+/** «FUERZA (20 min)» */
+const HEADING = /^[^\n(]+ \(\d+ min\)\n/;
+
+function Board({ text, width }: { text: string; width: number }) {
+  // En web, cerrar antes de que se active daría un error sin importancia.
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const wide = width >= wideLayout;
+  const [size, setSize] = useState(wide ? 72 : 20);
+  const [room, setRoom] = useState(0);
+  const [needed, setNeeded] = useState(0);
+  // En pantallas anchas se reduce la letra hasta que cabe todo sin desplazarse.
+  if (wide && room && needed > room && size > 16) {
+    setNeeded(0);
+    setSize(size * 0.93);
+  }
+  // Los plannings vienen por bloques con su título; un WOD escrito a mano se deja en una sola tarjeta.
+  const parts = text.split(/\n{2,}/);
+  const cards = parts.some((part) => HEADING.test(part)) ? parts : [text];
+  const line = { fontSize: size, lineHeight: size * 1.35 };
+  return (
+    <ScrollView onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setNeeded(h)}
+      contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: insets.bottom }}>
+      {cards.map((part, i) => {
+        const lines = part.split('\n');
+        const heading = HEADING.test(part) ? lines.shift() : null;
+        return (
+          <View key={i} style={[styles.card, { backgroundColor: colors.surface, gap: size / 4, flexGrow: 1, flexBasis: wide ? '45%' : '100%' }]}>
+            {heading && <Txt variant="title" tone="primary" style={{ fontSize: size * 1.2, lineHeight: size * 1.4 }}>{heading}</Txt>}
+            {lines.map((content, n) => (
+              <Txt key={n} variant={content.startsWith('•') ? 'strong' : 'body'} style={line}>{content}</Txt>
+            ))}
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+}

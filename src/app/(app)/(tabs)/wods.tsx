@@ -52,6 +52,10 @@ export default function Wods() {
                   onPress={() => router.push({ pathname: '/wod/[id]', params: { id: wod.id } })} />
               )}
               {isStaff && (
+                <Button small kind="secondary" title="Pizarra" label={`Ver ${wod.title} en la pizarra`}
+                  onPress={() => router.push({ pathname: '/board', params: { wod: wod.id } })} />
+              )}
+              {isStaff && (
                 <Button small kind="secondary" title="Editar"
                   onPress={() => router.push({ pathname: '/manage/wod', params: { id: wod.id } })} />
               )}

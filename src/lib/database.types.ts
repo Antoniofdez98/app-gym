@@ -293,6 +293,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"workout_plans": {
+                  Row: {
+                    "created_at": string,"id": string,"options": NonNullable<Json>,"profile_id": string,"sessions": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"options": NonNullable<Json>,"profile_id": string,"sessions": NonNullable<Json>
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"options"?: NonNullable<Json>,"profile_id"?: string,"sessions"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workout_plans_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
