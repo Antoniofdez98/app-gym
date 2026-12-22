@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { DeleteAccount } from '@/components/delete-account';
 import { GymSwitcher } from '@/components/gym-switcher';
 import { MembershipCard } from '@/components/membership-card';
+import { PushSettings } from '@/components/notifications';
 import { Button, Columns, Disclosure, Empty, ErrorNotice, Field, List, QueryState, Row, Screen, Section, Segments, toast, Txt } from '@/components/ui';
 import { setAppearance, useAppearance, type AppearanceMode } from '@/lib/appearance';
 import { useAuth, useGym, type Profile } from '@/lib/auth';
@@ -55,6 +56,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
         )}
         aside={(
           <>
+            <PushSettings profile={profile} />
             <Section title="Apariencia">
               <Segments label="Apariencia" options={APPEARANCES} value={appearance} onChange={setAppearance} />
               <Txt variant="small" tone="muted">{appearance === 'auto' ? 'Cambia sola, según esté tu dispositivo.' : 'Se guarda solo en este dispositivo.'}</Txt>

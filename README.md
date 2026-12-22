@@ -34,7 +34,18 @@ Generador de plannings (pestaña Planning, para atletas y personal):
 - No usa IA ni servicios externos: combina el catálogo de `src/lib/planner/exercises.ts` con las reglas de `generate.ts`. Para añadir un ejercicio basta una línea en el catálogo.
 - Cada persona ve solo los suyos, y se guardan los 50 últimos.
 
-Todavía no hay cobros online ni avisos en el móvil: quien entra desde la lista de espera lo ve al abrir la app.
+Avisos al móvil (solo en las apps de Android e iOS):
+
+| Quién | Cuándo |
+| --- | --- |
+| Atletas | Entran desde la lista de espera, se anula su clase, el personal les quita, les aceptan el alta, y un recordatorio de cada clase reservada |
+| Administración | Alguien pide el alta |
+
+- El recordatorio sale una hora antes de que acabe el plazo para cancelar. Si eso cae antes de las 8:00, sale a las 20:00 del día anterior.
+- Cada persona elige los suyos en Perfil, «Avisos en el móvil», y por separado en cada box. Al cerrar sesión, ese móvil deja de recibirlos.
+- Los encola la base de datos (`private.notify`) y los manda cada minuto al servicio de Expo (`private.push_tick`). No hay ningún servidor más que mantener.
+
+Todavía no hay cobros online.
 
 ## Probarla en tu ordenador
 
@@ -49,7 +60,7 @@ npm run web
 
 Cuentas de demostración, todas con la contraseña `demo1234`: `plataforma@demo.test` (da de alta gimnasios), `admin@demo.test`, `coach@demo.test`, `atleta@demo.test` y `pendiente@demo.test`. Hay dos gimnasios, con códigos `box-demo` y `norte`; `coach` y `atleta` están en los dos. Las cuentas nuevas hay que confirmarlas: los correos que manda la app en local se ven en http://127.0.0.1:54324. Para volver a los datos iniciales: `npx supabase db reset`.
 
-Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordenador en vez de `127.0.0.1` y ejecuta `npm start`.
+Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordenador en vez de `127.0.0.1` y ejecuta `npm start`. Los avisos no funcionan en Expo Go para Android: hace falta una compilación propia (`npx eas-cli build --profile development`).
 
 ## Publicarla
 
@@ -80,6 +91,15 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
    npx eas-cli build --platform all --profile production
    npx eas-cli submit --platform all
    ```
+
+   Para que lleguen los avisos, antes de compilar:
+
+   - `npx eas-cli init` enlaza la app con tu proyecto de Expo y guarda su `projectId` en `app.json`.
+   - **iOS:** al compilar, acepta que EAS active *Push Notifications* y cree la clave de Apple.
+   - **Android:** crea un proyecto en [Firebase](https://console.firebase.google.com) con una app Android de identificador `com.antoniofdez98.appgym`. Guarda su `google-services.json` en la raíz (se puede subir al repositorio) y añade `"googleServicesFile": "./google-services.json"` en `android`, dentro de `app.json`. Después genera una clave en *Service accounts* y súbela con `npx eas-cli credentials` (*Push Notifications, FCM V1*). **Esa clave es secreta: no la subas al repositorio.**
+   - Opcional: si activas *Enhanced Security for Push Notifications* en Expo, guarda el token de acceso en Supabase: `select vault.create_secret('<token>', 'expo_access_token');`.
+
+   Si un aviso falla, el motivo queda en los registros de Postgres, en líneas que empiezan por «avisos:».
 
    El identificador `com.antoniofdez98.appgym` de `app.json` no se puede cambiar una vez publicada la app. Las tiendas piden también una política de privacidad.
 

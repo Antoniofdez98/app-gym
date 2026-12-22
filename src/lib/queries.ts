@@ -313,6 +313,8 @@ export const api = {
     supabase.rpc('update_member', args).throwOnError(),
   updateProfile: async ({ id, ...values }: { id: string; full_name: string; phone: string | null }) =>
     supabase.from('profiles').update(values).eq('id', id).throwOnError(),
+  setNotificationsOff: async (p: { id: string; off: string[] }) =>
+    supabase.from('profiles').update({ notifications_off: p.off }).eq('id', p.id).throwOnError(),
   updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'cancel_deadline_minutes'>) =>
     supabase.from('gyms').update(values).eq('id', id).throwOnError(),
   joinGym: async (code: string) => {

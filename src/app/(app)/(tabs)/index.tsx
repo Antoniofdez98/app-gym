@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ClassRow, NextClass } from '@/components/class-row';
 import { usage } from '@/components/membership-card';
+import { PushOffer } from '@/components/notifications';
 import { Button, Columns, Empty, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { addDays, compactDate, dayNumber, longDay, monthName, shortWeekday, today, type Day } from '@/lib/format';
@@ -27,6 +28,7 @@ export default function Classes() {
       <Columns asideFirst
         main={(
           <>
+            <PushOffer>Te avisamos si entras desde la lista de espera o si anulan tu clase, y te recordamos las que tienes.</PushOffer>
             <Segments label="Qué clases ver" value={view} onChange={(value) => router.setParams({ view: value })}
               options={[{ value: 'all', label: 'Horario' }, { value: 'mine', label: 'Mis reservas' }]} />
             {view === 'mine' ? <Mine query={mine} now={now} /> : <Timetable now={now} booked={mine.data?.filter(isNext).map((s) => s.day) ?? []} />}

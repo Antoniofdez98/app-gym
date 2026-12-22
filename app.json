@@ -43,6 +43,14 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#101214",
+          "defaultChannel": "default"
+        }
+      ],
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }]
     ],
     "experiments": {

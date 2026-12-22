@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"class_sessions": {
                   Row: {
-                    "cancelled_at": string | null,"capacity": number,"class_type_id": string,"coach_id": string | null,"duration_min": number,"gym_id": string,"id": string,"starts_at": string,"template_id": string | null
+                    "cancelled_at": string | null,"capacity": number,"class_type_id": string,"coach_id": string | null,"duration_min": number,"gym_id": string,"id": string,"reminded_at": string | null,"starts_at": string,"template_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"capacity": number,"class_type_id": string,"coach_id"?: string | null,"duration_min": number,"gym_id": string,"id"?: string,"starts_at": string,"template_id"?: string | null
+                    "cancelled_at"?: string | null,"capacity": number,"class_type_id": string,"coach_id"?: string | null,"duration_min": number,"gym_id": string,"id"?: string,"reminded_at"?: string | null,"starts_at": string,"template_id"?: string | null
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"capacity"?: number,"class_type_id"?: string,"coach_id"?: string | null,"duration_min"?: number,"gym_id"?: string,"id"?: string,"starts_at"?: string,"template_id"?: string | null
+                    "cancelled_at"?: string | null,"capacity"?: number,"class_type_id"?: string,"coach_id"?: string | null,"duration_min"?: number,"gym_id"?: string,"id"?: string,"reminded_at"?: string | null,"starts_at"?: string,"template_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -283,14 +283,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string,"full_name": string,"gym_id": string,"id": string,"phone": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"user_id": string
+                    "created_at": string,"email": string,"full_name": string,"gym_id": string,"id": string,"notifications_off": (string)[],"phone": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"full_name": string,"gym_id": string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id": string
+                    "created_at"?: string,"email": string,"full_name": string,"gym_id": string,"id"?: string,"notifications_off"?: (string)[],"phone"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"full_name"?: string,"gym_id"?: string,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id"?: string
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"gym_id"?: string,"id"?: string,"notifications_off"?: (string)[],"phone"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -459,6 +459,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"admins": (string)[],"code": string,"expired": (string)[],"id": string,"invited": (string)[],"members": number,"name": string
             }[]
+                           },
+"register_device":
+{ Args: { "p_token": string }; Returns: undefined
                            },
 "remove_template":
 { Args: { "p_template": string }; Returns: number

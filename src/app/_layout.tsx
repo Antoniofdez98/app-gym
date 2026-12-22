@@ -4,7 +4,7 @@ import {
 } from '@expo-google-fonts/sofia-sans-extra-condensed';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -14,6 +14,7 @@ import { FeedbackHost } from '@/components/feedback';
 import { Button, Notice, Screen } from '@/components/ui';
 import { useSystemAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { usePushDevice, useTappedPush } from '@/lib/push';
 import { useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -67,6 +68,9 @@ function Navigator() {
     setGuards(next);
   }
 
+  usePushDevice(session?.user.id);
+  useOpenPush(!!guards?.active && ready);
+
   if (!guards || (!ready && guards.signedIn)) return null;
   if (session && loadError) {
     return (
@@ -99,4 +103,25 @@ function Navigator() {
       <Stack.Screen name="+not-found" />
     </Stack>
   );
+}
+
+/** Al tocar un aviso, pasa al gimnasio del que viene y abre su pantalla. */
+function useOpenPush(ready: boolean) {
+  const { link, clear } = useTappedPush();
+  const { profile, profiles, active, selectGym } = useAuth();
+  const url = link?.url;
+  const gym = link?.gym;
+  useEffect(() => {
+    if (!url || !gym || !profile) return;
+    if (profile.gym_id !== gym) {
+      // El cambio de gimnasio vuelve a pasar por aquí, ya con su ficha.
+      if (!profiles.some((p) => p.gym_id === gym)) { clear(); return; }
+      // Lo que hubiera abierto era del otro gimnasio.
+      if (router.canDismiss()) router.dismissAll();
+      selectGym(gym);
+    } else if (ready && active) {
+      clear();
+      router.navigate(url as Href);
+    }
+  }, [url, gym, profile, profiles, active, ready, selectGym, clear]);
 }

@@ -151,3 +151,18 @@ test('la apariencia elegida en Perfil se aplica y se recuerda', async ({ page })
   await option('Automática').click();
   await expect(title).toHaveCSS('color', 'rgb(16, 18, 20)');
 });
+
+test('cada persona elige qué avisos recibe', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'socio5@demo.test');
+  await page.getByRole('link', { name: 'Perfil' }).or(page.getByRole('tab', { name: 'Perfil' })).filter({ visible: true }).first().click();
+  const reminder = page.getByRole('checkbox', { name: 'Recordatorio de clase' }).filter({ visible: true });
+  await expect(page.getByRole('checkbox', { name: 'Altas por aceptar' })).toHaveCount(0); // solo administración
+  for (const checked of [false, true]) {
+    await reminder.click();
+    await expect(reminder).toBeChecked({ checked });
+    await page.waitForLoadState('networkidle');
+    await page.reload();
+    await expect(reminder).toBeChecked({ checked });
+  }
+});

@@ -54,3 +54,4 @@ Docs: https://docs.expo.dev/eas/index.md
 - Los botones de un formulario explican lo que falta con `needs`. Los días se eligen con `DateField`.
 - Los iconos se importan desde `src/components/icons.ts`, uno por uno.
 - Tras cambiar el esquema: migración nueva, `npm run test:db` y `npm run db:types`.
+- Los avisos al móvil se encolan en SQL con `private.notify(ficha, tipo, título, texto, ruta, caducidad)`, nunca desde la app. Un tipo que se pueda apagar va también en el `check` de `profiles.notifications_off` y en `src/components/notifications.tsx`. Lo nativo está en `src/lib/push.native.ts`; `push.ts` es la versión web, sin avisos.
