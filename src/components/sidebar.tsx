@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useAuth, useGym } from '@/lib/auth';
 import { useColors } from '@/theme';
 
-import { LoadedBar } from './brand';
+import { GymLogo, LoadedBar } from './brand';
 import { CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, NotebookPen, Settings, Tag, User, UserMinus, Users } from './icons';
 import { Avatar, Txt } from './ui';
 
@@ -32,9 +32,9 @@ export function Sidebar() {
   return (
     <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
-        <View style={styles.brand}>
-          <View style={styles.mark}><LoadedBar height={24} /></View>
-          <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={{ flex: 1 }}>{gym.name}</Txt>
+        <View style={[styles.brand, !!gym.logo_at && { flexDirection: 'column', alignItems: 'flex-start' }]}>
+          <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><LoadedBar height={24} /></View>} />
+          <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={!gym.logo_at && { flex: 1 }}>{gym.name}</Txt>
         </View>
         {MAIN.map((item) => <Entry key={item.label} {...item} />)}
         {isStaff && <Entry href="/manage" label="Gestión" icon={ClipboardList} under={['/manage/new-class']} />}

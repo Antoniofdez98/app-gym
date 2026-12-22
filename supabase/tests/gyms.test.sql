@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(76);
+select plan(91);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -38,6 +38,12 @@ insert into bookings (id, session_id, profile_id, membership_id, status)
 values (pg_temp.id(9, 1), pg_temp.id(6, 1), pg_temp.id(2, 3), pg_temp.id(8, 1), 'booked');
 insert into workout_plans (id, profile_id, options, sessions) values
   (pg_temp.id(7, 5), pg_temp.id(2, 3), '{}', '[]'), (pg_temp.id(7, 6), pg_temp.id(2, 2), '{}', '[]');
+
+create function pg_temp.logo(w int, h int) returns text language sql as $$
+  select 'data:image/png;base64,' || replace(encode(decode('89504e470d0a1a0a0000000d49484452'
+    || lpad(to_hex(w), 8, '0') || lpad(to_hex(h), 8, '0') || repeat('00', 30), 'hex'), 'base64'), E'\n', '');
+$$;
+insert into gym_logos values (pg_temp.id(5, 1), pg_temp.logo(100, 50));
 
 set local role authenticated;
 
@@ -182,6 +188,32 @@ select throws_ok($$select delete_my_account()$$, 'last_platform_admin', 'la plat
 select pg_temp.login(1);
 select is_empty($$select * from get_sessions(pg_temp.id(5, 1))$$, 'un gimnasio cerrado no muestra clases');
 select is_empty($$select * from plans$$, 'ni deja administrarlo');
+
+-- Logo y color -----------------------------------------------------------------
+select is_empty('select * from gym_logos where gym_id <> ' || quote_literal(pg_temp.id(5, 1)), 'un logo ajeno no se ve');
+select throws_ok($$select set_gym_brand(pg_temp.id(5, 1), '#112233', null, false)$$, 'not_allowed', 'un gimnasio cerrado no cambia su logo');
+select pg_temp.login(2);
+select is_empty('select * from gym_logos', 'quien administra B no ve el logo de A');
+select throws_ok($$select set_gym_brand(pg_temp.id(5, 1), '#112233', null, false)$$, 'not_allowed', 'ni lo cambia');
+select throws_ok($$insert into gym_logos values (pg_temp.id(5, 2), pg_temp.logo(10, 10))$$, '42501', null, 'el logo no se escribe a mano');
+select throws_ok($$update gyms set brand_color = '#112233'$$, '42501', null, 'ni el color');
+select lives_ok($$select set_gym_brand(pg_temp.id(5, 2), '#1e88e5', pg_temp.logo(512, 100), true)$$, 'pone los suyos');
+select results_eq('select brand_color, logo_dark, logo_at is not null from gyms', $$values ('#1E88E5', true, true)$$, 'y quedan guardados');
+select throws_ok($$select set_gym_brand(pg_temp.id(5, 2), null, pg_temp.logo(513, 100), false)$$, 'invalid_logo', 'una imagen enorme no sirve');
+select throws_ok($$select set_gym_brand(pg_temp.id(5, 2), null, 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=', false)$$, 'invalid_logo', 'ni un SVG');
+select throws_ok($$select set_gym_brand(pg_temp.id(5, 2), 'red', null, false)$$, '23514', null, 'ni un color que no lo es');
+reset role;
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+select results_eq($$select name, brand_color, logo_dark, logo is not null from gym_brand(' BOX-B ')$$,
+  $$values ('B', '#1E88E5', true, true)$$, 'con el código se ve antes de tener cuenta');
+select is_empty($$select * from gym_brand('box-a')$$, 'salvo si está cerrado');
+reset role;
+set local role authenticated;
+select pg_temp.login(2);
+select lives_ok($$select set_gym_brand(pg_temp.id(5, 2), null, null, true)$$, 'se pueden quitar');
+select results_eq('select brand_color, logo_dark, logo_at, (select count(*)::int from gym_logos) from gyms',
+  $$values (null::text, false, null::timestamptz, 0)$$, 'y vuelve a los de la app');
 
 -- Adivinar códigos -------------------------------------------------------------
 select pg_temp.login(2);

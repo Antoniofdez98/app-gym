@@ -51,6 +51,14 @@
           "defaultChannel": "default"
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Para elegir el logo de tu gimnasio.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }]
     ],
     "experiments": {

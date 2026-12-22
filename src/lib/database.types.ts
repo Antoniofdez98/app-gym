@@ -187,6 +187,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"gym_logos": {
+                  Row: {
+                    "gym_id": string,"image": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "gym_id": string,"image": string
+                  }
+                  Update: {
+                    "gym_id"?: string,"image"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gym_logos_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: true
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"gym_payment_accounts": {
                   Row: {
                     "gym_id": string,"stripe_account": string,"stripe_portal": string | null
@@ -209,14 +229,14 @@ isOneToOne: true
                   ]
                 },"gyms": {
                   Row: {
-                    "absence_days": number,"active": boolean,"booking_open_days": number,"cancel_deadline_minutes": number,"code": string,"created_at": string,"id": string,"name": string,"online_payments": boolean,"timezone": string
+                    "absence_days": number,"active": boolean,"booking_open_days": number,"brand_color": string | null,"cancel_deadline_minutes": number,"code": string,"created_at": string,"id": string,"logo_at": string | null,"logo_dark": boolean,"name": string,"online_payments": boolean,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"cancel_deadline_minutes"?: number,"code": string,"created_at"?: string,"id"?: string,"name": string,"online_payments"?: boolean,"timezone"?: string
+                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code": string,"created_at"?: string,"id"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name": string,"online_payments"?: boolean,"timezone"?: string
                   }
                   Update: {
-                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"cancel_deadline_minutes"?: number,"code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"online_payments"?: boolean,"timezone"?: string
+                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code"?: string,"created_at"?: string,"id"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name"?: string,"online_payments"?: boolean,"timezone"?: string
                   }
                   Relationships: [
                     
@@ -596,6 +616,11 @@ isOneToOne: false
               "bookable": boolean,"cancelled": boolean,"capacity": number,"class_name": string,"coach_id": string,"coach_name": string,"color": string,"day": string,"end_time": string,"id": string,"late_cancel": boolean,"my_booking_id": string,"my_position": number,"my_status": Database["public"]['Enums']["booking_status"],"occupied": number,"start_time": string,"started": boolean,"waitlisted": number
             }[]
                            },
+"gym_brand":
+{ Args: { "p_code": string }; Returns: {
+              "brand_color": string,"logo": string,"logo_dark": boolean,"name": string
+            }[]
+                           },
 "gym_by_code":
 { Args: { "p_code": string }; Returns: string
                            },
@@ -645,6 +670,9 @@ isOneToOne: false
                            },
 "set_gym_active":
 { Args: { "p_active": boolean,"p_gym": string }; Returns: undefined
+                           },
+"set_gym_brand":
+{ Args: { "p_color": string,"p_gym": string,"p_logo": string,"p_logo_dark": boolean }; Returns: undefined
                            },
 "stripe_can_renew":
 { Args: { "p_account": string,"p_subscription": string }; Returns: boolean

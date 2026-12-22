@@ -31,7 +31,7 @@ export default function Manage() {
                   <Row href="/manage/schedule" left={<Glyph icon={Clock} />} title="Horario semanal" detail="Actividades y clases que se repiten" />
                   <Row href="/manage/plans" left={<Glyph icon={Tag} />} title="Tarifas" detail="Mensualidades y bonos" />
                   <Row href="/manage/payments" left={<Glyph icon={CreditCard} />} title="Cobros online" detail="Que tus socios paguen en la app" />
-                  <Row href="/manage/settings" left={<Glyph icon={Settings} />} title="Ajustes" detail="Nombre, reservas y cancelaciones" />
+                  <Row href="/manage/settings" left={<Glyph icon={Settings} />} title="Ajustes" detail="Reservas, cancelaciones, logo y color" />
                 </List>
               </Section>
             )}

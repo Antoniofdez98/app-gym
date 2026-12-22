@@ -7,7 +7,7 @@ import { useFonts } from 'expo-font';
 import { router, Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { FeedbackHost } from '@/components/feedback';
@@ -15,7 +15,7 @@ import { Button, Notice, Screen } from '@/components/ui';
 import { useSystemAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { usePushDevice, useTappedPush } from '@/lib/push';
-import { useColors } from '@/theme';
+import { BrandContext, useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -40,12 +40,20 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <Navigator />
-        <FeedbackHost />
+        <GymColor>
+          <Navigator />
+          <FeedbackHost />
+        </GymColor>
       </AuthProvider>
       <StatusBar style="auto" />
     </QueryClientProvider>
   );
+}
+
+/** Pinta la app con el color del gimnasio en uso. */
+function GymColor({ children }: { children: ReactNode }) {
+  const { profile } = useAuth();
+  return <BrandContext value={profile?.gyms.brand_color ?? null}>{children}</BrandContext>;
 }
 
 function Navigator() {
