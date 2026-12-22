@@ -5,7 +5,7 @@
 import { AppError, asServer, asUser } from '../_shared/db.ts';
 import type { Env } from '../_shared/env.ts';
 import { stripe, StripeError } from '../_shared/stripe.ts';
-import { cancelNow, syncAccount, syncSubscription } from '../_shared/sync.ts';
+import { cancelNow, closeCheckout, syncAccount, syncSubscription } from '../_shared/sync.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -16,7 +16,7 @@ const reply = (status: number, body: unknown) =>
 
 type Input = { action: string; gym?: string; plan?: string; membership?: string; subscription?: string; undo?: boolean; app?: boolean };
 type Account = { account: string | null; name: string; email: string };
-type Ref = { account: string; portal: string | null; customer: string | null; subscription: string; status: string; gym: string; own: boolean };
+type Ref = { account: string; portal: string | null; customer: string | null; session: string | null; subscription: string; status: string; gym: string; own: boolean };
 type Checkout = {
   account: string; customer: string | null; session: string | null; profile: string; name: string; email: string;
   plan: string; membership: string | null; plan_name: string; monthly: boolean; price_cents: number; starts_at: number | null;
@@ -75,12 +75,11 @@ const actions: Record<string, (env: Env, request: Request, input: Input) => Prom
 
   /** Abre la página de pago de una tarifa. */
   async checkout(env, request, input) {
-    const info = await asUser<Checkout>(env, request, 'checkout_info', { p_plan: input.plan, p_membership: input.membership });
+    const ask = () => asUser<Checkout>(env, request, 'checkout_info', { p_plan: input.plan, p_membership: input.membership });
+    let info = await ask();
     const { account, monthly } = info;
-    if (info.session) {
-      // Falla si ya se pagó o caducó: entonces no hay nada que cerrar.
-      await stripe(env, 'POST', `/v1/checkout/sessions/${info.session}/expire`, { account }).catch(() => null);
-    }
+    // Si la anterior se acaba de pagar, puede que esto ya no haga falta.
+    if (info.session && await closeCheckout(env, account, info.session) === 'paid') info = await ask();
     const customer = info.customer
       ?? (await stripe(env, 'POST', '/v1/customers', { account, params: { name: info.name, email: info.email } })).id;
     const metadata = { profile: info.profile, plan: info.plan, membership: info.membership };
@@ -111,13 +110,20 @@ const actions: Record<string, (env: Env, request: Request, input: Input) => Prom
         cancel_url: backTo(env, input, 'plan', 'cancelled'),
       },
     });
-    await asServer(env, 'stripe_save_customer', { p_profile: info.profile, p_customer: customer, p_session: session.id });
+    const previous = await asServer<string | null>(env, 'stripe_save_customer', {
+      p_profile: info.profile, p_customer: customer, p_session: session.id,
+    });
+    // Se ha abierto otra mientras tanto, por ejemplo desde otro dispositivo.
+    if (previous && previous !== info.session) await closeCheckout(env, account, previous);
     return { url: session.url };
   },
 
   /** Deja de renovar al acabar el mes pagado, o lo deshace. */
   async cancel(env, request, input) {
-    const ref = await asUser<Ref>(env, request, 'subscription_ref', { p_subscription: input.subscription });
+    const find = () => asUser<Ref>(env, request, 'subscription_ref', { p_subscription: input.subscription, p_renew: !!input.undo });
+    const ref = await find();
+    // Una página abierta podría acabar en otra cuota además de esta.
+    if (input.undo && ref.session && await closeCheckout(env, ref.account, ref.session) === 'paid') await find();
     // Con un cobro pendiente no hay mes pagado que respetar: se deja de reintentar.
     if (ref.status === 'past_due' && !input.undo) await cancelNow(env, ref.account, ref.subscription);
     else {
@@ -151,6 +157,13 @@ const actions: Record<string, (env: Env, request: Request, input: Input) => Prom
       },
     });
     return { url: session.url };
+  },
+
+  /** El gimnasio ha cobrado una tarifa en mano: que no se pueda pagar también aquí. */
+  async close_checkout(env, request, input) {
+    const open = await asUser<{ account: string; session: string } | null>(env, request, 'membership_checkout', { p_membership: input.membership });
+    if (open) await closeCheckout(env, open.account, open.session, input.membership);
+    return {};
   },
 
   /** Antes de borrar la cuenta de una persona: que nadie le siga cobrando. */

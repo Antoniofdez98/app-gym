@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { useGym } from './auth';
 import { supabase } from './supabase';
 
-type Action = 'connect' | 'refresh' | 'checkout' | 'cancel' | 'portal' | 'cancel_all';
+type Action = 'connect' | 'refresh' | 'checkout' | 'cancel' | 'portal' | 'close_checkout' | 'cancel_all';
 
 /** Pide algo a la Edge Function `payments`. Sus errores llevan un código, como los de SQL. */
 async function request<T>(action: Action, input: object = {}): Promise<T> {
@@ -34,6 +34,8 @@ export const billing = {
   payMembership: (membership: string) => openPage('checkout', { membership }),
   changeCard: (subscription: string) => openPage('portal', { subscription }),
   cancel: (p: { subscription: string; undo?: boolean }) => request('cancel', p),
+  /** Tras cobrar en mano: cierra la página de pago que el socio tuviera abierta para esa tarifa. */
+  closeCheckout: (membership: string) => request('close_checkout', { membership }),
   /** Antes de borrar la cuenta, para que ningún gimnasio le siga cobrando. */
   cancelAll: async () => {
     const { data } = await supabase.rpc('my_live_subscriptions').throwOnError();

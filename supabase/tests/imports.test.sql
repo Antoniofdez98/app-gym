@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(28);
+select plan(35);
 
 -- Administran 1 (box A) y 2 (box B); 3 entrena en A; 4 y 5 ya son atletas de A, 5 bloqueado.
 truncate public.gyms, public.platform_admins cascade;
@@ -71,18 +71,35 @@ select throws_ok($$insert into member_imports (gym_id, email, full_name) values 
 select pg_temp.login(1);
 select is((select count(*)::int from member_imports), 5, 'ni otro box lo borra');
 
--- Registro nuevo: solo al confirmar el correo.
+-- Registro nuevo: solo entra quien demuestra que el correo es suyo.
+create function pg_temp.login_by(n int, p_method text) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(1, n), 'role', 'authenticated',
+    'amr', json_build_array(json_build_object('method', p_method)))::text, true);
+$$;
 reset role;
 insert into private.push_devices (token, user_id) values ('ExponentPushToken[admin]', pg_temp.id(1, 1));
 insert into auth.users (id, email, raw_user_meta_data) values (pg_temp.id(1, 7), 'nueva@t.test', '{"gym_code":"box-a","full_name":"Nueva"}');
 select is(pg_temp.person('nueva@t.test'), 'pending', 'sin confirmar el correo espera');
 select is((select count(*)::int from private.push_queue), 0, 'sin avisar de un alta que se acepta sola');
 update auth.users set email_confirmed_at = now() where id = pg_temp.id(1, 7);
-select is(pg_temp.person('nueva@t.test'), 'active Libre 12 pagada', 'al confirmarlo entra con su tarifa');
+select is(pg_temp.person('nueva@t.test'), 'pending', 'confirmarlo no basta: la cuenta la pudo crear otra persona');
+set local role authenticated;
+select pg_temp.login_by(7, 'password');
+select throws_ok('select claim_email()', 'not_allowed', 'ni entrar con contraseña');
+select pg_temp.login_by(7, 'otp');
+select claim_email();
+reset role;
+select is(pg_temp.person('nueva@t.test'), 'active Libre 12 pagada', 'con el enlace del correo entra, con su tarifa');
 select is((select phone from profiles where email = 'nueva@t.test'), '600', 'y su teléfono');
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
 select pg_temp.id(1, 7 + row_number() over ()::int), e, now(), '{"gym_code":"box-a"}' from unnest(array['bono@t.test', 'gastado@t.test']) e;
-select is(pg_temp.person('bono@t.test'), 'active Bono 4 30 debe', 'el bono trae las clases que quedaban');
+select is(pg_temp.person('bono@t.test'), 'pending', 'donde no se confirman los correos, espera como cualquiera');
+select is((select count(*)::int from private.push_queue), 2, 'y se avisa a la administración');
+set local role authenticated;
+select pg_temp.login(1);
+select update_member((select id from profiles where email = e), 'athlete', 'active') from unnest(array['bono@t.test', 'gastado@t.test']) e;
+reset role;
+select is(pg_temp.person('bono@t.test'), 'active Bono 4 30 debe', 'al aceptarla se le pone lo importado, con las clases que quedaban');
 select is(pg_temp.person('gastado@t.test'), 'active', 'un bono gastado no se crea');
 
 -- Con una cuenta de antes, y en el box que toca.
@@ -91,7 +108,10 @@ select pg_temp.login(6);
 select join_gym('box-b');
 select is((select status::text from profiles where gym_id = pg_temp.id(5, 2) and user_id = auth.uid()), 'pending', 'en otro box espera como cualquiera');
 select join_gym('box-a');
-select is(pg_temp.person('u6@t.test'), 'active', 'en el suyo entra directamente');
+select is(pg_temp.person('u6@t.test'), 'pending', 'una cuenta que nunca ha entrado por su correo, también');
+select pg_temp.login_by(6, 'otp');
+select claim_email();
+select is(pg_temp.person('u6@t.test'), 'active', 'en el suyo entra al demostrarlo');
 
 -- Lo que queda se puede borrar; con el tiempo, se borra solo.
 select pg_temp.login(1);
@@ -99,6 +119,12 @@ select is((select string_agg(email, ',') from member_imports), 'caducada@t.test'
 delete from member_imports;
 select is_empty('select * from member_imports', 'y la administración lo puede borrar');
 reset role;
+select is((select status::text from profiles where gym_id = pg_temp.id(5, 2) and user_id = pg_temp.id(1, 6)), 'pending', 'y sigue esperando donde no lo importaron');
+insert into gyms (id, name, code) values (pg_temp.id(5, 3), 'C', 'box-c');
+insert into member_imports (gym_id, email, full_name) values (pg_temp.id(5, 3), 'u6@t.test', 'Seis');
+select pg_temp.login(6);
+select join_gym('box-c');
+select is((select status::text from profiles where gym_id = pg_temp.id(5, 3) and user_id = pg_temp.id(1, 6)), 'active', 'quien ya lo demostró entra directamente en el siguiente');
 select is((select count(*)::int from cron.job where jobname = 'clean-member-imports'), 1, 'hay una limpieza programada');
 
 select * from finish();

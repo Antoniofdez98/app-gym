@@ -1,4 +1,4 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthForm } from '@/components/auth-form';
@@ -14,8 +14,8 @@ import { supabase } from '@/lib/supabase';
  * corto que quede. Tiene que ser más largo que `pending`.
  */
 export default function Confirm() {
-  const { token_hash, type, done } = useLocalSearchParams<{ token_hash?: string; type?: string; done?: string }>();
-  const { session, loading, home } = useAuth();
+  const { token_hash, type } = useLocalSearchParams<{ token_hash?: string; type?: string }>();
+  const { session, home } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const recovery = type === 'recovery';
@@ -26,13 +26,10 @@ export default function Confirm() {
     const result = await supabase.auth.verifyOtp({ token_hash: token_hash!, type: recovery ? 'recovery' : 'email' });
     setBusy(false);
     if (result.error) setError(result.error);
-    else if (recovery) router.replace({ pathname: '/reset-password', params: { recovery: '1' } });
-    // En la ruta y no en el estado: al cambiar de cuenta la pantalla se vuelve a montar.
-    else router.setParams({ done: '1' });
+    // También al crear la cuenta: quien recibe el correo pone la contraseña, y no quien la creó.
+    else router.replace({ pathname: '/reset-password', params: { [recovery ? 'recovery' : 'welcome']: '1' } });
   }
 
-  // Hasta tener la cuenta no se sabe cuál es su pantalla de inicio.
-  if (done && session && !loading) return <Redirect href={home} />;
   return (
     <AuthForm title={recovery ? 'Cambia tu contraseña' : 'Confirma tu cuenta'}>
       {session && (
@@ -40,7 +37,7 @@ export default function Confirm() {
       )}
       {!token_hash && <Txt tone="muted">A este enlace le falta una parte. Ábrelo desde el correo.</Txt>}
       <ErrorNotice error={error} />
-      <Button title="Continuar" onPress={submit} busy={busy || !!done} disabled={!token_hash} />
+      <Button title="Continuar" onPress={submit} busy={busy} disabled={!token_hash} />
       <Button title="Ir al inicio" kind="plain" onPress={() => router.replace(session ? home : '/sign-in')} />
     </AuthForm>
   );
