@@ -14,23 +14,29 @@ export function usage(m: Membership) {
   return m.current ? `${m.used} de ${m.weekly_limit} clases usadas esta semana` : `${m.weekly_limit} clases por semana`;
 }
 
-export function MembershipCard({ membership: m, children }: { membership: Membership; children?: ReactNode }) {
+/** Una marca por clase de la semana o del bono; las usadas, rellenas. Nada si no hay límite o son demasiadas. */
+export function UsageBar({ membership: m }: { membership: Membership }) {
   const colors = useColors();
-  const state = membershipState(m);
   const total = m.kind === 'pack' ? m.credits : m.current ? m.weekly_limit : null;
+  if (!total || total > 24) return null;
+  return (
+    <View aria-hidden style={{ flexDirection: 'row', gap: 4 }}>
+      {Array.from({ length: total }, (_, i) => (
+        <View key={i} style={{ flex: 1, height: 10, borderRadius: 3, backgroundColor: i < m.used ? colors.text : colors.border }} />
+      ))}
+    </View>
+  );
+}
+
+export function MembershipCard({ membership: m, children }: { membership: Membership; children?: ReactNode }) {
+  const state = membershipState(m);
   return (
     <Card>
       <View style={styles.between}>
         <Txt variant="heading" style={{ flexShrink: 1 }}>{m.plan_name}</Txt>
         <Tag tone={state.tone}>{state.text}</Tag>
       </View>
-      {!!total && total <= 24 && (
-        <View aria-hidden style={{ flexDirection: 'row', gap: 4 }}>
-          {Array.from({ length: total }, (_, i) => (
-            <View key={i} style={{ flex: 1, height: 10, borderRadius: 3, backgroundColor: i < m.used ? colors.text : colors.border }} />
-          ))}
-        </View>
-      )}
+      <UsageBar membership={m} />
       <View>
         <Txt>{usage(m)}</Txt>
         <Txt variant="small" tone="muted">{`Del ${shortDate(m.starts_on)} al ${shortDate(m.ends_on)}${m.current ? '' : ' (no está en uso)'}`}</Txt>
