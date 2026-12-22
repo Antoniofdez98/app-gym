@@ -35,9 +35,15 @@ export class FakeStripe {
   #count = 0;
   /** Distinto en cada ejecución, para poder repetir las pruebas sobre los mismos datos. */
   #run = Date.now().toString(36);
-  #server = createServer((request, response) => void this.#answer(request).then(([status, body]) => {
-    response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
-  }));
+  /** Lo que hace una persona en una página de Stripe, y la dirección a la que sale. */
+  visit: (id: string) => Promise<string> = async () => { throw new Error('Nadie esperaba esta visita'); };
+  #server = createServer((request, response) => {
+    const page = request.url!.match(/^\/page\/(\w+)$/);
+    const done = page
+      ? this.visit(page[1]).then((to) => response.writeHead(302, { Location: to }).end())
+      : this.#answer(request).then(([status, body]) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body)));
+    done.catch((error) => response.writeHead(500).end(String(error)));
+  });
 
   constructor(secret: string, webhook: FakeStripe['webhook']) {
     this.secret = secret;
@@ -48,6 +54,7 @@ export class FakeStripe {
     // También desde el contenedor de las funciones.
     this.#server.listen(port, '0.0.0.0', () => done(`http://127.0.0.1:${(this.#server.address() as { port: number }).port}`));
   });
+  #page = (id: string) => `http://localhost:${(this.#server.address() as { port: number }).port}/page/${id}`;
   close = () => this.#server.close();
 
   add(prefix: string, values: object) {
@@ -67,7 +74,7 @@ export class FakeStripe {
     const missing: [number, any] = [404, { error: { code: 'resource_missing', message: url.pathname } }];
 
     if (path[0] === 'core') {
-      if (path[1] === 'account_links') return [200, { url: `https://connect.stripe.test/${params.account}` }];
+      if (path[1] === 'account_links') return [200, { url: this.#page(params.account) }];
       if (method === 'POST') return [200, this.add('acct', { active: false })];
       const found = this.objects.get(path[2]);
       return found ? [200, { id: found.id, configuration: { merchant: { capabilities: { card_payments: { status: found.active ? 'active' : 'pending' } } } } }] : missing;
@@ -76,12 +83,12 @@ export class FakeStripe {
       return [200, { data: [...this.objects.values()].filter((o) => o.object === 'dispute' && o.payment_intent === params.payment_intent) }];
     }
     if (path[0] === 'billing_portal') {
-      return [200, path[1] === 'sessions' ? { url: `https://billing.stripe.test/${params.customer}` } : this.add('bpc', {})];
+      return [200, path[1] === 'sessions' ? { url: this.#page(params.customer) } : this.add('bpc', {})];
     }
     if (path[0] === 'customers') return [200, this.add('cus', { account, ...params })];
     if (path[0] === 'checkout' && !path[2]) {
       const session = this.add('cs', { account, status: 'open', ...params });
-      session.url = `https://checkout.stripe.test/${session.id}`;
+      session.url = this.#page(session.id);
       return [200, session];
     }
 
