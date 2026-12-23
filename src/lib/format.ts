@@ -64,6 +64,10 @@ export function compactDate(day: Day, now: Day): string {
   return day > addDays(now, -180) && day < addDays(now, 300) ? text : `${text} ${day.slice(0, 4)}`;
 }
 
+/** El último día de su mes. */
+export const monthEnd = (day: Day) => addDays(moveMonth(`${day.slice(0, 7)}-01`, 1), -1);
+/** «diciembre», para usarlo dentro de una frase. */
+export const monthWord = (day: Day) => MONTHS[utc(day).getUTCMonth()];
 /** «Enero 2027» */
 export const monthName = (day: Day) => `${capitalize(MONTHS[utc(day).getUTCMonth()])} ${day.slice(0, 4)}`;
 
@@ -142,6 +146,13 @@ export const scoreTypeLabel: Record<ScoreType, string> = {
 };
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Cuántas clases da una tarifa, en su detalle. */
+export function planClasses(p: { kind: string; credits: number | null; weekly_limit: number | null; valid_days: number | null }): string {
+  if (p.kind === 'pack') return `${plural(p.credits!, 'clase', 'clases')}, caduca a los ${p.valid_days} días`;
+  if (p.credits) return `${plural(p.credits, 'clase', 'clases')} al mes`;
+  return p.weekly_limit ? `${plural(p.weekly_limit, 'clase', 'clases')} por semana` : 'Clases ilimitadas';
+}
 
 export function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);

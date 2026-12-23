@@ -260,3 +260,23 @@ test('el box importa a sus socios y quien se registra entra con su tarifa', asyn
   await expect(button(page, 'Elegir archivo')).toBeVisible();
   await expect(page.getByText(`Eva Núñez ${id}`)).toHaveCount(0);
 });
+
+test('el box crea una tarifa de clases al mes sin open box', async ({ page }) => {
+  const name = `Doce ${unique()}`;
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/plans');
+  await button(page, /^Nueva tarifa/).click();
+  await field(page, 'Nombre').fill(name);
+  await field(page, 'Precio (€)').fill('65');
+  await field(page, 'Clases al mes').fill('12');
+  await page.getByRole('radio', { name: 'Solo algunas' }).filter({ visible: true }).first().click();
+  await page.getByRole('checkbox', { name: 'Open Box' }).filter({ visible: true }).first().click();
+  await button(page, 'Crear tarifa').click();
+  await expect(page.getByText(name).first()).toBeVisible();
+  await expect(page.getByText('12 clases al mes, mes natural. Incluye Gimnásticos, Halterofilia y WOD').first()).toBeVisible();
+  await button(page, `Retirar ${name}`).click();
+  await button(page, 'Retirar').click();
+  await expect(button(page, `Retirar ${name}`)).toHaveCount(0);
+});

@@ -112,8 +112,8 @@ function Review({ sheet, onCancel, onDone }: { sheet: Sheet; onCancel: () => voi
   });
   const undated = rows.filter((r) => r.wanted && !r.ends_on).length;
   const expired = rows.filter((r) => r.wanted && r.ends_on && r.ends_on < now).length;
-  const packs = new Set(plans.data?.filter((p) => p.kind === 'pack').map((p) => p.id));
-  const fullPacks = rows.filter((r) => r.plan_id && packs.has(r.plan_id) && r.credits === null).length;
+  const counted = new Set(plans.data?.filter((p) => p.credits !== null).map((p) => p.id));
+  const unknown = rows.filter((r) => r.plan_id && counted.has(r.plan_id) && r.credits === null).length;
   const showsFallback = rows.some((r) => r.wanted && !r.ends_on) || fallback !== null;
 
   return (
@@ -151,7 +151,7 @@ function Review({ sheet, onCancel, onDone }: { sheet: Sheet; onCancel: () => voi
             </Card>
           )}
           {expired > 0 && <Txt tone="muted">{`${plural(expired, 'persona tiene', 'personas tienen')} la tarifa caducada y ${expired === 1 ? 'entrará' : 'entrarán'} sin ella.`}</Txt>}
-          {fullPacks > 0 && <Txt tone="muted">{`En ${plural(fullPacks, 'bono', 'bonos')} no pone cuántas clases quedan: se pondrán todas las del bono.`}</Txt>}
+          {unknown > 0 && <Txt tone="muted">{`De ${plural(unknown, 'persona', 'personas')} no pone cuántas clases le${unknown === 1 ? '' : 's'} quedan: se pondrán todas las de su tarifa.`}</Txt>}
         </Section>
       )}
 

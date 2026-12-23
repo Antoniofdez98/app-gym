@@ -405,14 +405,14 @@ isOneToOne: false
                   ]
                 },"plans": {
                   Row: {
-                    "active": boolean,"credits": number | null,"gym_id": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"online": boolean,"price_cents": number,"valid_days": number | null,"weekly_limit": number | null
+                    "active": boolean,"calendar_month": boolean,"class_type_ids": string[] | null,"credits": number | null,"gym_id": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"online": boolean,"price_cents": number,"valid_days": number | null,"weekly_limit": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"credits"?: number | null,"gym_id": string,"id"?: string,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"online"?: boolean,"price_cents": number,"valid_days"?: number | null,"weekly_limit"?: number | null
+                    "active"?: boolean,"calendar_month"?: boolean,"class_type_ids"?: string[] | null,"credits"?: number | null,"gym_id": string,"id"?: string,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"online"?: boolean,"price_cents": number,"valid_days"?: number | null,"weekly_limit"?: number | null
                   }
                   Update: {
-                    "active"?: boolean,"credits"?: number | null,"gym_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["plan_kind"],"name"?: string,"online"?: boolean,"price_cents"?: number,"valid_days"?: number | null,"weekly_limit"?: number | null
+                    "active"?: boolean,"calendar_month"?: boolean,"class_type_ids"?: string[] | null,"credits"?: number | null,"gym_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["plan_kind"],"name"?: string,"online"?: boolean,"price_cents"?: number,"valid_days"?: number | null,"weekly_limit"?: number | null
                   }
                   Relationships: [
                     {
@@ -622,7 +622,7 @@ isOneToOne: false
                            },
 "get_memberships":
 { Args: { "p_profile": string }; Returns: {
-              "credits": number,"current": boolean,"ends_on": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"online_status": string,"paid": boolean,"paid_with": string,"plan_name": string,"price_cents": number,"renews": boolean,"starts_on": string,"subscription_id": string,"used": number,"weekly_limit": number
+              "class_names": string[],"credits": number,"current": boolean,"ends_on": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"online_status": string,"paid": boolean,"paid_with": string,"plan_name": string,"price_cents": number,"renews": boolean,"starts_on": string,"subscription_id": string,"used": number,"weekly_limit": number
             }[]
                            },
 "get_pending_tasks":
