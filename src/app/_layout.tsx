@@ -2,7 +2,7 @@ import { SofiaSans_400Regular, SofiaSans_500Medium, SofiaSans_700Bold } from '@e
 import {
   SofiaSansExtraCondensed_700Bold, SofiaSansExtraCondensed_800ExtraBold,
 } from '@expo-google-fonts/sofia-sans-extra-condensed';
-import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -15,11 +15,14 @@ import { Button, Notice, Screen } from '@/components/ui';
 import { useSystemAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { usePushDevice, useTappedPush } from '@/lib/push';
+import { reportServerError, useErrorReports } from '@/lib/report';
 import { BrandContext, useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: reportServerError }),
+  mutationCache: new MutationCache({ onError: reportServerError }),
   defaultOptions: {
     queries: {
       staleTime: 5_000,
@@ -77,6 +80,7 @@ function Navigator() {
   }
 
   usePushDevice(session?.user.id);
+  useErrorReports(!!session);
   useOpenPush(!!guards?.active && ready);
 
   if (!guards || (!ready && guards.signedIn)) return null;
@@ -92,16 +96,18 @@ function Navigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Protected guard={guards.signedIn && guards.active}>
+      {/* Sin `redirectTo` se abriría la primera pantalla disponible, que para la plataforma es su panel. */}
+      <Stack.Protected guard={guards.signedIn && guards.active} redirectTo={guards.signedIn ? '/pending' : undefined}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
       <Stack.Protected guard={guards.signedIn && !guards.active}>
         <Stack.Screen name="pending" />
       </Stack.Protected>
-      <Stack.Protected guard={!guards.signedIn}>
+      <Stack.Protected guard={!guards.signedIn} redirectTo={guards.active ? '/' : '/pending'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
       <Stack.Protected guard={guards.isPlatformAdmin}>
+        <Stack.Screen name="panel" />
         <Stack.Screen name="platform" />
       </Stack.Protected>
       <Stack.Screen name="join/index" />

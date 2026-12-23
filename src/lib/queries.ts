@@ -7,6 +7,7 @@ import type { Consistency } from './consistency';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
 import { listText, plural, today, type Day } from './format';
 import type { PlanOptions, PlanSession } from './planner/generate';
+import type { PlatformStatus } from './platform';
 import { supabase } from './supabase';
 
 type Functions = Database['public']['Functions'];
@@ -257,6 +258,43 @@ export const usePastPayments = () => {
   });
 };
 
+/** Cómo va la app, y lo que ha tardado el servidor en contestar. */
+export const usePlatformStatus = () =>
+  useQuery({
+    queryKey: ['platform_status'],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const start = Date.now();
+      const { data } = await supabase.rpc('platform_status').throwOnError();
+      return { status: data as unknown as PlatformStatus, ms: Date.now() - start };
+    },
+  });
+
+export type GymUsage = Omit<Returned<'platform_usage'>, 'last_activity'> & { last_activity: string | null };
+
+export const usePlatformUsage = () =>
+  useQuery({
+    queryKey: ['platform_usage'],
+    refetchInterval: 60_000,
+    queryFn: async () => (await supabase.rpc('platform_usage').throwOnError()).data as GymUsage[],
+  });
+
+export const usePlatformDocs = () =>
+  useQuery({
+    queryKey: ['platform_docs'],
+    queryFn: async () =>
+      (await supabase.from('platform_docs').select('slug, section, title, description, updated_at').order('position').throwOnError()).data,
+  });
+
+/** null si no existe. */
+export const usePlatformDoc = (slug: string) =>
+  useQuery({
+    queryKey: ['platform_docs', slug],
+    staleTime: 5 * 60_000, // pesan bastante: llevan las imágenes dentro
+    queryFn: async () =>
+      (await supabase.from('platform_docs').select('title, html, updated_at').eq('slug', slug).maybeSingle().throwOnError()).data,
+  });
+
 export type GymRow = NonNullable<ReturnType<typeof useGyms>['data']>[number];
 
 export type MemberFilter = 'active' | 'pending' | 'none' | 'blocked';
@@ -495,6 +533,7 @@ export const api = {
     (await supabase.rpc('add_gym_admin', args).throwOnError()).data,
   revokeInvite: async (args: Functions['revoke_gym_invite']['Args']) => supabase.rpc('revoke_gym_invite', args).throwOnError(),
   acceptInvite: async (token: string) => (await supabase.rpc('accept_invite', { p_token: token }).throwOnError()).data,
+  clearError: async (id: string) => supabase.rpc('clear_error', { p_id: id }).throwOnError(),
   setGymActive: async (args: Functions['set_gym_active']['Args']) => supabase.rpc('set_gym_active', args).throwOnError(),
   saveWod: async ({ id, ...row }: TablesInsert<'wods'>) =>
     id

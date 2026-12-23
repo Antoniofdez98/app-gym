@@ -1,0 +1,140 @@
+// Sube la documentación al panel de la plataforma: `npm run docs:publish -- <carpeta>/panel.json`.
+//
+// `panel.json` dice qué documentos hay, en orden: [{ slug, section, title, description, file }]. Los
+// archivos (.md o .html) se buscan desde su carpeta. Solo se sube lo que ha cambiado, y se quita del
+// panel lo que ya no está en la lista. Los documentos no van en el repositorio, que es público.
+//
+// Con SUPABASE_PROJECT_REF y SUPABASE_ACCESS_TOKEN se sube a ese proyecto; con `--sql archivo.sql`
+// se escribe el SQL, para el servidor local.
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
+import { Marked } from 'marked';
+import sharp from 'sharp';
+
+const args = process.argv.slice(2);
+const sqlFile = args.includes('--sql') ? args[args.indexOf('--sql') + 1] : null;
+const list = args.find((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--sql');
+const { SUPABASE_PROJECT_REF: ref, SUPABASE_ACCESS_TOKEN: token } = process.env;
+if (!list || (!sqlFile && !(ref && token))) {
+  console.error('Uso: npm run docs:publish -- <carpeta>/panel.json [--sql archivo.sql]\nSin --sql hacen falta SUPABASE_PROJECT_REF y SUPABASE_ACCESS_TOKEN.');
+  process.exit(1);
+}
+
+const folder = dirname(resolve(list));
+const docs = JSON.parse(readFileSync(list, 'utf8')).map((doc) => ({ ...doc, path: resolve(folder, doc.file) }));
+
+const STYLE = `
+:root{color-scheme:light;--bg:#fff;--soft:#F3F4F6;--line:#D5D8DE;--ink:#101214;--muted:#575D67}
+[data-theme=dark]{color-scheme:dark;--bg:#0D0E10;--soft:#191B1F;--line:#33373E;--ink:#F5F6F7;--muted:#A5ABB5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 SofiaSans_400Regular,system-ui,sans-serif}
+main{max-width:800px;margin:0 auto;padding:28px 20px 72px;overflow-wrap:break-word}
+h1,h2,h3{font-family:SofiaSansExtraCondensed_800ExtraBold,system-ui,sans-serif;font-weight:400;line-height:1.1;text-wrap:balance}
+h1{font-size:42px;margin:0 0 16px}h2{font-size:30px;margin:44px 0 10px}h3{font-size:23px;margin:28px 0 8px}
+strong,th{font-family:SofiaSans_700Bold,system-ui,sans-serif;font-weight:400}
+p,ul,ol,blockquote,pre{margin:0 0 14px}p,li{max-width:68ch}li{margin-bottom:6px}ul,ol{padding-left:24px}
+a{color:inherit;text-underline-offset:3px}
+img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;margin:14px 0}
+blockquote{margin-left:0;padding:12px 16px;background:var(--soft);border-radius:12px}blockquote>:last-child{margin:0}
+code{background:var(--soft);border-radius:4px;padding:1px 5px;font-size:.9em}
+pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto}pre code{padding:0;background:none}
+.table{overflow-x:auto;margin:0 0 18px}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}
+@media(max-width:620px){td,th{min-width:120px}}`;
+
+const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// Los apartados se enlazan con los mismos nombres que en GitHub.
+const anchor = (text) => text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}_\- ]/gu, '').replaceAll(' ', '-');
+
+/** Al doble del ancho al que se va a ver. */
+async function image(path, width = 700) {
+  const data = await sharp(path).resize({ width: width * 2, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+  return `data:image/webp;base64,${data.toString('base64')}`;
+}
+
+/** A dónde lleva un enlace dentro del panel. Uno a un archivo que no está en la lista se queda en texto. */
+function target(href, from) {
+  if (/^(https?|mailto):/.test(href)) return { href, blank: true };
+  if (href.startsWith('#')) return { href: `about:srcdoc${href}` };
+  const [file, hash] = href.split('#');
+  const doc = docs.find((d) => d.path === resolve(dirname(from), decodeURI(file)));
+  if (!doc) console.warn(`  Aviso: ${href} no está en el panel; el enlace se queda en texto.`);
+  return doc && { href: `/panel/docs/${doc.slug}${hash ? `#${hash}` : ''}`, top: true };
+}
+
+async function fromMarkdown(doc) {
+  const text = readFileSync(doc.path, 'utf8');
+  const marked = new Marked({
+    renderer: {
+      heading({ tokens, depth }) {
+        const html = this.parser.parseInline(tokens);
+        return `<h${depth} id="${escape(anchor(html))}">${html}</h${depth}>\n`;
+      },
+      link({ href, tokens }) {
+        const html = this.parser.parseInline(tokens);
+        const to = target(href, doc.path);
+        if (!to) return html;
+        return `<a href="${escape(to.href)}"${to.blank ? ' target="_blank" rel="noreferrer"' : to.top ? ' target="_top"' : ''}>${html}</a>`;
+      },
+    },
+  });
+  let html = marked.parse(text).replaceAll('<table>', '<div class="table"><table>').replaceAll('</table>', '</table></div>');
+  const tags = [...new Set(html.match(/<img [^>]+>/g))];
+  const embedded = await Promise.all(tags.map(async (tag) => {
+    const src = tag.match(/ src="([^"]+)"/)[1];
+    if (/^(https?|data):/.test(src)) return tag;
+    const width = Number(tag.match(/ width="(\d+)"/)?.[1]) || undefined;
+    return tag.replace(src, await image(resolve(dirname(doc.path), decodeURI(src)), width));
+  }));
+  tags.forEach((tag, i) => { html = html.replaceAll(tag, () => embedded[i]); });
+  return `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(doc.title)}</title><style>${STYLE}</style></head><body><main>${html}</main></body></html>`;
+}
+
+const literal = (value) => {
+  const text = String(value);
+  let tag = '$d$';
+  for (let i = 0; text.includes(tag); i++) tag = `$d${i}$`;
+  return `${tag}${text}${tag}`;
+};
+
+async function query(sql) {
+  const response = await fetch(`https://api.supabase.com/v1/projects/${ref}/database/query`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: sql }),
+  });
+  if (!response.ok) throw new Error(`Supabase ha respondido ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  return response.json();
+}
+
+const current = sqlFile ? [] : await query('select slug, hash from public.platform_docs');
+const statements = [];
+for (const [position, doc] of docs.entries()) {
+  const html = doc.path.endsWith('.md') ? await fromMarkdown(doc) : readFileSync(doc.path, 'utf8');
+  const hash = createHash('sha256').update(html).digest('hex');
+  const about = { section: doc.section, title: doc.title, description: doc.description ?? '' };
+  const same = current.find((d) => d.slug === doc.slug)?.hash === hash;
+  if (!same) {
+    // La API rechaza las peticiones de unos pocos megas.
+    const slug = literal(doc.slug);
+    statements.push(`delete from private.platform_doc_parts where slug = ${slug};`);
+    html.match(/[^]{1,400000}/gu).forEach((part, n) => {
+      statements.push(`insert into private.platform_doc_parts values (${slug}, ${n}, ${literal(part)});`);
+    });
+  }
+  statements.push(same
+    ? `update public.platform_docs set section = ${literal(about.section)}, title = ${literal(about.title)}, description = ${literal(about.description)}, position = ${position} where slug = ${literal(doc.slug)};`
+    : `insert into public.platform_docs (slug, section, title, description, position, html, hash)
+select ${[doc.slug, about.section, about.title, about.description].map(literal).join(', ')}, ${position}, string_agg(part, '' order by n), ${literal(hash)}
+from private.platform_doc_parts where slug = ${literal(doc.slug)}
+on conflict (slug) do update set section = excluded.section, title = excluded.title, description = excluded.description, position = excluded.position,
+  updated_at = case when platform_docs.hash = excluded.hash then platform_docs.updated_at else now() end, html = excluded.html, hash = excluded.hash;`);
+  console.log(`${same ? 'Igual  ' : 'Sube   '} ${doc.slug} (${Math.round(html.length / 1024)} KB)`);
+}
+statements.push('delete from private.platform_doc_parts;');
+statements.push(`delete from public.platform_docs where slug not in (${docs.map((d) => literal(d.slug)).join(', ')});`);
+
+if (sqlFile) writeFileSync(sqlFile, statements.join('\n'));
+else for (const statement of statements) await query(statement);
+console.log(sqlFile ? `Escrito en ${sqlFile}` : 'Documentación publicada.');

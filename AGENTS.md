@@ -63,3 +63,5 @@ Docs: https://docs.expo.dev/eas/index.md
 - Las marcas personales (`personal_records`) son privadas: ninguna función ni pantalla del gimnasio las enseña.
 - `SetupGuide` lleva a un box recién creado paso a paso hasta su primera reserva: si algo más pasa a ser imprescindible para reservar, añádelo ahí. Un vacío que se arregla en otra pantalla lleva el botón que la abre.
 - `public/index.html` sustituye a la plantilla de Expo para poder añadir la web a la pantalla de inicio (`manifest.json` y sus iconos, hechos a partir de `assets/images/icon.png`). El icono también está en las versiones de Android, arranque y avisos de `assets/images/`: si cambia uno, cambian todos.
+- El panel (`src/app/panel/`) es de quien lleva la plataforma y solo enseña cifras: `platform_status` y `platform_usage` no devuelven nunca datos de una persona. Una tarea nueva de `cron` lleva su nombre legible en `JOBS` (`src/lib/platform.ts`).
+- La documentación interna no se sube al repositorio, que es público: va a `platform_docs` con `npm run docs:publish`.
