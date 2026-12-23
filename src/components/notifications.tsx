@@ -8,7 +8,7 @@ import { useColors } from '@/theme';
 
 import { X } from './icons';
 import { Toggles } from './toggles';
-import { Button, ErrorNotice, IconButton, Notice, Section, styles, Txt } from './ui';
+import { Button, Disclosure, ErrorNotice, IconButton, Notice, Section, styles, Txt } from './ui';
 
 const HIDDEN_KEY = 'push-hidden';
 
@@ -53,9 +53,20 @@ export function PushSettings({ profile }: { profile: Profile }) {
   const options = isAdmin ? [...KINDS, ...ADMIN_KINDS] : KINDS;
   // Mientras se guarda se enseña lo elegido, para que responda al momento.
   const off = save.isPending ? save.variables.off : profile.notifications_off;
+  const kinds = (
+    <>
+      <Toggles label={profiles.length > 1 ? `Avísame en ${profile.gyms.name} cuando` : 'Avísame de'} options={options}
+        value={options.map((o) => o.value).filter((kind) => !off.includes(kind))}
+        onChange={(on) => save.mutate({ id: profile.id, off: options.map((o) => o.value).filter((kind) => !on.includes(kind)) })} />
+      <ErrorNotice error={save.error} />
+    </>
+  );
+  // En la web no llegan: se pueden elegir para el móvil, pero sin ocupar media pantalla.
+  if (permission === 'unsupported') {
+    return <Disclosure title="Avisos en el móvil" detail="Llegan a la app del móvil, no a la web">{kinds}</Disclosure>;
+  }
   return (
     <Section title="Avisos en el móvil">
-      {permission === 'unsupported' && <Txt variant="small" tone="muted">Llegan a la app del móvil, no a la web.</Txt>}
       {permission === 'undetermined' && <Button title="Activar en este móvil" kind="secondary" onPress={request} />}
       {permission === 'denied' && (
         <>
@@ -69,10 +80,7 @@ export function PushSettings({ profile }: { profile: Profile }) {
           <Button title="Reintentar" kind="secondary" onPress={retry} />
         </>
       )}
-      <Toggles label={profiles.length > 1 ? `Avísame en ${profile.gyms.name} cuando` : 'Avísame de'} options={options}
-        value={options.map((o) => o.value).filter((kind) => !off.includes(kind))}
-        onChange={(on) => save.mutate({ id: profile.id, off: options.map((o) => o.value).filter((kind) => !on.includes(kind)) })} />
-      <ErrorNotice error={save.error} />
+      {kinds}
     </Section>
   );
 }

@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Avatar, Button, Choice, Empty, Field, List, QueryState, Row, Screen, Tag, Txt } from '@/components/ui';
+import { ShareCode } from '@/components/share-code';
+import { Avatar, Button, Choice, Disclosure, Empty, Field, List, QueryState, Row, Screen, Tag, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
 import { compactDate, money, shortDate, today } from '@/lib/format';
 import { useMembers, usePastPayments, type MemberFilter } from '@/lib/queries';
@@ -13,13 +14,19 @@ export default function Members() {
   const params = useLocalSearchParams<{ filter?: Filter }>();
   const [filter, setFilter] = useState<Filter>(params.filter ?? 'active');
   const [search, setSearch] = useState('');
-  const now = today(useGym().timezone);
+  const gym = useGym();
+  const now = today(gym.timezone);
+  // Con el box recién creado solo está quien lo administra: lo siguiente es invitar.
+  const alone = useMembers('active', '').data?.length === 1;
   const members = useMembers(filter === 'deleted' ? 'active' : filter, search, filter !== 'deleted');
   const shown = filter === 'deleted' ? undefined : members.data;
 
   return (
     <Screen sub title="Socios" onRefresh={members.refetch}
       action={<Button small kind="secondary" title="Importar" label="Importar socios de otro programa" onPress={() => router.push('/manage/import')} />}>
+      <Disclosure key={String(alone)} title="Invitar a socios" detail="El enlace para que creen su cuenta" startOpen={alone}>
+        <ShareCode gym={gym} />
+      </Disclosure>
       <View style={{ gap: 14 }}>
         {filter !== 'deleted' && (
           <Field label="Buscar por nombre o correo" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />

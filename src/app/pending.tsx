@@ -6,7 +6,7 @@ import { DeleteAccount } from '@/components/delete-account';
 import { GymSwitcher } from '@/components/gym-switcher';
 import { JoinForm } from '@/components/join-form';
 import { PushOffer } from '@/components/notifications';
-import { Button } from '@/components/ui';
+import { Button, Notice } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
 function message(status: string | undefined, open: boolean | undefined) {
@@ -25,11 +25,15 @@ function message(status: string | undefined, open: boolean | undefined) {
 export default function Pending() {
   const { profile, isPlatformAdmin, refresh, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [still, setStill] = useState(false);
 
   async function check() {
     setBusy(true);
-    await refresh();
+    setStill(false);
+    const { data } = await refresh();
     setBusy(false);
+    // Sin esto, pulsar parece no hacer nada.
+    setStill(!!data?.profiles.some((p) => p.id === profile?.id && p.status === 'pending'));
   }
 
   return (
@@ -40,6 +44,7 @@ export default function Pending() {
         <>
           {profile.status === 'pending' && profile.gyms.active && <PushOffer>Te avisamos en este móvil cuando te acepten.</PushOffer>}
           <Button title="Comprobar de nuevo" onPress={check} busy={busy} />
+          {still && <Notice tone="warning">Aún no te han aceptado. Puedes avisar al gimnasio.</Notice>}
           <Button title="Unirme a otro box" kind="secondary" onPress={() => router.push('/join')} />
         </>
       ) : <JoinForm />}

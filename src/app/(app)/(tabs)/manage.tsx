@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { CalendarPlus, Clock, CreditCard, Dumbbell, Megaphone, NotebookPen, RefreshCw, Settings, Tag, UserMinus, Users } from '@/components/icons';
+import { SetupGuide } from '@/components/setup-guide';
 import { Button, Columns, Empty, List, QueryState, Row, Screen, Section } from '@/components/ui';
 import { isSnoozed } from '@/lib/absences';
 import { useAuth, useGym } from '@/lib/auth';
@@ -24,22 +25,28 @@ export default function Manage() {
               </List>
             </Section>
             {isAdmin && (
-              <Section title="Gimnasio">
-                <List>
-                  <Row href="/manage/members" left={<Glyph icon={Users} />} title="Socios" detail="Altas, tarifas contratadas y pagos" />
-                  <Row href="/manage/inactive" left={<Glyph icon={UserMinus} />} title="Dejan de venir" detail="A quién escribir para que vuelva" />
-                  <Row href="/manage/renew" left={<Glyph icon={RefreshCw} />} title="Renovar tarifas" detail="El mes siguiente, a todos a la vez" />
-                  <Row href="/manage/news" left={<Glyph icon={Megaphone} />} title="Avisos a los socios" detail="Un festivo, un cambio, un evento" />
-                  <Row href="/manage/schedule" left={<Glyph icon={Clock} />} title="Horario semanal" detail="Actividades y clases que se repiten" />
-                  <Row href="/manage/plans" left={<Glyph icon={Tag} />} title="Tarifas" detail="Mensualidades y bonos" />
-                  <Row href="/manage/payments" left={<Glyph icon={CreditCard} />} title="Cobros online" detail="Que tus socios paguen en la app" />
-                  <Row href="/manage/settings" left={<Glyph icon={Settings} />} title="Ajustes" detail="Reservas, cancelaciones, logo y color" />
-                </List>
-              </Section>
+              <>
+                <Section title="Socios">
+                  <List>
+                    <Row href="/manage/members" left={<Glyph icon={Users} />} title="Socios" detail="Invitar, altas, tarifas contratadas y pagos" />
+                    <Row href="/manage/inactive" left={<Glyph icon={UserMinus} />} title="Dejan de venir" detail="A quién escribir para que vuelva" />
+                    <Row href="/manage/renew" left={<Glyph icon={RefreshCw} />} title="Renovar tarifas" detail="El mes siguiente, a todos a la vez" />
+                    <Row href="/manage/news" left={<Glyph icon={Megaphone} />} title="Avisos a los socios" detail="Un festivo, un cambio, un evento" />
+                  </List>
+                </Section>
+                <Section title="Configurar el box">
+                  <List>
+                    <Row href="/manage/schedule" left={<Glyph icon={Clock} />} title="Horario semanal" detail="Actividades y clases que se repiten" />
+                    <Row href="/manage/plans" left={<Glyph icon={Tag} />} title="Tarifas" detail="Mensualidades y bonos" />
+                    <Row href="/manage/payments" left={<Glyph icon={CreditCard} />} title="Cobros online" detail="Que tus socios paguen en la app" />
+                    <Row href="/manage/settings" left={<Glyph icon={Settings} />} title="Ajustes" detail="Reservas, cancelaciones, logo y color" />
+                  </List>
+                </Section>
+              </>
             )}
           </>
         )}
-        aside={isAdmin ? <Pending /> : (
+        aside={isAdmin ? <><SetupGuide /><Pending /></> : (
           <Empty action={<Button small title="Ver las clases" onPress={() => router.navigate('/')} />}>Para pasar lista, abre la clase.</Empty>
         )} />
     </Screen>

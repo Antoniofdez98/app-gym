@@ -64,8 +64,12 @@ export default function Schedule() {
         )}
         aside={types.data && templates.data && (
           <View style={{ gap: 12 }}>
-            <AddTemplates key={weekday} weekday={weekday} startOpen={types.data.length > 0 && templates.data.length === 0} />
-            <Activities startOpen={types.data.length === 0} />
+            {/* Al empezar, primero las actividades: sin ellas no hay nada que poner en el horario. */}
+            {templates.data.length === 0 && <Activities key="activities" startOpen={types.data.length === 0} />}
+            {types.data.length > 0 && (
+              <AddTemplates key={`add-${weekday}`} weekday={weekday} only={types.data.length === 1 ? types.data[0].id : null} startOpen={templates.data.length === 0} />
+            )}
+            {templates.data.length > 0 && <Activities key="activities" startOpen={false} />}
           </View>
         )} />
     </Screen>
@@ -96,6 +100,7 @@ function Activities({ startOpen }: { startOpen: boolean }) {
           </View>
         ))}
         <Field label="Nueva actividad" value={name} onChangeText={setName} maxLength={40} />
+        <Txt variant="small">Color, para distinguirla en el horario</Txt>
         <View style={[styles.wrap, { gap: 12 }]} accessibilityRole="radiogroup" accessibilityLabel="Color">
           {plateColors.map((c, index) => (
             <Option key={c} role="radio" label={plateNames[index]} checked={c === color} onPress={() => setColor(c)}
@@ -103,20 +108,23 @@ function Activities({ startOpen }: { startOpen: boolean }) {
           ))}
         </View>
         <ErrorNotice error={add.error ?? archive.error} />
-        <Button kind="secondary" title="Añadir actividad" busy={add.isPending} disabled={!name.trim()}
+        <Button kind="secondary" title="Añadir actividad" busy={add.isPending} needs={{ 'el nombre': !!name.trim() }}
           onPress={() => add.mutate({ gym_id: gym.id, name: name.trim(), color }, { onSuccess: () => { setName(''); toast('Actividad añadida'); } })} />
     </Disclosure>
   );
 }
 
-function AddTemplates({ weekday, startOpen }: { weekday: number; startOpen: boolean }) {
-  const [type, setType] = useState<string | null>(null);
+function AddTemplates({ weekday, only, startOpen }: {
+  weekday: number; /** Si solo hay una actividad, ya viene elegida. */ only: string | null; startOpen: boolean;
+}) {
+  const [picked, setType] = useState<string | null>(null);
   const [coach, setCoach] = useState<string | null>(null);
   const [days, setDays] = useState<number[]>([weekday]);
   const [times, setTimes] = useState('');
   const [duration, setDuration] = useState('60');
   const [capacity, setCapacity] = useState('12');
   const gym = useGym();
+  const type = picked ?? only;
   const add = useAction(api.addTemplates);
 
   const hours = times.split(/[,\s]+/).filter(Boolean).map(parseTime);

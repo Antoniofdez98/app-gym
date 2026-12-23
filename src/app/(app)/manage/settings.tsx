@@ -3,9 +3,9 @@ import { View } from 'react-native';
 
 import { BrandEditor } from '@/components/brand-editor';
 import { ShareCode } from '@/components/share-code';
-import { Button, Columns, ErrorNotice, Field, List, QueryState, Row, Screen, Section, styles, toast } from '@/components/ui';
+import { Button, Card, Choice, Columns, Disclosure, ErrorNotice, Field, List, QueryState, Row, Screen, Section, styles, toast, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
-import { longDay, parseInteger, today } from '@/lib/format';
+import { deadlineLabel, longDay, parseInteger, today } from '@/lib/format';
 import { api, useAction, useAdminLog } from '@/lib/queries';
 
 export default function Settings() {
@@ -13,17 +13,16 @@ export default function Settings() {
   const [name, setName] = useState(gym.name);
   const [timezone, setTimezone] = useState(gym.timezone);
   const [openDays, setOpenDays] = useState(String(gym.booking_open_days));
-  const [deadline, setDeadline] = useState(String(gym.cancel_deadline_minutes));
+  const [deadline, setDeadline] = useState(gym.cancel_deadline_minutes);
   const save = useAction(api.updateGym);
   const days = parseInteger(openDays);
-  const minutes = parseInteger(deadline);
   return (
     <Screen sub title="Ajustes" columns>
       <Columns
         aside={(
           <>
             <Section title="Para que se unan tus socios">
-              <ShareCode code={gym.code} />
+              <Card><ShareCode gym={gym} /></Card>
             </Section>
             <AdminLog />
           </>
@@ -35,14 +34,21 @@ export default function Settings() {
         <Field label="Nombre del gimnasio" value={name} onChangeText={setName} maxLength={60} />
         <Field label="Días de antelación para reservar" value={openDays} onChangeText={setOpenDays} inputMode="numeric"
           hint="Con 7, el lunes se abre la reserva del lunes siguiente." />
-        <Field label="Plazo para cancelar (minutos antes)" value={deadline} onChangeText={setDeadline} inputMode="numeric"
-          hint="Quien cancele más tarde gasta la clase igualmente." />
-        <Field label="Zona horaria" value={timezone} onChangeText={setTimezone} autoCapitalize="none" hint="Ejemplo: Europe/Madrid" />
+        <View style={{ gap: 6 }}>
+          <Choice label="Hasta cuándo se puede cancelar" value={deadline} onChange={setDeadline}
+            options={[...new Set([0, 30, 60, 120, 240, 720, 1440, gym.cancel_deadline_minutes])].sort((a, b) => a - b)
+              .map((value) => ({ value, label: deadlineLabel(value) }))} />
+          <Txt variant="small" tone="muted">Quien cancele más tarde gasta la clase igualmente.</Txt>
+        </View>
+        <Disclosure title="Zona horaria" detail={timezone}>
+          <Field label="Zona horaria" value={timezone} onChangeText={setTimezone} autoCapitalize="none"
+            hint="Península y Baleares: Europe/Madrid. Canarias: Atlantic/Canary." />
+        </Disclosure>
         <ErrorNotice error={save.error} />
         <Button title="Guardar ajustes" busy={save.isPending}
-          needs={{ 'el nombre': !!name.trim(), 'los días de antelación': !!days, 'el plazo para cancelar': minutes !== null }}
+          needs={{ 'el nombre': !!name.trim(), 'los días de antelación': !!days }}
           onPress={() => save.mutate({
-            id: gym.id, name: name.trim(), timezone: timezone.trim(), booking_open_days: days!, cancel_deadline_minutes: minutes!,
+            id: gym.id, name: name.trim(), timezone: timezone.trim(), booking_open_days: days!, cancel_deadline_minutes: deadline,
           }, { onSuccess: () => toast('Ajustes guardados') })} />
         </View>
       </Section>
