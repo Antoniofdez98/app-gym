@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Gym para boxes y gimnasios</title>
+<meta name="description" content="Reservas de clases, socios, tarifas, WOD con ranking y un generador de entrenamientos para tu box, en una sola app.">
+<meta property="og:title" content="App Gym para boxes y gimnasios">
+<meta property="og:description" content="Reservas, socios, WOD y un generador de entrenamientos en una sola app.">
+<meta property="og:locale" content="es_ES">
+{{robots}}
+<link rel="icon" href="boxes-files/icon.png">
+<link rel="preload" href="boxes-files/fonts/SofiaSansExtraCondensed_800ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="boxes-files/styles.css">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+{{preview}}
+<header class="band dark">
+  <a class="brand" href="#contenido"><img src="boxes-files/icon.png" alt="" width="40" height="40">App Gym</a>
+  <nav aria-label="Secciones">
+    <a href="#generador">Generador</a>
+    <a href="#funciones">Qué hace</a>
+    <a href="#empezar">Cómo se empieza</a>
+    <a href="#preguntas">Preguntas</a>
+  </nav>
+  <a class="button" href="#contacto">Pedir información</a>
+</header>
+
+<main id="contenido">
+<section class="band dark hero">
+  <div class="pitch">
+    <h1>Reservas, socios y el entrenamiento de mañana, en una sola app</h1>
+    <p>App Gym lleva el día a día de tu box o gimnasio y además te propone las sesiones.</p>
+    <div class="actions">
+      <a class="button" href="#contacto">Pedir información</a>
+      <a class="button quiet" href="#generador">Probar el generador</a>
+    </div>
+  </div>
+  <img class="phone" src="boxes-files/img/clases.webp" width="640" height="{{h:clases}}" fetchpriority="high" alt="Pantalla de clases en el móvil: la próxima reserva, los días de la semana y las clases de hoy con sus plazas libres.">
+</section>
+
+<section class="band dark try" id="generador">
+  <div class="pitch">
+    <h2>Pruébalo: elige y mira la pizarra</h2>
+    <form id="generator">
+      <fieldset>
+        <legend>Tipo de entrenamiento</legend>
+        {{modalities}}
+      </fieldset>
+      <fieldset>
+        <legend>Duración</legend>
+        {{minutes}}
+      </fieldset>
+      <button id="again" type="submit" class="button">Generar otro</button>
+    </form>
+    <p class="note">Es el mismo generador que lleva la app. Los pesos son orientativos, hombre/mujer. En la app también eliges enfoque, nivel, material y hasta varios días.</p>
+  </div>
+  <div id="board" aria-live="polite">{{board}}</div>
+</section>
+
+<section class="band" id="funciones">
+  <h2>Lo que haces cada día, sin hojas de cálculo ni grupos de WhatsApp</h2>
+  <div class="features">
+    <article class="blue">
+      <div>
+        <h3>Reservas que se gestionan solas</h3>
+        <p>Tus atletas reservan y cancelan desde el móvil o el ordenador. Si la clase está llena entran en lista de espera, y cuando alguien cancela pasa la primera persona.</p>
+        <p>Tú decides con cuánta antelación se reserva y hasta cuándo se puede cancelar sin perder la clase.</p>
+      </div>
+      <div class="phones"><img class="phone" src="boxes-files/img/reservas.webp" width="640" height="{{h:reservas}}" loading="lazy" alt="Mis reservas: la clase de hoy a las 18:00 y la constancia, con 12 semanas seguidas viniendo."></div>
+    </article>
+    <article class="red">
+      <div>
+        <h3>Sabes quién está dejando de venir</h3>
+        <p>La app te dice qué socios llevan días sin aparecer, quién viene la mitad que antes y quién tiene tarifa y aún no ha venido. Les escribes por WhatsApp o les llamas desde ahí mismo.</p>
+        <p>Los días que el box cierra no cuentan.</p>
+      </div>
+      <div class="phones"><img class="phone" src="boxes-files/img/dejan-de-venir.webp" width="640" height="{{h:dejan-de-venir}}" loading="lazy" alt="Lista de socios que han dejado de venir, con el motivo y botones de WhatsApp, llamar y correo."></div>
+    </article>
+    <article class="yellow">
+      <div>
+        <h3>El ranking del día y las marcas de cada uno</h3>
+        <p>Publicas el WOD, escrito por ti o sacado del generador, y cada atleta apunta su resultado. Sus marcas personales se guardan aparte y solo las ve esa persona.</p>
+      </div>
+      <div class="phones">
+        <img class="phone" src="boxes-files/img/ranking.webp" width="640" height="{{h:ranking}}" loading="lazy" alt="Ranking de un WOD, con podio para los tres primeros tiempos.">
+        <img class="phone" src="boxes-files/img/marcas.webp" width="640" height="{{h:marcas}}" loading="lazy" alt="Mis marcas: sentadilla trasera 85 kg, peso muerto 110 kg, Fran en 5:12 y otras.">
+      </div>
+    </article>
+    <article class="green">
+      <div>
+        <h3>Con el logo y el color de tu box</h3>
+        <p>Súbelos una vez y tus socios los ven en toda la app. Si tu color se lee mal, la app lo ajusta un poco, en claro y en oscuro.</p>
+      </div>
+      <div class="phones"><img class="phone" src="boxes-files/img/color.webp" width="640" height="{{h:color}}" loading="lazy" alt="La pantalla de clases con un logo de ejemplo y los botones en naranja."></div>
+    </article>
+    <article class="tv">
+      <div>
+        <h3>La sesión y el cronómetro, en la tele del box</h3>
+        <p>Abre la pizarra en cualquier pantalla con navegador. El cronómetro lleva AMRAP, por tiempo, EMOM y Tabata, y se prepara solo con el formato del WOD.</p>
+      </div>
+      <img src="boxes-files/img/pizarra.webp" width="1180" height="{{h:pizarra}}" loading="lazy" alt="Pizarra en una tele colgada en la pared: un AMRAP con 18:54 en el cronómetro y los bloques de la sesión.">
+    </article>
+  </div>
+  <p class="note">Las pantallas son de un box de demostración y las personas que salen son inventadas. Las imágenes de fondo están hechas por ordenador, casi todas con inteligencia artificial.</p>
+
+  <h3>Qué puede hacer cada persona</h3>
+  <div class="roles">
+    <div>
+      <h4>Atletas</h4>
+      <ul>
+        <li>Reservar, cancelar y ver sus reservas</li>
+        <li>Ver el WOD, apuntar su resultado y guardar sus marcas</li>
+        <li>Ver cuántas semanas seguidas llevan viniendo</li>
+        <li>Generar entrenamientos para el open box</li>
+        <li>Ver su tarifa y las clases que le quedan</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Entrenadores</h4>
+      <ul>
+        <li>Pasar lista</li>
+        <li>Apuntar o quitar a alguien de una clase</li>
+        <li>Crear, cambiar o anular clases</li>
+        <li>Publicar el WOD y ponerlo en la pizarra, con cronómetro</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Administración</h4>
+      <ul>
+        <li>Aceptar altas y bloquear cuentas</li>
+        <li>Mensualidades ilimitadas o con un número de clases, y bonos</li>
+        <li>Renovar todas las mensualidades a la vez</li>
+        <li>Publicar avisos que los socios ven al entrar</li>
+        <li>Anotar pagos en efectivo, TPV o transferencia</li>
+        <li>Preparar el horario semanal</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band dark" id="empezar">
+  <h2>Cómo se empieza</h2>
+  <ol>
+    <li><h3>Creamos tu box</h3><p>Recibes un enlace para entrar como administrador o administradora. Pones tus tarifas, tu horario, tu logo y tu color.</p></li>
+    <li><h3>Traes a tus socios</h3><p>Con un Excel, un CSV o la lista copiada de tu programa actual. Cada persona conserva la tarifa y la fecha que tenía.</p></li>
+    <li><h3>Compartes tu código</h3><p>Tus atletas se registran con el código o el enlace de tu box. Quien ya estaba en tu lista entra sin esperar.</p></li>
+  </ol>
+</section>
+
+<section class="band" id="preguntas">
+  <h2>Preguntas antes de decidirte</h2>
+  <div class="faq">
+    <details open><summary>¿Cuánto cuesta?</summary><p>Todavía no hay una tarifa publicada. Escríbenos con los socios que tienes y te decimos el precio de tu box antes de que decidas nada.</p></details>
+    <details open><summary>¿Está en App Store y Google Play?</summary><p>Aún no. Hoy se usa desde el navegador del móvil o del ordenador, y en el móvil se puede añadir a la pantalla de inicio para abrirla como una app más. Las apps de Android y iPhone están en preparación, y con ellas llegarán los avisos de lista de espera, clases anuladas y recordatorios.</p></details>
+    <details open><summary>¿Puedo cobrar las cuotas por la app?</summary><p>Hoy anotas los pagos en efectivo, TPV o transferencia. El cobro online con Stripe está en preparación: será opcional y el dinero irá directo a la cuenta de tu box.</p></details>
+    <details open><summary>¿Hace facturas?</summary><p>No. Tendrás que seguir haciéndolas con tu programa de facturación o tu gestoría.</p></details>
+    <details open><summary>¿Quién ve los datos de mis socios?</summary><p>Cada box tiene los suyos y no ve nada de los demás. El correo y el teléfono de un socio solo los ven esa persona y la administración de tu box.</p></details>
+    <details open><summary>¿El generador sustituye a mis entrenadores?</summary><p>No. Propone una sesión y tu equipo cambia los ejercicios o bloques que quiera antes de publicarla.</p></details>
+  </div>
+</section>
+
+<section class="band dark" id="contacto">
+  <div>
+    <h2>Cuéntanos cómo es tu box</h2>
+    <p>Te respondemos por correo. Si dejas un teléfono, también podemos llamarte.</p>
+    <p class="note">O escribe directamente a {{email-link}}.</p>
+  </div>
+  <form id="contact" novalidate data-url="{{url}}" data-key="{{key}}"{{form-preview}}>
+    <label for="c-name">Tu nombre<input id="c-name" name="p_name" autocomplete="name" maxlength="80" required></label>
+    <label for="c-gym">Nombre del box o gimnasio<input id="c-gym" name="p_gym_name" autocomplete="organization" maxlength="80" required></label>
+    <label for="c-email">Correo<input id="c-email" name="p_email" type="email" autocomplete="email" maxlength="254" required></label>
+    <label for="c-phone">Teléfono (opcional)<input id="c-phone" name="p_phone" type="tel" autocomplete="tel" maxlength="30"></label>
+    <label for="c-members">Socios, más o menos (opcional)
+      <select id="c-members" name="p_members">
+        <option value="">Prefiero no decirlo</option>
+        <option>Menos de 50</option><option>De 50 a 150</option><option>De 150 a 300</option><option>Más de 300</option>
+      </select>
+    </label>
+    <label for="c-message" class="wide">Qué usas ahora y qué echas en falta (opcional)<textarea id="c-message" name="p_message" rows="4" maxlength="1000"></textarea></label>
+    <label for="c-extra" class="trap" aria-hidden="true">Deja esto en blanco<input id="c-extra" tabindex="-1" autocomplete="off"></label>
+    <p class="wide note">{{owner}} usará estos datos solo para responderte. Puedes pedir que se borren cuando quieras. <a href="#privacidad">Más sobre tus datos</a>.</p>
+    <p id="status" class="wide" role="status"></p>
+    <button class="button wide" type="submit">Enviar</button>
+  </form>
+</section>
+
+<section class="band legal" id="privacidad">
+  <h2>Aviso legal y privacidad</h2>
+  <dl>
+    <div><dt>Titular de esta página y responsable de tus datos</dt><dd>{{owner}}. {{owner-details}}. Correo: {{email-link}}.</dd></div>
+    <div><dt>Para qué se usan</dt><dd>Los que escribes en el formulario, para responderte y, si quieres, prepararte una propuesta. No se envía publicidad ni se toman decisiones automáticas.</dd></div>
+    <div><dt>Por qué podemos usarlos</dt><dd>Porque nos los das para pedir información antes de contratar (artículo 6.1.b del RGPD). Los campos marcados como opcionales puedes dejarlos en blanco.</dd></div>
+    <div><dt>Quién más los trata</dt><dd>Supabase, que aloja la base de datos en la Unión Europea (Irlanda), por encargo nuestro. Expo, que sirve esta página y para hacerlo recibe tu dirección IP: es una empresa de Estados Unidos adherida al Marco de Privacidad de Datos UE-EE. UU. Y nuestro proveedor de correo, cuando te respondemos. No se venden ni se ceden a nadie más, salvo obligación legal.</dd></div>
+    <div><dt>Cuánto se guardan</dt><dd>Un año como máximo desde que los envías. Después se borran solos. Para evitar abusos se guarda además, dos días como máximo, una huella de tu dirección IP.</dd></div>
+    <div><dt>Tus derechos</dt><dd>Puedes pedir acceder a tus datos, corregirlos, borrarlos, limitar su uso, oponerte o llevártelos, escribiendo a {{email-link}}. También puedes reclamar ante la <a href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</dd></div>
+    <div><dt>Cookies</dt><dd>Esta página no usa cookies ni herramientas de medición.</dd></div>
+  </dl>
+</section>
+</main>
+
+<footer class="band dark">
+  <span class="brand"><img src="boxes-files/icon.png" alt="" width="40" height="40">App Gym</span>
+  <p>{{owner}}, {{email-link}}</p>
+  <nav aria-label="Enlaces"><a href="#privacidad">Privacidad y aviso legal</a><a href="/">Entrar en la app</a></nav>
+</footer>
+<script type="module" src="boxes-files/main.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import type { Absence } from './absences';
 import { useAuth, useGym } from './auth';
 import type { Consistency } from './consistency';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
-import { listText, today, type Day } from './format';
+import { listText, plural, today, type Day } from './format';
 import type { PlanOptions, PlanSession } from './planner/generate';
 import type { PlatformStatus } from './platform';
 import { supabase } from './supabase';
@@ -225,6 +225,21 @@ export const useGyms = () =>
     queryKey: ['gyms'],
     queryFn: async () => (await supabase.rpc('list_gyms').throwOnError()).data,
   });
+
+/** Lo que llega del formulario de la página para boxes. Solo lo lee quien lleva la plataforma. */
+export const useContactRequests = (enabled = true) =>
+  useQuery({
+    queryKey: ['contact_requests'],
+    enabled,
+    queryFn: async () =>
+      (await supabase.from('contact_requests').select().order('created_at', { ascending: false }).limit(200).throwOnError()).data,
+  });
+
+/** «2 solicitudes sin responder», o nada si no hay o no se lleva la plataforma. */
+export const useWaitingRequests = (isPlatformAdmin: boolean) => {
+  const waiting = useContactRequests(isPlatformAdmin).data?.filter((r) => !r.answered_at).length;
+  return waiting ? plural(waiting, 'solicitud sin responder', 'solicitudes sin responder') : undefined;
+};
 
 /** null si el enlace no existe, ya se usó o ha caducado. */
 export const useInvite = (token: string, userId?: string) =>
@@ -510,6 +525,9 @@ export const api = {
     if (!data) throw { message: 'gym_not_found' };
     return data;
   },
+  answerRequest: async (p: { id: string; answered: boolean }) =>
+    supabase.from('contact_requests').update({ answered_at: p.answered ? new Date().toISOString() : null }).eq('id', p.id).throwOnError(),
+  deleteRequest: async (id: string) => supabase.from('contact_requests').delete().eq('id', id).throwOnError(),
   createGym: async (args: Functions['create_gym']['Args']) => (await supabase.rpc('create_gym', args).throwOnError()).data,
   addGymAdmin: async (args: Functions['add_gym_admin']['Args']) =>
     (await supabase.rpc('add_gym_admin', args).throwOnError()).data,

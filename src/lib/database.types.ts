@@ -167,6 +167,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"contact_requests": {
+                  Row: {
+                    "answered_at": string | null,"created_at": string,"email": string,"gym_name": string,"id": string,"members": string | null,"message": string | null,"name": string,"phone": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"created_at"?: string,"email": string,"gym_name": string,"id"?: string,"members"?: string | null,"message"?: string | null,"name": string,"phone"?: string | null
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"created_at"?: string,"email"?: string,"gym_name"?: string,"id"?: string,"members"?: string | null,"message"?: string | null,"name"?: string,"phone"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"gym_blocked_emails": {
                   Row: {
                     "email_hash": string,"gym_id": string
@@ -777,6 +791,9 @@ isOneToOne: false
                            },
 "report_error":
 { Args: { "p_message": string,"p_platform": string,"p_screen": string,"p_version": string }; Returns: undefined
+                           },
+"request_contact":
+{ Args: { "p_email": string,"p_gym_name": string,"p_members"?: string,"p_message"?: string,"p_name": string,"p_phone"?: string }; Returns: undefined
                            },
 "revoke_gym_invite":
 { Args: { "p_email": string,"p_gym": string }; Returns: undefined
