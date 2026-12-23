@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 
 import { useAuth, useGym } from '@/lib/auth';
-import { addDays, compactDate, longDay, money, plural, shortDate, today } from '@/lib/format';
+import { addDays, compactDate, longDay, money, planClasses, plural, shortDate, today } from '@/lib/format';
 import { billing, usePayments, useSubscriptions, type Payment } from '@/lib/payments';
-import { useAction, usePlans, type Membership } from '@/lib/queries';
+import { useAction, usePlanIncludes, usePlans, type Membership } from '@/lib/queries';
 
 import { Button, Card, confirm, Disclosure, ErrorNotice, List, QueryState, Row, styles, Tag, toast, Txt } from './ui';
 
@@ -87,6 +87,7 @@ export function BuyPlan({ profile, memberships }: { profile: string; memberships
   const plans = usePlans();
   const subscribed = !!useSubscriptions(profile).data?.some((s) => !s.ending);
   const buy = useAction(billing.buyPlan);
+  const includes = usePlanIncludes();
   const offer = plans.data?.filter((p) => p.online) ?? [];
   if (!gym.online_payments || !offer.length) return null;
 
@@ -100,8 +101,7 @@ export function BuyPlan({ profile, memberships }: { profile: string; memberships
           const monthly = p.kind === 'monthly';
           return (
             <Row key={p.id} title={p.name}
-              detail={!monthly ? `${plural(p.credits!, 'clase', 'clases')}, caduca a los ${p.valid_days} días`
-                : `${p.weekly_limit ? `${plural(p.weekly_limit, 'clase', 'clases')} por semana` : 'Clases ilimitadas'}, se cobra cada mes`}
+              detail={[`${planClasses(p)}${monthly ? ', se cobra cada mes' : ''}`, includes(p.class_type_ids)].filter(Boolean).join('. ')}
               right={monthly && subscribed ? <Txt variant="small" tone="muted">{money(p.price_cents)}</Txt> : (
                 <Button small title={money(p.price_cents)} label={`Contratar ${p.name}, ${money(p.price_cents)}`} busy={buy.isPending && buy.variables === p.id}
                   disabled={buy.isPending} onPress={() => buy.mutate(p.id)} />

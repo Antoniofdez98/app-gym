@@ -10,7 +10,7 @@ import {
 } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
-import { addDays, compactDate, money, plural, today } from '@/lib/format';
+import { addDays, compactDate, money, monthEnd, plural, shortDate, today } from '@/lib/format';
 import { billing } from '@/lib/payments';
 import { api, useAction, useAttendance, useMember, useMemberships, usePlans, type Membership, type PaidWith } from '@/lib/queries';
 
@@ -165,6 +165,9 @@ function AssignPlan({ member, lastDay }: { member: string; lastDay?: string }) {
             <Choice label="Tarifa" value={plan} onChange={setPlan}
               options={plans.data.map((p) => ({ value: p.id as string | null, label: `${p.name}, ${money(p.price_cents)}` }))} />
             <DateField label="Empieza el" value={start} onChange={setStart} />
+            {plans.data.find((p) => p.id === plan)?.calendar_month && (
+              <Txt variant="small" tone="muted">{`Vale hasta el ${shortDate(monthEnd(start))}, el último día de ese mes.`}</Txt>
+            )}
             <Choice label="Pago" value={paidWith} onChange={setPaidWith}
               options={[...PAYMENT, { value: 'pending', label: 'Aún no ha pagado' }] as { value: PaidWith | 'pending' | null; label: string }[]} />
             <ErrorNotice error={assign.error} />

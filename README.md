@@ -28,7 +28,9 @@ Reglas de reserva (los plazos se cambian en Gestión, Ajustes):
 - Con la clase llena se entra en lista de espera. Cuando alguien cancela, entra la primera persona.
 - Quedarse en lista de espera sin llegar a entrar no gasta la clase.
 - Cancelar con menos de 2 horas gasta la clase. Quien entró desde la lista de espera ya fuera de plazo puede salir sin gastarla.
-- Las mensualidades pueden tener límite semanal, de lunes a domingo. Los bonos tienen un número de clases y caducan.
+- Las mensualidades pueden ser ilimitadas, traer un número de clases al mes (las que no se usan no pasan al siguiente) o tener un límite semanal, de lunes a domingo. Los bonos tienen un número de clases y caducan a los días que se diga.
+- Una mensualidad puede ir por mes natural (acaba el último día del mes en que empieza) o durar un mes desde que empieza. Si se cobra sola por la app, el mes cuenta siempre desde el día en que se contrató.
+- Cada tarifa vale para todas las actividades o solo para algunas, por ejemplo sin open box. Con varias a la vez se gasta primero la mensualidad y, entre dos iguales, la que sirve para menos actividades.
 
 Generador de plannings (pestaña Planning, para atletas y personal):
 

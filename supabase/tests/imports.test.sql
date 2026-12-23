@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(35);
+select plan(36);
 
 -- Administran 1 (box A) y 2 (box B); 3 entrena en A; 4 y 5 ya son atletas de A, 5 bloqueado.
 truncate public.gyms, public.platform_admins cascade;
@@ -32,6 +32,7 @@ from generate_series(1, 5) n;
 insert into plans (gym_id, id, name, kind, weekly_limit, credits, valid_days, price_cents) values
   (pg_temp.id(5, 1), pg_temp.id(4, 1), 'Libre', 'monthly', null, null, null, 5000),
   (pg_temp.id(5, 1), pg_temp.id(4, 2), 'Bono', 'pack', null, 10, 90, 8000),
+  (pg_temp.id(5, 1), pg_temp.id(4, 4), 'Doce al mes', 'monthly', null, 12, null, 6500),
   (pg_temp.id(5, 2), pg_temp.id(4, 3), 'De B', 'monthly', null, null, null, 5000);
 
 set local role authenticated;
@@ -125,6 +126,12 @@ insert into member_imports (gym_id, email, full_name) values (pg_temp.id(5, 3), 
 select pg_temp.login(6);
 select join_gym('box-c');
 select is((select status::text from profiles where gym_id = pg_temp.id(5, 3) and user_id = pg_temp.id(1, 6)), 'active', 'quien ya lo demostró entra directamente en el siguiente');
+select set_config('request.jwt.claims', null, true);
+delete from memberships where profile_id = pg_temp.id(2, 4);
+insert into member_imports (gym_id, email, full_name, plan_id, ends_on, credits)
+values (pg_temp.id(5, 1), 'u4@t.test', 'Cuatro', pg_temp.id(4, 4), pg_temp.day(9), 5);
+select private.claim_import(pg_temp.id(2, 4));
+select is(pg_temp.person('u4@t.test'), 'active Doce al mes 5 9 pagada', 'una mensualidad conserva las clases que le quedan del mes');
 select is((select count(*)::int from cron.job where jobname = 'clean-member-imports'), 1, 'hay una limpieza programada');
 
 select * from finish();

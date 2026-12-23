@@ -40,10 +40,11 @@ update public.profiles set status = 'active' where email <> 'pendiente@demo.test
 update public.profiles set role = 'admin' where email = 'admin@demo.test';
 update public.profiles set role = 'coach' where email = 'coach@demo.test';
 
-insert into public.plans (gym_id, id, name, kind, weekly_limit, credits, valid_days, price_cents) values
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-b000-000000000001', 'Ilimitada', 'monthly', null, null, null, 7500),
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-b000-000000000002', '3 días por semana', 'monthly', 3, null, null, 6000),
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-b000-000000000003', 'Bono 10 clases', 'pack', null, 10, 90, 8000);
+insert into public.plans (gym_id, id, name, kind, weekly_limit, credits, valid_days, price_cents, calendar_month) values
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-b000-000000000001', 'Ilimitada', 'monthly', null, null, null, 7500, false),
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-b000-000000000002', '3 días por semana', 'monthly', 3, null, null, 6000, false),
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-b000-000000000003', 'Bono 10 clases', 'pack', null, 10, 90, 8000, false),
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-b000-000000000005', '12 clases al mes', 'monthly', null, 12, null, 6500, true);
 
 insert into public.memberships
   (profile_id, plan_id, plan_name, kind, weekly_limit, credits, price_cents, starts_on, ends_on, paid)

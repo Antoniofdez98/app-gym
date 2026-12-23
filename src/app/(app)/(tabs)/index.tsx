@@ -45,16 +45,20 @@ export default function Classes() {
 function Plan({ now }: { now: Day }) {
   const { profile, isStaff } = useAuth();
   const memberships = useMemberships(profile!.id);
-  const current = memberships.data?.find((m) => m.current);
-  if (!memberships.data || (!current && isStaff)) return null;
-  if (!current) return <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para poder reservar.</Empty>;
+  const current = memberships.data?.filter((m) => m.current);
+  if (!current || (!current.length && isStaff)) return null;
+  if (!current.length) return <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para poder reservar.</Empty>;
   return (
-    <View style={{ gap: 8 }}>
-      {/* Solo los bonos se van gastando; una mensualidad con límite semanal no es algo que se acabe. */}
-      {current.kind === 'pack' && <UsageBar membership={current} />}
-      <Txt variant="small" tone="muted">
-        {`${current.plan_name}: ${usage(current).toLowerCase()}. Hasta el ${compactDate(current.ends_on, now)}.`}
-      </Txt>
+    <View style={{ gap: 16 }}>
+      {current.map((m) => (
+        <View key={m.id} style={{ gap: 8 }}>
+          {/* Solo lo que se va gastando: un límite semanal no es algo que se acabe. */}
+          {m.credits !== null && <UsageBar membership={m} />}
+          <Txt variant="small" tone="muted">
+            {`${m.plan_name}: ${usage(m).toLowerCase()}. Hasta el ${compactDate(m.ends_on, now)}.`}
+          </Txt>
+        </View>
+      ))}
     </View>
   );
 }

@@ -10,6 +10,8 @@ const messages: Record<string, string> = {
   already_booked: 'Ya hay una reserva para esta clase.',
   no_membership: 'No hay una tarifa activa para ese día. Míralo en Perfil o habla con el gimnasio.',
   plan_limit_reached: 'Has agotado las clases de tu tarifa.',
+  plan_excludes_class: 'Tu tarifa no incluye esta actividad. Habla con el gimnasio si quieres añadirla.',
+  class_type_not_found: 'Esa actividad ya no existe.',
   not_cancellable: 'Esta reserva ya no se puede cambiar.',
   plan_not_found: 'Esta tarifa ya no está disponible.',
   cannot_edit_self: 'No puedes cambiar tu propio rol ni tu acceso.',
