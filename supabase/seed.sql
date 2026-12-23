@@ -55,10 +55,10 @@ join public.plans t on t.name = case when p.email = 'atleta@demo.test' then '3 d
 where p.status = 'active';
 
 insert into public.class_types (gym_id, id, name, color) values
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000001', 'WOD', '#2457D6'),
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000002', 'Halterofilia', '#D5282F'),
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000003', 'Gimnásticos', '#2E8B4F'),
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000004', 'Open Box', '#E0A100');
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000001', 'WOD', '#3B66D0'),
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000002', 'Halterofilia', '#C2503A'),
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000003', 'Gimnásticos', '#2F7F5F'),
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000004', 'Open Box', '#E5A43C');
 
 insert into public.class_templates (gym_id, class_type_id, coach_id, weekday, start_time, duration_min, capacity)
 select '00000000-0000-4000-9000-000000000001', ('00000000-0000-4000-c000-00000000000' || c.type)::uuid, '00000000-0000-4000-a000-000000000002',
@@ -136,7 +136,7 @@ insert into public.memberships (profile_id, plan_id, plan_name, kind, price_cent
 values ('00000000-0000-4000-a000-000000000203', '00000000-0000-4000-b000-000000000004', 'Tarifa Norte',
   'monthly', 5500, current_date - 5, current_date + 25, true);
 insert into public.class_types (gym_id, id, name, color) values
-  ('00000000-0000-4000-9000-000000000002', '00000000-0000-4000-c000-000000000005', 'Hyrox', '#7A3FC2');
+  ('00000000-0000-4000-9000-000000000002', '00000000-0000-4000-c000-000000000005', 'Hyrox', '#7B4C9C');
 insert into public.class_templates (gym_id, class_type_id, weekday, start_time, duration_min, capacity)
 select '00000000-0000-4000-9000-000000000002', '00000000-0000-4000-c000-000000000005', d, h::time, 60, 16
 from generate_series(1, 7) d, unnest(array['10:00', '19:30']) h;

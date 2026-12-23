@@ -28,14 +28,14 @@ const panel = JSON.parse(readFileSync(list, 'utf8'));
 const docs = panel.docs.map((doc) => ({ ...doc, path: resolve(folder, doc.file) }));
 
 const STYLE = `
-:root{color-scheme:light;--bg:#fff;--soft:#F3F4F6;--line:#D5D8DE;--ink:#101214;--muted:#575D67}
-[data-theme=dark]{color-scheme:dark;--bg:#0D0E10;--soft:#191B1F;--line:#33373E;--ink:#F5F6F7;--muted:#A5ABB5}
+:root{color-scheme:light;--bg:#fff;--soft:#F3F5F9;--line:#D5DBE7;--ink:#16233F;--muted:#56617A}
+[data-theme=dark]{color-scheme:dark;--bg:#0B1222;--soft:#151F37;--line:#2C3A5A;--ink:#F3F5FA;--muted:#A6B1C8}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 SofiaSans_400Regular,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree_400Regular,system-ui,sans-serif}
 main{max-width:800px;margin:0 auto;padding:28px 20px 72px;overflow-wrap:break-word}
-h1,h2,h3{font-family:SofiaSansExtraCondensed_800ExtraBold,system-ui,sans-serif;font-weight:400;line-height:1.1;text-wrap:balance}
-h1{font-size:42px;margin:0 0 16px}h2{font-size:30px;margin:44px 0 10px}h3{font-size:23px;margin:28px 0 8px}
-strong,th{font-family:SofiaSans_700Bold,system-ui,sans-serif;font-weight:400}
+h1,h2,h3{font-family:Figtree_800ExtraBold,system-ui,sans-serif;font-weight:400;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:34px;margin:0 0 16px}h2{font-size:24px;margin:44px 0 10px}h3{font-size:19px;margin:28px 0 8px}
+strong,th{font-family:Figtree_700Bold,system-ui,sans-serif;font-weight:400}
 p,ul,ol,blockquote,pre{margin:0 0 14px}p,li{max-width:68ch}li{margin-bottom:6px}ul,ol{padding-left:24px}
 a{color:inherit;text-underline-offset:3px}
 img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;margin:14px 0}

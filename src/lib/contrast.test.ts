@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { brandColors, contrast, inkOn, parseHex, pngRatio } from './contrast.ts';
 
 const themes = {
-  claro: { background: '#FFFFFF', sunken: '#E4E6EA' },
-  oscuro: { background: '#0D0E10', sunken: '#2A2D33' },
+  claro: { background: '#FFFFFF', sunken: '#E2E7F0' },
+  oscuro: { background: '#0B1222', sunken: '#243252' },
 };
 
 test('cualquier color de gimnasio se puede leer en los dos temas', () => {

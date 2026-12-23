@@ -212,7 +212,7 @@ test('la administración pone el logo y el color de su box', async ({ page, brow
   await visitor.close();
 
   await button(page, 'Quitar logo').click();
-  await page.getByRole('radio', { name: 'Sin color, blanco y negro' }).click();
+  await page.getByRole('radio', { name: 'Sin color, el de la app' }).click();
   await button(page, 'Guardar logo y color').click();
   await expect(button(page, 'Guardar ajustes')).toHaveCSS('background-color', 'rgb(16, 18, 20)');
   await expect(button(page, 'Elegir logo')).toBeVisible();
