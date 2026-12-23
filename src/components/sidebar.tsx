@@ -5,7 +5,7 @@ import { useAuth, useGym } from '@/lib/auth';
 import { useColors } from '@/theme';
 
 import { GymLogo, LoadedBar } from './brand';
-import { CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
+import { Activity, ArrowLeft, CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, FileText, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
 import { Avatar, Txt } from './ui';
 
 type Item = { href: Href; label: string; icon: typeof User; under?: string[] };
@@ -14,6 +14,12 @@ const MAIN: Item[] = [
   { href: '/', label: 'Clases', icon: CalendarDays, under: ['/class/'] },
   { href: '/wods', label: 'WOD', icon: Dumbbell, under: ['/wod/', '/record/', '/timer', '/manage/wod'] },
   { href: '/planning', label: 'Planning', icon: NotebookPen, under: ['/planning/'] },
+];
+/** Lo de quien lleva la plataforma. */
+export const PLATFORM: Item[] = [
+  { href: '/panel', label: 'Estado', icon: Activity },
+  { href: '/platform', label: 'Boxes', icon: Dumbbell },
+  { href: '/panel/docs', label: 'Documentación', icon: FileText, under: ['/panel/docs/'] },
 ];
 const ADMIN: Item[] = [
   { href: '/manage/members', label: 'Socios', icon: Users, under: ['/manage/member/', '/manage/import'] },
@@ -43,6 +49,24 @@ export function Sidebar() {
         {isAdmin && ADMIN.map((item) => <Entry key={item.label} {...item} inner />)}
         <View style={{ flex: 1, minHeight: 24 }} />
         <Entry href="/profile" label={profile?.full_name ?? 'Perfil'} icon={User} person />
+      </ScrollView>
+    </View>
+  );
+}
+
+export function PlatformSidebar() {
+  const colors = useColors();
+  const { home } = useAuth();
+  return (
+    <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
+        <View style={styles.brand}>
+          <View style={styles.mark}><LoadedBar height={24} /></View>
+          <Txt variant="heading" accessibilityRole="text" style={{ flex: 1 }}>Panel de la app</Txt>
+        </View>
+        {PLATFORM.map((item) => <Entry key={item.label} {...item} />)}
+        <View style={{ flex: 1, minHeight: 24 }} />
+        <Entry href={home} label="Volver a la app" icon={ArrowLeft} />
       </ScrollView>
     </View>
   );

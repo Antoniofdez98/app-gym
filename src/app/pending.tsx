@@ -39,7 +39,8 @@ export default function Pending() {
   return (
     <AuthForm {...message(profile?.status, profile?.gyms.active)}>
       <GymSwitcher />
-      {isPlatformAdmin && <Button title="Gestionar los boxes" onPress={() => router.push('/platform')} />}
+      {isPlatformAdmin && <Button title="Panel de la app" onPress={() => router.push('/panel')} />}
+      {isPlatformAdmin && <Button title="Gestionar los boxes" kind="secondary" onPress={() => router.push('/platform')} />}
       {profile ? (
         <>
           {profile.status === 'pending' && profile.gyms.active && <PushOffer>Te avisamos en este móvil cuando te acepten.</PushOffer>}

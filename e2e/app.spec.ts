@@ -401,3 +401,25 @@ test('el cronómetro cuenta, suena, se pausa y acaba', async ({ page }) => {
     'tick', 'tick', 'tick', 'go', 'tick', 'tick', 'tick', 'rest', 'tick', 'tick', 'tick', 'go', 'tick', 'tick', 'tick', 'end',
   ]);
 });
+
+test('quien lleva la plataforma ve el estado y el uso, sin datos de los socios', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'plataforma@demo.test');
+  await button(page, 'Panel de la app').click();
+  await expect(page.getByText('Todo funciona.')).toBeVisible();
+  await expect(page.getByText('Box Demo', { exact: true })).toBeVisible();
+  await expect(page.getByText(/@demo\.test/)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Documentación' }).click();
+  await expect(page.getByRole('heading', { name: 'Documentación' })).toBeVisible();
+  await page.getByRole('link', { name: 'Boxes' }).click();
+  await expect(button(page, /^Nuevo box/)).toBeVisible();
+});
+
+test('quien no lleva la plataforma no entra en el panel', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/panel');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(page.getByText('Estado de la app')).toHaveCount(0);
+});

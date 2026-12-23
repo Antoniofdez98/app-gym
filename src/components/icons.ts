@@ -1,4 +1,5 @@
 // Cada icono por separado: importar `lucide-react-native` entero mete más de mil en la web.
+export { default as Activity } from 'lucide-react-native/icons/activity';
 export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
 export { default as Calendar } from 'lucide-react-native/icons/calendar';
 export { default as CalendarDays } from 'lucide-react-native/icons/calendar-days';
@@ -13,6 +14,7 @@ export { default as CreditCard } from 'lucide-react-native/icons/credit-card';
 export { default as Dumbbell } from 'lucide-react-native/icons/dumbbell';
 export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
+export { default as FileText } from 'lucide-react-native/icons/file-text';
 export { default as Megaphone } from 'lucide-react-native/icons/megaphone';
 export { default as NotebookPen } from 'lucide-react-native/icons/notebook-pen';
 export { default as Plus } from 'lucide-react-native/icons/plus';

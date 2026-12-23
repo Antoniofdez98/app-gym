@@ -477,6 +477,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"platform_docs": {
+                  Row: {
+                    "description": string,"hash": string,"html": string,"position": number,"section": string,"slug": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "description"?: string,"hash": string,"html": string,"position": number,"section": string,"slug": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "description"?: string,"hash"?: string,"html"?: string,"position"?: number,"section"?: string,"slug"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string,"full_name": string,"gym_id": string,"id": string,"notifications_off": (string)[],"phone": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"user_id": string
@@ -631,6 +645,9 @@ isOneToOne: false
 "claim_email":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"clear_error":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "create_gym":
 { Args: { "p_admin_email": string,"p_code": string,"p_name": string }; Returns: string
                            },
@@ -735,6 +752,14 @@ isOneToOne: false
 "payment_account":
 { Args: { "p_gym": string }; Returns: Json
                            },
+"platform_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"platform_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active": boolean,"classes_ahead": number,"gym_id": string,"last_activity": string,"members": number,"name": string,"new_members": number,"pending": number,"results": number,"training": number,"weeks": (number)[]
+            }[]
+                           },
 "post_announcement":
 { Args: { "p_body": string,"p_gym": string,"p_title": string,"p_until": string }; Returns: string
                            },
@@ -749,6 +774,9 @@ isOneToOne: false
                            },
 "renew_memberships":
 { Args: { "p_gym": string,"p_profiles": (string)[] }; Returns: number
+                           },
+"report_error":
+{ Args: { "p_message": string,"p_platform": string,"p_screen": string,"p_version": string }; Returns: undefined
                            },
 "revoke_gym_invite":
 { Args: { "p_email": string,"p_gym": string }; Returns: undefined

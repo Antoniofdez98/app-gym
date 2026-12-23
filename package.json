@@ -45,6 +45,8 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
+    "marked": "^18.4.4",
+    "sharp": "^0.35.6",
     "supabase": "^3.7.0",
     "typescript": "~6.0.3"
   },
@@ -61,6 +63,7 @@
     "db:types": "supabase gen types --lang typescript --local --schema public > src/lib/database.types.ts",
     "test:race": "node --test supabase/tests/race.test.ts",
     "test:payments": "node --test supabase/tests/payments.test.ts",
+    "docs:publish": "node --use-env-proxy scripts/publish-docs.mjs",
     "test:e2e": "playwright test"
   },
   "private": true,

@@ -1,26 +1,21 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, Columns, confirm, Disclosure, ErrorNotice, Field, QueryState, Screen, Section, styles, Tag, Txt } from '@/components/ui';
+import { Button, Card, Columns, confirm, Disclosure, ErrorNotice, Field, QueryState, Section, styles, Tag, Txt } from '@/components/ui';
+import { PlatformFrame, PlatformScreen } from '@/components/platform-screen';
 import { InviteLink } from '@/components/share-code';
-import { useAuth } from '@/lib/auth';
 import { plural } from '@/lib/format';
 import { api, useAction, useGyms, type GymRow } from '@/lib/queries';
-import { BrandContext } from '@/theme';
 
 /** Para quien lleva la plataforma: dar de alta boxes y a sus administradores. */
-export default function PlatformScreen() {
-  // Aquí no manda el color de ningún gimnasio.
-  return <BrandContext value={null}><Platform /></BrandContext>;
+export default function PlatformBoxes() {
+  return <PlatformFrame><Boxes /></PlatformFrame>;
 }
 
-function Platform() {
-  const { home } = useAuth();
+function Boxes() {
   const gyms = useGyms();
   return (
-    <Screen title="Boxes" columns onRefresh={gyms.refetch}
-      action={<Button small kind="secondary" title="Volver" onPress={() => (router.canGoBack() ? router.back() : router.replace(home))} />}>
+    <PlatformScreen title="Boxes" columns onRefresh={gyms.refetch}>
       <Columns asideFirst
         main={(
           <Section title="Dados de alta">
@@ -29,7 +24,7 @@ function Platform() {
           </Section>
         )}
         aside={gyms.data && <NewGym startOpen={gyms.data.length === 0} />} />
-    </Screen>
+    </PlatformScreen>
   );
 }
 

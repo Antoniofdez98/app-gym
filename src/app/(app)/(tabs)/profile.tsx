@@ -69,6 +69,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
             </Section>
             <Section title="Cuenta">
               <List>
+                {isPlatformAdmin && <Row title="Panel de la app" href="/panel" />}
                 {isPlatformAdmin && <Row title="Gestionar los boxes" href="/platform" />}
                 <Row title="Unirme a otro box" href="/join" />
                 <Row title="Cambiar contraseña" href="/reset-password" />

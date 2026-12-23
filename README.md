@@ -95,6 +95,19 @@ Cobros online (opcionales en cada gimnasio, con [Stripe](https://stripe.com/es))
 - A quien está bloqueado, o en un gimnasio cerrado, se le cancela la cuota en vez de cobrarle el mes siguiente. Al borrar la cuenta se cancelan todas las suyas.
 - **La app no emite facturas.** La página de pago es de Stripe: aquí no se guardan tarjetas ni cuentas bancarias.
 
+## Panel de la plataforma
+
+En `/panel`, solo para quien lleva la plataforma:
+
+- **Estado:** si la web y el servidor responden, la disponibilidad de los últimos 14 días, los fallos de la app y de las tareas del servidor, y cuánto usa la app cada gimnasio. Son cifras: no enseña datos de los socios. La app apunta sus fallos sin decir de quién son, y se borran a los 30 días.
+- **Documentación:** se guarda en la tabla `platform_docs`, no en este repositorio, que es público. Se sube desde una carpeta con un `panel.json` (la lista de documentos `.md` o `.html`, explicada en `scripts/publish-docs.mjs`). Solo sube lo que ha cambiado:
+
+  ```bash
+  SUPABASE_PROJECT_REF=<ref> SUPABASE_ACCESS_TOKEN=<token> npm run docs:publish -- <carpeta>/panel.json
+  ```
+
+El panel está dentro de la propia web: si la web se cae, no se puede abrir, pero al volver enseña cuándo y cuánto falló.
+
 ## Probarla en tu ordenador
 
 Hacen falta Node 22.13 o posterior y Docker.
@@ -133,6 +146,12 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    ```sql
    insert into public.platform_admins select id from auth.users where email = 'tu@correo.com';
+   ```
+
+   Para que el servidor vigile la web cada 10 minutos, dile su dirección cuando la tengas:
+
+   ```sql
+   insert into private.monitor (web_url) values ('https://tu-web');
    ```
 
 3. **Cobros online** (se puede dejar para más adelante). Hazlo primero entero con las claves de pruebas de Stripe.
