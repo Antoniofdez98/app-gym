@@ -5,7 +5,7 @@ import { useAuth, useGym } from '@/lib/auth';
 import { useColors } from '@/theme';
 
 import { GymLogo, LoadedBar } from './brand';
-import { Activity, ArrowLeft, CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, FileText, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
+import { Activity, ArrowLeft, CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, FileText, MapIcon, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
 import { Avatar, Txt } from './ui';
 
 type Item = { href: Href; label: string; icon: typeof User; under?: string[] };
@@ -18,6 +18,7 @@ const MAIN: Item[] = [
 /** Lo de quien lleva la plataforma. */
 export const PLATFORM: Item[] = [
   { href: '/panel', label: 'Estado', icon: Activity },
+  { href: '/panel/roadmap', label: 'Roadmap', icon: MapIcon },
   { href: '/platform', label: 'Boxes', icon: Dumbbell },
   { href: '/panel/docs', label: 'Documentación', icon: FileText, under: ['/panel/docs/'] },
 ];

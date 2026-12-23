@@ -3,10 +3,10 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(24);
+select plan(27);
 
 -- Dos gimnasios. 1 administra A, 2 y 3 son atletas de A y 4 lleva la plataforma.
-truncate public.gyms, public.platform_admins, public.platform_docs, private.web_checks, private.app_errors, private.monitor cascade;
+truncate public.gyms, public.platform_admins, public.platform_docs, public.platform_roadmap, private.web_checks, private.app_errors, private.monitor cascade;
 delete from auth.users;
 create function pg_temp.id(p int, n int) returns uuid language sql as $$
   select (p || '0000000-0000-4000-8000-00000000000' || n)::uuid;
@@ -37,6 +37,7 @@ insert into bookings (session_id, profile_id, membership_id, status) values
   (pg_temp.id(6, 2), pg_temp.id(2, 2), pg_temp.id(8, 2), 'attended'),
   (pg_temp.id(6, 2), pg_temp.id(2, 3), pg_temp.id(8, 3), 'booked'),
   (pg_temp.id(6, 3), pg_temp.id(2, 2), pg_temp.id(8, 2), 'booked');
+insert into platform_roadmap (title, phase, status, position) values ('Precio', 'Antes de vender', 'waiting', 0);
 insert into platform_docs (slug, section, title, position, html, hash) values ('interno', 'Técnica', 'Interno', 0, '<p>Secreto</p>', 'x');
 
 -- La web: tres comprobaciones buenas, una mala y un hueco de otras seis.
@@ -51,6 +52,7 @@ select pg_temp.login(1);
 select throws_ok($$select platform_status()$$, 'not_allowed', 'el estado es de la plataforma');
 select is((select count(*)::int from platform_usage()), 0, 'el uso, también');
 select is((select count(*)::int from platform_docs), 0, 'la documentación, también');
+select is((select count(*)::int from platform_roadmap), 0, 'y el roadmap');
 select throws_ok($$select clear_error(gen_random_uuid())$$, 'not_allowed', 'y borrar fallos');
 select throws_ok($$select * from private.app_errors$$, '42501', null, 'los fallos no se leen directamente');
 set local role anon;
@@ -85,6 +87,9 @@ select ok((select sum((d ->> 'expected')::int) between 10 and 11 from jsonb_arra
   'y las que tocaban, con el hueco');
 select is((select title from platform_docs), 'Interno', 'lee la documentación');
 select throws_ok($$delete from platform_docs$$, '42501', null, 'pero no la cambia desde la app');
+
+select is((select status from platform_roadmap), 'waiting', 'lee el roadmap');
+select throws_ok($$update platform_roadmap set status = 'done'$$, '42501', null, 'y tampoco lo cambia');
 
 select results_eq($$select name, members, new_members, training, classes_ahead, weeks from platform_usage()$$,
   $$values ('A', 3, 3, 1, 1, array[0, 0, 0, 0, 0, 0, 2, 1]), ('B', 0, 0, 0, 0, array[0, 0, 0, 0, 0, 0, 0, 0])$$, 'el uso de cada gimnasio');

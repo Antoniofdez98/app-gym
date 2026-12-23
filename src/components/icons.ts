@@ -15,6 +15,7 @@ export { default as Dumbbell } from 'lucide-react-native/icons/dumbbell';
 export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
 export { default as FileText } from 'lucide-react-native/icons/file-text';
+export { default as MapIcon } from 'lucide-react-native/icons/map';
 export { default as Megaphone } from 'lucide-react-native/icons/megaphone';
 export { default as NotebookPen } from 'lucide-react-native/icons/notebook-pen';
 export { default as Plus } from 'lucide-react-native/icons/plus';

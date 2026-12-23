@@ -100,7 +100,10 @@ Cobros online (opcionales en cada gimnasio, con [Stripe](https://stripe.com/es))
 En `/panel`, solo para quien lleva la plataforma:
 
 - **Estado:** si la web y el servidor responden, la disponibilidad de los últimos 14 días, los fallos de la app y de las tareas del servidor, y cuánto usa la app cada gimnasio. Son cifras: no enseña datos de los socios. La app apunta sus fallos sin decir de quién son, y se borran a los 30 días.
-- **Documentación:** se guarda en la tabla `platform_docs`, no en este repositorio, que es público. Se sube desde una carpeta con un `panel.json` (la lista de documentos `.md` o `.html`, explicada en `scripts/publish-docs.mjs`). Solo sube lo que ha cambiado:
+- **Roadmap:** cada punto con su estado, y un filtro para ver, por ejemplo, solo lo que depende de ti.
+- **Documentación:** los documentos internos.
+
+  El roadmap y los documentos se guardan en el servidor, no en este repositorio, que es público. Se suben desde una carpeta con un `panel.json`, explicado en `scripts/publish-docs.mjs`. Solo sube lo que ha cambiado, y no hay que volver a publicar la web:
 
   ```bash
   SUPABASE_PROJECT_REF=<ref> SUPABASE_ACCESS_TOKEN=<token> npm run docs:publish -- <carpeta>/panel.json
