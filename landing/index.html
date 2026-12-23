@@ -19,6 +19,7 @@
 <header class="band dark">
   <a class="brand" href="#contenido"><img src="boxes-files/icon.png" alt="" width="40" height="40">App Gym</a>
   <nav aria-label="Secciones">
+    <a href="#generador">Generador</a>
     <a href="#funciones">Qué hace</a>
     <a href="#empezar">Cómo se empieza</a>
     <a href="#preguntas">Preguntas</a>
@@ -30,7 +31,18 @@
 <section class="band dark hero">
   <div class="pitch">
     <h1>Reservas, socios y el entrenamiento de mañana, en una sola app</h1>
-    <p>App Gym lleva el día a día de tu box o gimnasio y además te propone las sesiones. Pruébalo aquí: elige y mira la pizarra.</p>
+    <p>App Gym lleva el día a día de tu box o gimnasio y además te propone las sesiones.</p>
+    <div class="actions">
+      <a class="button" href="#contacto">Pedir información</a>
+      <a class="button quiet" href="#generador">Probar el generador</a>
+    </div>
+  </div>
+  <img class="phone" src="boxes-files/img/clases.webp" width="640" height="{{h:clases}}" fetchpriority="high" alt="Pantalla de clases en el móvil: la próxima reserva, los días de la semana y las clases de hoy con sus plazas libres.">
+</section>
+
+<section class="band dark try" id="generador">
+  <div class="pitch">
+    <h2>Pruébalo: elige y mira la pizarra</h2>
     <form id="generator">
       <fieldset>
         <legend>Tipo de entrenamiento</legend>
@@ -42,11 +54,9 @@
       </fieldset>
       <button id="again" type="submit" class="button">Generar otro</button>
     </form>
-  </div>
-  <div>
-    <div id="board" aria-live="polite">{{board}}</div>
     <p class="note">Es el mismo generador que lleva la app. Los pesos son orientativos, hombre/mujer. En la app también eliges enfoque, nivel, material y hasta varios días.</p>
   </div>
+  <div id="board" aria-live="polite">{{board}}</div>
 </section>
 
 <section class="band" id="funciones">
@@ -58,7 +68,7 @@
         <p>Tus atletas reservan y cancelan desde el móvil o el ordenador. Si la clase está llena entran en lista de espera, y cuando alguien cancela pasa la primera persona.</p>
         <p>Tú decides con cuánta antelación se reserva y hasta cuándo se puede cancelar sin perder la clase.</p>
       </div>
-      <img src="boxes-files/img/reservas.webp" width="780" height="1420" loading="lazy" alt="Pantalla de clases: la próxima reserva, los días de la semana y las clases de hoy con sus plazas libres.">
+      <div class="phones"><img class="phone" src="boxes-files/img/reservas.webp" width="640" height="{{h:reservas}}" loading="lazy" alt="Mis reservas: la clase de hoy a las 18:00 y la constancia, con 12 semanas seguidas viniendo."></div>
     </article>
     <article class="red">
       <div>
@@ -66,24 +76,34 @@
         <p>La app te dice qué socios llevan días sin aparecer, quién viene la mitad que antes y quién tiene tarifa y aún no ha venido. Les escribes por WhatsApp o les llamas desde ahí mismo.</p>
         <p>Los días que el box cierra no cuentan.</p>
       </div>
-      <img src="boxes-files/img/dejan-de-venir.webp" width="692" height="{{h:dejan-de-venir}}" loading="lazy" alt="Lista de socios que han dejado de venir, con el motivo y botones de WhatsApp, llamar y correo.">
+      <div class="phones"><img class="phone" src="boxes-files/img/dejan-de-venir.webp" width="640" height="{{h:dejan-de-venir}}" loading="lazy" alt="Lista de socios que han dejado de venir, con el motivo y botones de WhatsApp, llamar y correo."></div>
     </article>
     <article class="yellow">
       <div>
-        <h3>El WOD y su ranking</h3>
-        <p>Publicas el entrenamiento, escrito por ti o sacado del generador. Cada atleta apunta su resultado y se ve el ranking del día.</p>
+        <h3>El ranking del día y las marcas de cada uno</h3>
+        <p>Publicas el WOD, escrito por ti o sacado del generador, y cada atleta apunta su resultado. Sus marcas personales se guardan aparte y solo las ve esa persona.</p>
       </div>
-      <img src="boxes-files/img/ranking.webp" width="780" height="{{h:ranking}}" loading="lazy" alt="Ranking de un WOD con ocho atletas y sus tiempos.">
+      <div class="phones">
+        <img class="phone" src="boxes-files/img/ranking.webp" width="640" height="{{h:ranking}}" loading="lazy" alt="Ranking de un WOD, con podio para los tres primeros tiempos.">
+        <img class="phone" src="boxes-files/img/marcas.webp" width="640" height="{{h:marcas}}" loading="lazy" alt="Mis marcas: sentadilla trasera 85 kg, peso muerto 110 kg, Fran en 5:12 y otras.">
+      </div>
     </article>
     <article class="green">
       <div>
         <h3>Con el logo y el color de tu box</h3>
         <p>Súbelos una vez y tus socios los ven en toda la app. Si tu color se lee mal, la app lo ajusta un poco, en claro y en oscuro.</p>
       </div>
-      <img src="boxes-files/img/color.webp" width="900" height="{{h:color}}" loading="lazy" alt="Ajustes del box: una fila de colores para elegir y un campo para escribir el código exacto.">
+      <div class="phones"><img class="phone" src="boxes-files/img/color.webp" width="640" height="{{h:color}}" loading="lazy" alt="La pantalla de clases con un logo de ejemplo y los botones en naranja."></div>
+    </article>
+    <article class="tv">
+      <div>
+        <h3>La sesión y el cronómetro, en la tele del box</h3>
+        <p>Abre la pizarra en cualquier pantalla con navegador. El cronómetro lleva AMRAP, por tiempo, EMOM y Tabata, y se prepara solo con el formato del WOD.</p>
+      </div>
+      <img src="boxes-files/img/pizarra.webp" width="1180" height="{{h:pizarra}}" loading="lazy" alt="Pizarra en una tele colgada en la pared: un AMRAP con 18:54 en el cronómetro y los bloques de la sesión.">
     </article>
   </div>
-  <p class="note">Las pantallas son de un box de demostración. Las personas que salen son inventadas.</p>
+  <p class="note">Las pantallas son de un box de demostración y las personas que salen son inventadas. Las fotos de fondo están hechas con inteligencia artificial.</p>
 
   <h3>Qué puede hacer cada persona</h3>
   <div class="roles">
@@ -91,7 +111,8 @@
       <h4>Atletas</h4>
       <ul>
         <li>Reservar, cancelar y ver sus reservas</li>
-        <li>Ver el WOD y apuntar su resultado</li>
+        <li>Ver el WOD, apuntar su resultado y guardar sus marcas</li>
+        <li>Ver cuántas semanas seguidas llevan viniendo</li>
         <li>Generar entrenamientos para el open box</li>
         <li>Ver su tarifa y las clases que le quedan</li>
       </ul>
@@ -102,14 +123,16 @@
         <li>Pasar lista</li>
         <li>Apuntar o quitar a alguien de una clase</li>
         <li>Crear, cambiar o anular clases</li>
-        <li>Publicar el WOD y ponerlo en la pizarra</li>
+        <li>Publicar el WOD y ponerlo en la pizarra, con cronómetro</li>
       </ul>
     </div>
     <div>
       <h4>Administración</h4>
       <ul>
         <li>Aceptar altas y bloquear cuentas</li>
-        <li>Mensualidades, límites semanales y bonos</li>
+        <li>Mensualidades ilimitadas o con un número de clases, y bonos</li>
+        <li>Renovar todas las mensualidades a la vez</li>
+        <li>Publicar avisos que los socios ven al entrar</li>
         <li>Anotar pagos en efectivo, TPV o transferencia</li>
         <li>Preparar el horario semanal</li>
       </ul>
@@ -130,7 +153,7 @@
   <h2>Preguntas antes de decidirte</h2>
   <div class="faq">
     <details open><summary>¿Cuánto cuesta?</summary><p>Todavía no hay una tarifa publicada. Escríbenos con los socios que tienes y te decimos el precio de tu box antes de que decidas nada.</p></details>
-    <details open><summary>¿Está en App Store y Google Play?</summary><p>Aún no. Hoy se usa desde el navegador del móvil o del ordenador. Las apps de Android y iPhone están en preparación, y con ellas llegarán los avisos de lista de espera, clases anuladas y recordatorios.</p></details>
+    <details open><summary>¿Está en App Store y Google Play?</summary><p>Aún no. Hoy se usa desde el navegador del móvil o del ordenador, y en el móvil se puede añadir a la pantalla de inicio para abrirla como una app más. Las apps de Android y iPhone están en preparación, y con ellas llegarán los avisos de lista de espera, clases anuladas y recordatorios.</p></details>
     <details open><summary>¿Puedo cobrar las cuotas por la app?</summary><p>Hoy anotas los pagos en efectivo, TPV o transferencia. El cobro online con Stripe está en preparación: será opcional y el dinero irá directo a la cuenta de tu box.</p></details>
     <details open><summary>¿Hace facturas?</summary><p>No. Tendrás que seguir haciéndolas con tu programa de facturación o tu gestoría.</p></details>
     <details open><summary>¿Quién ve los datos de mis socios?</summary><p>Cada box tiene los suyos y no ve nada de los demás. El correo y el teléfono de un socio solo los ven esa persona y la administración de tu box.</p></details>
