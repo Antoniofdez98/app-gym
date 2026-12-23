@@ -161,7 +161,7 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    - `npx eas-cli init` enlaza la app con tu proyecto de Expo y guarda su `projectId` en `app.json`.
    - **iOS:** al compilar, acepta que EAS active *Push Notifications* y cree la clave de Apple.
-   - **Android:** crea un proyecto en [Firebase](https://console.firebase.google.com) con una app Android de identificador `com.antoniofdez98.appgym`. Guarda su `google-services.json` en la raíz (se puede subir al repositorio) y añade `"googleServicesFile": "./google-services.json"` en `android`, dentro de `app.json`. Después genera una clave en *Service accounts* y súbela con `npx eas-cli credentials` (*Push Notifications, FCM V1*). **Esa clave es secreta: no la subas al repositorio.**
+   - **Android:** crea un proyecto en [Firebase](https://console.firebase.google.com) con una app Android de identificador `com.antoniofdez98.appgym`. Descarga su `google-services.json` y guárdalo en EAS: `npx eas-cli env:create preview --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility sensitive`, y lo mismo con `production`. `app.config.js` lo añade al compilar. Después genera una clave en *Service accounts* y súbela con `npx eas-cli credentials` (*Push Notifications, FCM V1*). **Esa clave es secreta: no la subas al repositorio.**
    - Opcional: si activas *Enhanced Security for Push Notifications* en Expo, guarda el token de acceso en Supabase: `select vault.create_secret('<token>', 'expo_access_token');`.
 
    Si un aviso falla, el motivo queda en los registros de Postgres, en líneas que empiezan por «avisos:».
