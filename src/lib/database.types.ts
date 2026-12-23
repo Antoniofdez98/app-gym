@@ -505,6 +505,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"platform_roadmap": {
+                  Row: {
+                    "detail": string,"phase": string,"position": number,"status": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "detail"?: string,"phase": string,"position": number,"status": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "detail"?: string,"phase"?: string,"position"?: number,"status"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string,"full_name": string,"gym_id": string,"id": string,"notifications_off": (string)[],"phone": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"user_id": string

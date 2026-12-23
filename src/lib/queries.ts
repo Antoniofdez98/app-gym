@@ -7,7 +7,7 @@ import type { Consistency } from './consistency';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
 import { listText, plural, today, type Day } from './format';
 import type { PlanOptions, PlanSession } from './planner/generate';
-import type { PlatformStatus } from './platform';
+import type { PlatformStatus, RoadmapItem } from './platform';
 import { supabase } from './supabase';
 
 type Functions = Database['public']['Functions'];
@@ -284,6 +284,12 @@ export const usePlatformDocs = () =>
     queryKey: ['platform_docs'],
     queryFn: async () =>
       (await supabase.from('platform_docs').select('slug, section, title, description, updated_at').order('position').throwOnError()).data,
+  });
+
+export const useRoadmap = () =>
+  useQuery({
+    queryKey: ['platform_roadmap'],
+    queryFn: async () => (await supabase.from('platform_roadmap').select().order('position').throwOnError()).data as RoadmapItem[],
   });
 
 /** null si no existe. */

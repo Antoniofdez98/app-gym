@@ -409,6 +409,8 @@ test('quien lleva la plataforma ve el estado y el uso, sin datos de los socios',
   await expect(page.getByText('Todo funciona.')).toBeVisible();
   await expect(page.getByText('Box Demo', { exact: true })).toBeVisible();
   await expect(page.getByText(/@demo\.test/)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Roadmap' }).click();
+  await expect(page.getByRole('heading', { name: 'Roadmap' })).toBeVisible();
   await page.getByRole('link', { name: 'Documentación' }).click();
   await expect(page.getByRole('heading', { name: 'Documentación' })).toBeVisible();
   await page.getByRole('link', { name: 'Boxes' }).click();

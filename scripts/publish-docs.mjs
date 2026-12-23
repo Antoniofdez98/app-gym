@@ -1,8 +1,9 @@
-// Sube la documentación al panel de la plataforma: `npm run docs:publish -- <carpeta>/panel.json`.
+// Sube la documentación y el roadmap al panel de la plataforma: `npm run docs:publish -- <carpeta>/panel.json`.
 //
-// `panel.json` dice qué documentos hay, en orden: [{ slug, section, title, description, file }]. Los
+// `panel.json` tiene `docs`, los documentos en orden ({ slug, section, title, description, file }), y
+// `roadmap`, un .md con un apartado por fase y una tabla «Qué | Estado | Detalle» en cada uno. Los
 // archivos (.md o .html) se buscan desde su carpeta. Solo se sube lo que ha cambiado, y se quita del
-// panel lo que ya no está en la lista. Los documentos no van en el repositorio, que es público.
+// panel lo que ya no está. Los documentos no van en el repositorio, que es público.
 //
 // Con SUPABASE_PROJECT_REF y SUPABASE_ACCESS_TOKEN se sube a ese proyecto; con `--sql archivo.sql`
 // se escribe el SQL, para el servidor local.
@@ -23,7 +24,8 @@ if (!list || (!sqlFile && !(ref && token))) {
 }
 
 const folder = dirname(resolve(list));
-const docs = JSON.parse(readFileSync(list, 'utf8')).map((doc) => ({ ...doc, path: resolve(folder, doc.file) }));
+const panel = JSON.parse(readFileSync(list, 'utf8'));
+const docs = panel.docs.map((doc) => ({ ...doc, path: resolve(folder, doc.file) }));
 
 const STYLE = `
 :root{color-scheme:light;--bg:#fff;--soft:#F3F4F6;--line:#D5D8DE;--ink:#101214;--muted:#575D67}
@@ -108,6 +110,25 @@ async function query(sql) {
   return response.json();
 }
 
+const STATUS = {
+  'En curso': 'doing', 'Depende de ti': 'waiting', Pendiente: 'todo', Propuesta: 'idea', Hecho: 'done', Descartado: 'discarded',
+};
+
+/** Las filas del roadmap, en el orden del documento. */
+function readRoadmap(path) {
+  // En el panel se enseñan como texto, sin formato.
+  const plain = (cell) => cell.text.replace(/[*`]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
+  let phase = '';
+  return new Marked().lexer(readFileSync(path, 'utf8')).flatMap((token) => {
+    if (token.type === 'heading' && token.depth === 2) phase = token.text;
+    if (token.type !== 'table') return [];
+    return token.rows.map(([title, status, detail]) => {
+      if (!STATUS[plain(status)]) throw new Error(`Roadmap: «${plain(status)}» no es un estado (${plain(title)}). Valen: ${Object.keys(STATUS).join(', ')}.`);
+      return { phase, title: plain(title), status: STATUS[plain(status)], detail: detail ? plain(detail) : '' };
+    });
+  });
+}
+
 const current = sqlFile ? [] : await query('select slug, hash from public.platform_docs');
 const statements = [];
 for (const [position, doc] of docs.entries()) {
@@ -134,6 +155,18 @@ on conflict (slug) do update set section = excluded.section, title = excluded.ti
 }
 statements.push('delete from private.platform_doc_parts;');
 statements.push(`delete from public.platform_docs where slug not in (${docs.map((d) => literal(d.slug)).join(', ')});`);
+
+
+if (panel.roadmap) {
+  const items = readRoadmap(resolve(folder, panel.roadmap)).map((item, position) => ({ position, ...item }));
+  // Lo que cambia de estado o de texto lleva la fecha de hoy; lo demás conserva la suya.
+  statements.push(`with next as (select * from jsonb_to_recordset(${literal(JSON.stringify(items))}::jsonb) as r (position int, phase text, title text, status text, detail text)),
+gone as (delete from public.platform_roadmap where title not in (select title from next))
+insert into public.platform_roadmap as r (position, phase, title, status, detail) select * from next
+on conflict (title) do update set position = excluded.position, phase = excluded.phase, status = excluded.status, detail = excluded.detail,
+  updated_at = case when (r.status, r.detail) = (excluded.status, excluded.detail) then r.updated_at else now() end;`);
+  console.log(`Roadmap  ${items.length} puntos`);
+}
 
 if (sqlFile) writeFileSync(sqlFile, statements.join('\n'));
 else for (const statement of statements) await query(statement);

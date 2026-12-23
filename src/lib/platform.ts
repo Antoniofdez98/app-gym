@@ -14,6 +14,14 @@ export type PlatformStatus = {
 /** Las comprobaciones que tocaban ese día, las que se hicieron y las que fueron bien. */
 export type DayChecks = { day: string; expected: number; done: number; ok: number };
 
+export type RoadmapStatus = 'waiting' | 'doing' | 'todo' | 'idea' | 'done' | 'discarded';
+export type RoadmapItem = { title: string; phase: string; status: RoadmapStatus; detail: string; position: number; updated_at: string };
+
+/** Por orden de lo que más importa mirar. */
+export const roadmapLabels: Record<RoadmapStatus, string> = {
+  waiting: 'Depende de ti', doing: 'En curso', todo: 'Pendiente', idea: 'Propuesta', done: 'Hecho', discarded: 'Descartado',
+};
+
 export type Problem = { tone: 'danger' | 'warning'; text: string };
 
 /** Lo que cabe en el plan gratuito de Supabase. */
