@@ -140,3 +140,15 @@ insert into public.class_types (gym_id, id, name, color) values
 insert into public.class_templates (gym_id, class_type_id, weekday, start_time, duration_min, capacity)
 select '00000000-0000-4000-9000-000000000002', '00000000-0000-4000-c000-000000000005', d, h::time, 60, 16
 from generate_series(1, 7) d, unnest(array['10:00', '19:30']) h;
+
+-- Un aviso del box y unas marcas de Lucía, para ver su evolución.
+insert into public.announcements (gym_id, title, body, visible_until) values
+  ('00000000-0000-4000-9000-000000000001', 'El sábado, WOD por parejas', 'A las 10:00. Trae a quien quieras: su primera clase es gratis.', current_date + 5);
+insert into public.personal_records (profile_id, exercise, score_type, score, extra_reps, reps, rx, day)
+select '00000000-0000-4000-a000-000000000003', exercise, type::public.score_type, score, extra, reps, rx, current_date - ago
+from (values
+  ('back-squat', 'weight', 60, 0, 5, true, 210), ('back-squat', 'weight', 72.5, 0, 3, true, 150), ('back-squat', 'weight', 80, 0, 1, true, 95),
+  ('back-squat', 'weight', 75, 0, 5, true, 30), ('deadlift', 'weight', 100, 0, 1, true, 60),
+  ('fran', 'time', 512, 0, null, false, 200), ('fran', 'time', 428, 0, null, true, 120), ('fran', 'time', 371, 0, null, true, 20),
+  ('cindy', 'rounds_reps', 16, 12, null, true, 45), ('run-5k', 'time', 1590, 0, null, true, 75), ('strict-pull-ups', 'reps', 6, 0, null, true, 40)
+) r (exercise, type, score, extra, reps, rx, ago);

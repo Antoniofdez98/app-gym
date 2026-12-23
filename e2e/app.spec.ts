@@ -280,3 +280,106 @@ test('el box crea una tarifa de clases al mes sin open box', async ({ page }) =>
   await button(page, 'Retirar').click();
   await expect(button(page, `Retirar ${name}`)).toHaveCount(0);
 });
+
+test('la administración publica un aviso y cada socio lo oculta', async ({ page, browser }) => {
+  const title = `Festivo ${unique()}`;
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/news');
+  await field(page, 'Título').fill(title);
+  await button(page, 'Publicar').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Publicar' }).click();
+  await expect(page.getByText('Aviso publicado')).toBeVisible();
+
+  const athlete = await (await browser.newContext()).newPage();
+  await athlete.goto('/');
+  await signIn(athlete, 'atleta@demo.test');
+  await button(athlete, `Ocultar: ${title}`).click();
+  await expect(athlete.getByText(title)).toHaveCount(0);
+  await athlete.reload();
+  await expect(day(athlete, 'Mañana')).toBeVisible();
+  await expect(athlete.getByText(title)).toHaveCount(0);
+
+  await button(page, `Borrar: ${title}`).click();
+  await button(page, 'Borrar').click();
+  await expect(page.getByText(title)).toHaveCount(0);
+});
+
+test('la administración renueva las tarifas que acaban', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/renew');
+  const bruno = page.getByRole('checkbox', { name: /^Bruno Ferrer/ });
+  // Al repetir las pruebas sin volver a los datos iniciales, ya está renovado.
+  await expect(bruno.or(page.getByText('No hay ninguna mensualidad que renovar ahora.')).first()).toBeVisible();
+  if (!(await bruno.count())) return;
+  await expect(bruno).toBeChecked();
+  await button(page, 'Quitar todos: Están acabando').click();
+  await expect(page.getByText('Falta marcar a alguien')).toBeVisible();
+  await bruno.click();
+  await button(page, 'Renovar 1 tarifa (75 €)').click();
+  await button(page, 'Renovar').click();
+  await expect(page.getByText('1 tarifa renovada')).toBeVisible();
+  await expect(bruno).toHaveCount(0);
+});
+
+test('una atleta apunta una marca y la borra', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/wods?view=records');
+  await field(page, 'Buscar').fill('peso muerto sumo');
+  await page.getByRole('link', { name: /Peso muerto sumo/ }).click();
+  const save = async (kg: string) => {
+    await field(page, 'Peso (kg)').fill(kg);
+    await button(page, 'Guardar marca').click();
+  };
+  await save('90');
+  await expect(page.getByText('Marca guardada')).toBeVisible();
+  await expect(button(page, /^Borrar 90 kg/)).toBeVisible();
+  await save('95,5');
+  await expect(page.getByText('¡Nueva mejor marca!')).toBeVisible();
+  for (const kg of ['95,5', '90']) {
+    await button(page, new RegExp(`^Borrar ${kg} kg`)).click();
+    await button(page, 'Borrar').click();
+    await expect(page.getByRole('button', { name: new RegExp(`^Borrar ${kg} kg`) })).toHaveCount(0);
+  }
+  await expect(page.getByText('Aún no tienes ninguna marca aquí.')).toBeVisible();
+});
+
+test('el cronómetro cuenta, suena, se pausa y acaba', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  // Se apunta qué suena de verdad (con sonido), sin depender de los altavoces.
+  await page.addInitScript(() => {
+    const played: string[] = [];
+    Object.assign(window, { played });
+    const { play } = HTMLMediaElement.prototype;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!this.muted) played.push(this.src.split('/').pop()!.split('.')[0]);
+      return play.call(this);
+    };
+  });
+  await page.clock.install();
+  await page.goto('/timer');
+  await page.getByRole('radio', { name: 'Tabata' }).click();
+  await field(page, 'Rondas').fill('2');
+  await button(page, 'Empezar').click();
+  await expect(page.getByText('Prepárate')).toBeVisible();
+  await page.clock.runFor(11_000);
+  await expect(page.getByText('Trabajo 1 de 2')).toBeVisible();
+  await button(page, 'Pausar').click();
+  await page.clock.runFor(60_000);
+  await expect(page.getByText('Trabajo 1 de 2')).toBeVisible();
+  await button(page, 'Seguir').click();
+  await page.clock.runFor(20_000);
+  await expect(page.getByText('Descanso 1 de 2')).toBeVisible();
+  await page.clock.runFor(30_000);
+  await expect(page.getByText('¡Tiempo!')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { played: string[] }).played)).toEqual([
+    'tick', 'tick', 'tick', 'go', 'tick', 'tick', 'tick', 'rest', 'tick', 'tick', 'tick', 'go', 'tick', 'tick', 'tick', 'end',
+  ]);
+});

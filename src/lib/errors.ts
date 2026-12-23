@@ -38,6 +38,9 @@ const messages: Record<string, string> = {
   logo_too_big: 'La imagen pesa demasiado. Prueba con una más sencilla, sin fotos de fondo.',
   stripe_failed: 'Stripe no ha respondido bien. Vuelve a intentarlo en unos minutos.',
   import_too_big: 'Son demasiadas personas de una vez. Divide el archivo: caben 5.000.',
+  invalid_until: 'Elige un día entre hoy y dentro de dos meses.',
+  too_many_announcements: 'Ya habéis publicado 5 avisos en un día. Espera a mañana.',
+  too_many_records: 'Has llegado al límite de 1.000 marcas. Borra alguna antigua.',
   // Archivos para importar (src/lib/import)
   file_too_big: 'El archivo es demasiado grande. Deja solo la lista de socios.',
   old_excel: 'Es un Excel antiguo (.xls). Ábrelo y guárdalo como .xlsx o CSV.',

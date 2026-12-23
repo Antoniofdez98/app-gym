@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { CalendarPlus, Clock, CreditCard, Dumbbell, NotebookPen, Settings, Tag, UserMinus, Users } from '@/components/icons';
+import { CalendarPlus, Clock, CreditCard, Dumbbell, Megaphone, NotebookPen, RefreshCw, Settings, Tag, UserMinus, Users } from '@/components/icons';
 import { Button, Columns, Empty, List, QueryState, Row, Screen, Section } from '@/components/ui';
 import { isSnoozed } from '@/lib/absences';
 import { useAuth, useGym } from '@/lib/auth';
@@ -28,6 +28,8 @@ export default function Manage() {
                 <List>
                   <Row href="/manage/members" left={<Glyph icon={Users} />} title="Socios" detail="Altas, tarifas contratadas y pagos" />
                   <Row href="/manage/inactive" left={<Glyph icon={UserMinus} />} title="Dejan de venir" detail="A quién escribir para que vuelva" />
+                  <Row href="/manage/renew" left={<Glyph icon={RefreshCw} />} title="Renovar tarifas" detail="El mes siguiente, a todos a la vez" />
+                  <Row href="/manage/news" left={<Glyph icon={Megaphone} />} title="Avisos a los socios" detail="Un festivo, un cambio, un evento" />
                   <Row href="/manage/schedule" left={<Glyph icon={Clock} />} title="Horario semanal" detail="Actividades y clases que se repiten" />
                   <Row href="/manage/plans" left={<Glyph icon={Tag} />} title="Tarifas" detail="Mensualidades y bonos" />
                   <Row href="/manage/payments" left={<Glyph icon={CreditCard} />} title="Cobros online" detail="Que tus socios paguen en la app" />
@@ -72,6 +74,9 @@ function Pending() {
             <Row key={`u${m.profile_id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.profile_id } }} left={<Badge tone="warning" />}
               title={m.full_name} detail="Tiene una tarifa pendiente de pago" />
           ))}
+          {ending.length > 1 && (
+            <Row href="/manage/renew" left={<Badge tone="muted" />} title={`${ending.length} tarifas acaban esta semana`} detail="Renuévalas a la vez" />
+          )}
           {ending.map((m) => (
             <Row key={`e${m.profile_id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.profile_id } }} left={<Badge tone="muted" />}
               title={m.full_name} detail={`Su tarifa termina el ${longDay(m.ends_on, now).toLowerCase()}`} />

@@ -33,11 +33,12 @@ export function PushOffer({ children }: { children: string }) {
   );
 }
 
-type Kind = 'waitlist' | 'class_changes' | 'reminder' | 'requests' | 'absences';
+type Kind = 'waitlist' | 'class_changes' | 'reminder' | 'news' | 'requests' | 'absences';
 const KINDS: { value: Kind; label: string }[] = [
   { value: 'waitlist', label: 'Entro desde la lista de espera' },
   { value: 'class_changes', label: 'Anulan mi clase o me quitan' },
   { value: 'reminder', label: 'Recordatorio de clase' },
+  { value: 'news', label: 'Novedades del box' },
 ];
 const ADMIN_KINDS: typeof KINDS = [
   { value: 'requests', label: 'Altas por aceptar' },

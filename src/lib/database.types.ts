@@ -25,6 +25,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"announcements": {
+                  Row: {
+                    "body": string,"created_at": string,"gym_id": string,"id": string,"removed_at": string | null,"title": string,"visible_until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"gym_id": string,"id"?: string,"removed_at"?: string | null,"title": string,"visible_until": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"gym_id"?: string,"id"?: string,"removed_at"?: string | null,"title"?: string,"visible_until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "announcements_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bookings": {
                   Row: {
                     "id": string,"late_cancelled_at": string | null,"membership_id": string,"profile_id": string,"promoted_at": string | null,"queued_at": string,"session_id": string,"status": Database["public"]['Enums']["booking_status"]
@@ -403,16 +423,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"plans": {
+                },"personal_records": {
                   Row: {
-                    "active": boolean,"calendar_month": boolean,"class_type_ids": string[] | null,"credits": number | null,"gym_id": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"online": boolean,"price_cents": number,"valid_days": number | null,"weekly_limit": number | null
+                    "created_at": string,"day": string,"exercise": string,"extra_reps": number,"id": string,"profile_id": string,"reps": number | null,"rx": boolean,"score": number,"score_type": Database["public"]['Enums']["score_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"calendar_month"?: boolean,"class_type_ids"?: string[] | null,"credits"?: number | null,"gym_id": string,"id"?: string,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"online"?: boolean,"price_cents": number,"valid_days"?: number | null,"weekly_limit"?: number | null
+                    "created_at"?: string,"day": string,"exercise": string,"extra_reps"?: number,"id"?: string,"profile_id": string,"reps"?: number | null,"rx"?: boolean,"score": number,"score_type": Database["public"]['Enums']["score_type"]
                   }
                   Update: {
-                    "active"?: boolean,"calendar_month"?: boolean,"class_type_ids"?: string[] | null,"credits"?: number | null,"gym_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["plan_kind"],"name"?: string,"online"?: boolean,"price_cents"?: number,"valid_days"?: number | null,"weekly_limit"?: number | null
+                    "created_at"?: string,"day"?: string,"exercise"?: string,"extra_reps"?: number,"id"?: string,"profile_id"?: string,"reps"?: number | null,"rx"?: boolean,"score"?: number,"score_type"?: Database["public"]['Enums']["score_type"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "personal_records_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"plans": {
+                  Row: {
+                    "active": boolean,"calendar_month": boolean,"class_type_ids": (string)[] | null,"credits": number | null,"gym_id": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"online": boolean,"price_cents": number,"valid_days": number | null,"weekly_limit": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"calendar_month"?: boolean,"class_type_ids"?: (string)[] | null,"credits"?: number | null,"gym_id": string,"id"?: string,"kind": Database["public"]['Enums']["plan_kind"],"name": string,"online"?: boolean,"price_cents": number,"valid_days"?: number | null,"weekly_limit"?: number | null
+                  }
+                  Update: {
+                    "active"?: boolean,"calendar_month"?: boolean,"class_type_ids"?: (string)[] | null,"credits"?: number | null,"gym_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["plan_kind"],"name"?: string,"online"?: boolean,"price_cents"?: number,"valid_days"?: number | null,"weekly_limit"?: number | null
                   }
                   Relationships: [
                     {
@@ -615,6 +655,11 @@ isOneToOne: false
               "is_me": boolean,"name": string
             }[]
                            },
+"get_consistency":
+{ Args: { "p_profile": string }; Returns: {
+              "best_weeks": number,"this_week": number,"this_year": number,"total": number,"weeks": number
+            }[]
+                           },
 "get_invite":
 { Args: { "p_token": string }; Returns: {
               "email": string,"gym_name": string
@@ -622,7 +667,7 @@ isOneToOne: false
                            },
 "get_memberships":
 { Args: { "p_profile": string }; Returns: {
-              "class_names": string[],"credits": number,"current": boolean,"ends_on": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"online_status": string,"paid": boolean,"paid_with": string,"plan_name": string,"price_cents": number,"renews": boolean,"starts_on": string,"subscription_id": string,"used": number,"weekly_limit": number
+              "class_names": (string)[],"credits": number,"current": boolean,"ends_on": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"online_status": string,"paid": boolean,"paid_with": string,"plan_name": string,"price_cents": number,"renews": boolean,"starts_on": string,"subscription_id": string,"used": number,"weekly_limit": number
             }[]
                            },
 "get_pending_tasks":
@@ -633,6 +678,11 @@ isOneToOne: false
 "get_ranking":
 { Args: { "p_wod": string }; Returns: {
               "extra_reps": number,"is_me": boolean,"name": string,"position": number,"rx": boolean,"score": number
+            }[]
+                           },
+"get_renewals":
+{ Args: { "p_gym": string }; Returns: {
+              "ended_on": string,"full_name": string,"plan_id": string,"plan_name": string,"price_cents": number,"profile_id": string,"starts_on": string,"unpaid": boolean
             }[]
                            },
 "get_roster":
@@ -685,11 +735,20 @@ isOneToOne: false
 "payment_account":
 { Args: { "p_gym": string }; Returns: Json
                            },
+"post_announcement":
+{ Args: { "p_body": string,"p_gym": string,"p_title": string,"p_until": string }; Returns: string
+                           },
 "register_device":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"remove_announcement":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "remove_template":
 { Args: { "p_template": string }; Returns: number
+                           },
+"renew_memberships":
+{ Args: { "p_gym": string,"p_profiles": (string)[] }; Returns: number
                            },
 "revoke_gym_invite":
 { Args: { "p_email": string,"p_gym": string }; Returns: undefined
