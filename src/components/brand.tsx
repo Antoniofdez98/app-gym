@@ -1,25 +1,33 @@
 import type { ReactNode } from 'react';
-import { Image, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import { Image, Text, View } from 'react-native';
+import Svg, { Circle, Rect } from 'react-native-svg';
 
 import type { Gym } from '@/lib/auth';
 import { INK, pngRatio, WHITE } from '@/lib/contrast';
 import { useGymLogo } from '@/lib/queries';
-import { plateColors } from '@/theme';
+import { fonts, useColors } from '@/theme';
 
-const [red, blue, yellow, green] = plateColors;
-const PLATES = [
-  { x: 14, w: 20, h: 100, color: red }, { x: 37, w: 18, h: 100, color: blue },
-  { x: 58, w: 15, h: 80, color: yellow }, { x: 76, w: 11, h: 58, color: green },
-];
-
-/** El emblema: una barra cargada, vista de lado. Se dibuja sobre fondo oscuro. */
-export function LoadedBar({ height, sleeve = '#C9CDD4' }: { height: number; sleeve?: string }) {
+/**
+ * El símbolo: una barra y un disco, que juntos son la «b» de Barzen. La barra es la del box y la del barre;
+ * el disco, el que se carga, la pelota de pilates y la calma del «zen».
+ */
+export function Mark({ height, bar, disc }: { height: number; bar?: string; disc?: string }) {
+  const colors = useColors();
   return (
-    <Svg aria-hidden width={height * 1.2} height={height} viewBox="0 0 120 100">
-      <Rect x={0} y={45} width={120} height={10} rx={2} fill={sleeve} />
-      {PLATES.map((p) => <Rect key={p.x} x={p.x} y={50 - p.h / 2} width={p.w} height={p.h} rx={5} fill={p.color} />)}
+    <Svg aria-hidden width={height * 0.84} height={height} viewBox="0 0 63 75">
+      <Rect x={0} y={0} width={12.5} height={75} rx={6.25} fill={bar ?? colors.text} />
+      <Circle cx={36.5} cy={48} r={18} strokeWidth={17} fill="none" stroke={disc ?? colors.spark} />
     </Svg>
+  );
+}
+
+/** El nombre: el símbolo hace de «b». */
+export function Wordmark({ size, color, disc }: { size: number; color: string; disc?: string }) {
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel="Barzen" style={{ flexDirection: 'row', alignItems: 'flex-end', gap: size * 0.025 }}>
+      <Mark height={size * 0.75} bar={color} disc={disc} />
+      <Text style={{ color, fontFamily: fonts.semibold, fontSize: size, lineHeight: size, letterSpacing: -size * 0.02, marginBottom: -size * 0.135 }}>arzen</Text>
+    </View>
   );
 }
 

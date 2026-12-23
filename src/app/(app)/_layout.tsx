@@ -23,7 +23,7 @@ export default function AppLayout() {
             headerShown: !wide,
             headerStyle: { backgroundColor: colors.background },
             headerTintColor: colors.text,
-            headerTitleStyle: { fontFamily: fonts.displaySemibold, fontSize: 25, color: colors.text },
+            headerTitleStyle: { fontFamily: fonts.displaySemibold, fontSize: 20, color: colors.text },
             headerShadowVisible: false,
             headerBackButtonDisplayMode: 'minimal',
             contentStyle: { backgroundColor: colors.background },

@@ -1,7 +1,4 @@
-import { SofiaSans_400Regular, SofiaSans_500Medium, SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans';
-import {
-  SofiaSansExtraCondensed_700Bold, SofiaSansExtraCondensed_800ExtraBold,
-} from '@expo-google-fonts/sofia-sans-extra-condensed';
+import { Figtree_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold } from '@expo-google-fonts/figtree';
 import { focusManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack, type Href } from 'expo-router';
@@ -63,7 +60,7 @@ function Navigator() {
   const colors = useColors();
   const { loading, loadError, session, active, isPlatformAdmin, refresh, signOut } = useAuth();
   const [fontsLoaded, fontsError] = useFonts({
-    SofiaSans_400Regular, SofiaSans_500Medium, SofiaSans_700Bold, SofiaSansExtraCondensed_700Bold, SofiaSansExtraCondensed_800ExtraBold,
+    Figtree_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold,
   });
   const ready = !loading && (fontsLoaded || !!fontsError);
 

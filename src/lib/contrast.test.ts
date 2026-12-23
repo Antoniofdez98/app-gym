@@ -27,7 +27,7 @@ test('un color que ya se ve bien no se toca', () => {
   assert.equal(brandColors('#FFD500', themes.claro).primary, '#FFD500');
   assert.equal(brandColors('#FFD500', themes.oscuro).primary, '#FFD500');
   assert.notEqual(brandColors('#000000', themes.oscuro).primary, '#000000');
-  assert.equal(inkOn('#FFD500'), '#101214');
+  assert.equal(inkOn('#FFD500'), '#16233F');
 });
 
 test('parseHex', () => {

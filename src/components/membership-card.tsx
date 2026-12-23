@@ -23,9 +23,9 @@ export function UsageBar({ membership: m }: { membership: Membership }) {
   const total = m.credits ?? (m.current ? m.weekly_limit : null);
   if (!total || total > 24) return null;
   return (
-    <View aria-hidden style={{ flexDirection: 'row', gap: 4 }}>
+    <View aria-hidden style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap' }}>
       {Array.from({ length: total }, (_, i) => (
-        <View key={i} style={{ flex: 1, height: 10, borderRadius: 3, backgroundColor: i < m.used ? colors.text : colors.border }} />
+        <View key={i} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: i < m.used ? colors.text : colors.border }} />
       ))}
     </View>
   );

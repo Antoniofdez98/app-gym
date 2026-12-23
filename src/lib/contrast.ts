@@ -1,5 +1,5 @@
 /** Cuentas de color sin nada de la interfaz, para poder probarlas. Los colores son `#RRGGBB`. */
-export const INK = '#101214';
+export const INK = '#16233F';
 export const WHITE = '#FFFFFF';
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

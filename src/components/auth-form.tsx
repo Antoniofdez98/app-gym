@@ -8,12 +8,12 @@ import { INK, inkOn, WHITE } from '@/lib/contrast';
 import { useGymByCode, useGymLogo } from '@/lib/queries';
 import { BrandContext, useColors } from '@/theme';
 
-import { LoadedBar, LogoTile } from './brand';
+import { LogoTile, Wordmark } from './brand';
 import { styles as ui, Txt, useWide } from './ui';
 
 /**
  * Las pantallas de fuera del box: portada y formulario. La portada lleva el logo y el color del gimnasio
- * (el de `code`, o el de la ficha en uso); si no hay, es oscura y con la barra cargada.
+ * (el de `code`, o el de la ficha en uso); si no hay, es la de la marca: el disco, apoyado en el borde.
  */
 export function AuthForm({ code, title, intro, children }: { code?: string; title: string; intro?: string; children: ReactNode }) {
   const colors = useColors();
@@ -24,7 +24,6 @@ export function AuthForm({ code, title, intro, children }: { code?: string; titl
   const own = useGymLogo(profile?.gyms).data;
   const gym = code ? found : profile?.gyms;
   const logo = code ? found?.logo : own;
-  // Los discos de la barra solo se ven bien sobre la tinta.
   const cover = (logo && gym?.brand_color) || INK;
   const ink = inkOn(cover);
   return (
@@ -32,10 +31,12 @@ export function AuthForm({ code, title, intro, children }: { code?: string; titl
       {/* En el móvil la barra de estado cae sobre la portada, que no cambia con el tema. */}
       {!wide && <StatusBar style={ink === WHITE ? 'light' : 'dark'} />}
       <View style={[styles.cover, { backgroundColor: cover }, wide ? styles.coverWide : { height: 128 + insets.top, paddingTop: insets.top }]}>
-        <Txt variant={wide ? 'display' : 'title'} accessibilityRole="text" style={{ flexShrink: 1, color: ink }}>{gym?.name ?? 'Barzen'}</Txt>
+        {gym
+          ? <Txt variant={wide ? 'display' : 'title'} accessibilityRole="text" style={{ flexShrink: 1, color: ink }}>{gym.name}</Txt>
+          : <Wordmark size={wide ? 64 : 38} color={ink} />}
         {logo
           ? <View style={wide ? undefined : styles.logo}><LogoTile image={logo} onDark={!!gym?.logo_dark} height={wide ? 160 : 72} maxWidth={wide ? 360 : 150} /></View>
-          : <View style={wide ? styles.barWide : styles.bar}><LoadedBar height={wide ? 380 : 92} /></View>}
+          : <View style={[styles.disc, wide && styles.discWide, { backgroundColor: colors.spark }]} />}
       </View>
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.content, wide && { flexGrow: 1, justifyContent: 'center' }, { paddingBottom: 32 + insets.bottom }]}>
@@ -53,7 +54,7 @@ const styles = StyleSheet.create({
   cover: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 24, gap: 16, overflow: 'hidden' },
   coverWide: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', padding: 48 },
   logo: { marginRight: 24 },
-  bar: { marginRight: -10 },
-  barWide: { alignSelf: 'flex-end', marginRight: -48 },
+  disc: { position: 'absolute', right: 28, bottom: 0, width: 84, height: 84, borderRadius: 42 },
+  discWide: { right: 48, width: 340, height: 340, borderRadius: 170 },
   content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 24, paddingTop: 28, gap: 24 },
 });

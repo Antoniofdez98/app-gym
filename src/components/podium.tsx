@@ -43,5 +43,5 @@ export function Podium<T extends RankingRow>({ rows, score }: { rows: T[]; score
 const styles = StyleSheet.create({
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   place: { flex: 1, alignItems: 'center', gap: 6 },
-  step: { alignSelf: 'stretch', borderRadius: 12, borderWidth: 1, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  step: { alignSelf: 'stretch', borderRadius: 20, borderWidth: 1, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
 });

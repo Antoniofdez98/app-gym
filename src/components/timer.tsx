@@ -161,6 +161,6 @@ function silentPlay(player: AudioPlayer) {
 }
 
 const styles = StyleSheet.create({
-  face: { borderRadius: 20, borderWidth: 1, padding: 16, alignItems: 'center', justifyContent: 'center' },
+  face: { borderRadius: 26, borderWidth: 1, padding: 16, alignItems: 'center', justifyContent: 'center' },
   strip: { flexGrow: 1, paddingVertical: 8 },
 });

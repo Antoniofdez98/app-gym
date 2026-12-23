@@ -18,9 +18,9 @@ type Variant = 'display' | 'title' | 'heading' | 'body' | 'strong' | 'small';
 type Tone = 'text' | 'muted' | 'primary' | 'danger' | 'success' | 'warning';
 
 const variants: Record<Variant, TextStyle> = {
-  display: { fontFamily: fonts.display, fontSize: 46, lineHeight: 46 },
-  title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34 },
-  heading: { fontFamily: fonts.displaySemibold, fontSize: 25, lineHeight: 28 },
+  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.8 },
+  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.5 },
+  heading: { fontFamily: fonts.displaySemibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 },
   strong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
@@ -148,7 +148,7 @@ export function List({ children }: { children: ReactNode }) {
   const colors = useColors();
   const rows = (Array.isArray(children) ? children.flat(2) : [children]).filter(Boolean);
   return (
-    <View style={{ borderRadius: 16, backgroundColor: colors.surface, paddingHorizontal: 16 }}>
+    <View style={{ borderRadius: 22, backgroundColor: colors.surface, paddingHorizontal: 16 }}>
       {rows.map((row, i) => (
         <View key={row.key ?? i} style={i > 0 && { borderTopWidth: 1, borderColor: colors.border }}>{row}</View>
       ))}
@@ -431,19 +431,19 @@ export const styles = StyleSheet.create({
   footer: { paddingTop: 12, paddingBottom: 12, gap: 8 },
   stack: { gap: 28 },
   form: { gap: 18 },
-  card: { borderRadius: 16, padding: 16, gap: 14 },
+  card: { borderRadius: 22, padding: 16, gap: 14 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
   fields: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { minHeight: 52, borderRadius: 12, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
-  buttonSmall: { minHeight: 44, borderRadius: 10, paddingHorizontal: 14 },
-  icon: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 50, minWidth: 0, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, fontFamily: fonts.regular, fontSize: 16 },
+  button: { minHeight: 52, borderRadius: 26, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  buttonSmall: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16 },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 50, minWidth: 0, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 16 },
   chip: { minHeight: 44, minWidth: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
-  segments: { flexDirection: 'row', borderRadius: 12, padding: 4, gap: 4 },
-  segment: { flex: 1, minHeight: 44, borderRadius: 9, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 1, alignItems: 'center', justifyContent: 'center' },
-  tag: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  notice: { borderRadius: 12, padding: 14 },
+  segments: { flexDirection: 'row', borderRadius: 26, padding: 4, gap: 4 },
+  segment: { flex: 1, minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 1, alignItems: 'center', justifyContent: 'center' },
+  tag: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
+  notice: { borderRadius: 18, padding: 14 },
 });

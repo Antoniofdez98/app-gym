@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useAuth, useGym } from '@/lib/auth';
 import { useColors } from '@/theme';
 
-import { GymLogo, LoadedBar } from './brand';
+import { GymLogo, Mark } from './brand';
 import { Activity, ArrowLeft, CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, FileText, MapIcon, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
 import { Avatar, Txt } from './ui';
 
@@ -42,7 +42,7 @@ export function Sidebar() {
     <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
         <View style={[styles.brand, !!gym.logo_at && { flexDirection: 'column', alignItems: 'flex-start' }]}>
-          <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><LoadedBar height={24} /></View>} />
+          <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><Mark height={25} bar="#FFFFFF" /></View>} />
           <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={!gym.logo_at && { flex: 1 }}>{gym.name}</Txt>
         </View>
         {MAIN.map((item) => <Entry key={item.label} {...item} />)}
@@ -62,7 +62,7 @@ export function PlatformSidebar() {
     <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
         <View style={styles.brand}>
-          <View style={styles.mark}><LoadedBar height={24} /></View>
+          <View style={styles.mark}><Mark height={25} bar="#FFFFFF" /></View>
           <Txt variant="heading" accessibilityRole="text" style={{ flex: 1 }}>Panel de la app</Txt>
         </View>
         {PLATFORM.map((item) => <Entry key={item.label} {...item} />)}
@@ -94,7 +94,7 @@ function Entry({ href, label, icon: Icon, under = [], inner, person }: Item & { 
 const styles = StyleSheet.create({
   bar: { width: 244 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 22, paddingTop: 8, paddingHorizontal: 4 },
-  mark: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#101214', alignItems: 'center', justifyContent: 'center' },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, borderRadius: 11, paddingHorizontal: 12 },
+  mark: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#16233F', alignItems: 'center', justifyContent: 'center' },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, borderRadius: 23, paddingHorizontal: 14 },
   inner: { minHeight: 40, marginLeft: 20 },
 });

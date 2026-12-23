@@ -62,7 +62,7 @@ export function DateField({ label, value, onChange, min }: { label: string; valu
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(0,0,0,0.55)' },
-  dialog: { borderWidth: 1, width: '100%', maxWidth: 360, borderRadius: 18, padding: 14, gap: 12 },
+  dialog: { borderWidth: 1, width: '100%', maxWidth: 360, borderRadius: 26, padding: 14, gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 46, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  cell: { width: `${100 / 7}%`, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });
