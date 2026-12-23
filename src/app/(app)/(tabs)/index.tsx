@@ -2,8 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Announcements } from '@/components/announcements';
 import { GymLogo } from '@/components/brand';
 import { ClassRow, NextClass } from '@/components/class-row';
+import { ConsistencySection } from '@/components/consistency';
 import { usage, UsageBar } from '@/components/membership-card';
 import { PushOffer } from '@/components/notifications';
 import { Button, Columns, Empty, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
@@ -30,6 +32,7 @@ export default function Classes() {
       <Columns asideFirst
         main={(
           <>
+            <Announcements />
             <PushOffer>Te avisamos si entras desde la lista de espera o si anulan tu clase, y te recordamos las que tienes.</PushOffer>
             <Segments label="Qué clases ver" value={view} onChange={(value) => router.setParams({ view: value })}
               options={[{ value: 'all', label: 'Horario' }, { value: 'mine', label: 'Mis reservas' }]} />
@@ -115,6 +118,7 @@ function Mine({ query, now }: { query: ReturnType<typeof useMySessions>; now: Da
   return (
     <>
       <QueryState query={query} />
+      <ConsistencySection />
       {query.data && (
         <Section title="Próximas">
           {next.length === 0 && (

@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 
 import type { Absence } from './absences';
 import { useAuth, useGym } from './auth';
+import type { Consistency } from './consistency';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
-import { listText, type Day } from './format';
+import { listText, today, type Day } from './format';
 import type { PlanOptions, PlanSession } from './planner/generate';
 import { supabase } from './supabase';
 
@@ -304,6 +305,61 @@ export const useAttendance = (profile: string) =>
       (await supabase.rpc('get_attendance', { p_profile: profile }).throwOnError()).data[0] as { last_visit: Day | null; last_30_days: number },
   });
 
+/** A quién se puede renovar la mensualidad de una vez. */
+export const useRenewals = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'renewals'],
+    queryFn: async () => (await supabase.rpc('get_renewals', { p_gym: gym }).throwOnError()).data,
+  });
+};
+
+/** Los avisos del gimnasio que siguen a la vista, del más nuevo al más antiguo. */
+export const useAnnouncements = () => {
+  const { id: gym, timezone } = useGym();
+  const day = today(timezone);
+  return useQuery({
+    queryKey: ['announcements', gym, day],
+    queryFn: async () =>
+      (
+        await supabase
+          .from('announcements')
+          .select()
+          .eq('gym_id', gym)
+          .gte('visible_until', day)
+          .order('created_at', { ascending: false })
+          .throwOnError()
+      ).data,
+  });
+};
+
+/** Todas las marcas de esta persona, de la más nueva a la más antigua. */
+export const useRecords = () => {
+  const profile = useAuth().profile!.id;
+  return useQuery({
+    queryKey: ['personal_records', profile],
+    queryFn: async () =>
+      (
+        await supabase
+          .from('personal_records')
+          .select()
+          .eq('profile_id', profile)
+          .order('day', { ascending: false })
+          .order('created_at', { ascending: false })
+          .throwOnError()
+      ).data,
+  });
+};
+
+export const useConsistency = () => {
+  const profile = useAuth().profile!.id;
+  return useQuery({
+    queryKey: ['sessions', 'consistency', profile],
+    queryFn: async () =>
+      ((await supabase.rpc('get_consistency', { p_profile: profile }).throwOnError()).data[0] ?? null) as Consistency | null,
+  });
+};
+
 export const useCoaches = () => {
   const gym = useGym().id;
   return useQuery({
@@ -376,6 +432,14 @@ export const api = {
     supabase.from('plans').update({ active: false }).eq('id', id).throwOnError(),
   assignMembership: async (args: Functions['assign_membership']['Args']) =>
     supabase.rpc('assign_membership', args).throwOnError(),
+  /** Devuelve cuántas ha renovado. */
+  renewMemberships: async (p: { gym: string; profiles: string[] }) =>
+    (await supabase.rpc('renew_memberships', { p_gym: p.gym, p_profiles: p.profiles }).throwOnError()).data,
+  postAnnouncement: async (p: { gym: string; title: string; body: string; until: Day }) =>
+    supabase.rpc('post_announcement', { p_gym: p.gym, p_title: p.title, p_body: p.body, p_until: p.until }).throwOnError(),
+  removeAnnouncement: async (id: string) => supabase.rpc('remove_announcement', { p_id: id }).throwOnError(),
+  addRecord: async (row: TablesInsert<'personal_records'>) => supabase.from('personal_records').insert(row).throwOnError(),
+  deleteRecord: async (id: string) => supabase.from('personal_records').delete().eq('id', id).throwOnError(),
   updateMembership: async ({ id, ...values }: { id: string; paid?: boolean; paid_with?: PaidWith; ends_on?: Day }) =>
     supabase.from('memberships').update(values).eq('id', id).throwOnError(),
   deleteMembership: async (id: string) => supabase.from('memberships').delete().eq('id', id).throwOnError(),

@@ -59,7 +59,11 @@
           "microphonePermission": false
         }
       ],
-      ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }]
+      ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }],
+      [
+        "expo-audio",
+        { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -32,6 +32,8 @@ export default function AppLayout() {
           <Stack.Screen name="bookings" options={{ headerShown: false }} />
           <Stack.Screen name="class/[id]" options={{ title: 'Clase' }} />
           <Stack.Screen name="wod/[id]" options={{ title: 'WOD' }} />
+          <Stack.Screen name="record/[id]" options={{ title: 'Tu marca' }} />
+          <Stack.Screen name="timer" options={{ title: 'Cronómetro' }} />
           <Stack.Screen name="planning/[id]" options={{ title: 'Tu planning' }} />
           <Stack.Screen name="board" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Protected guard={isStaff}>
@@ -42,6 +44,8 @@ export default function AppLayout() {
             <Stack.Screen name="manage/members" options={{ title: 'Socios' }} />
             <Stack.Screen name="manage/inactive" options={{ title: 'Dejan de venir' }} />
             <Stack.Screen name="manage/member/[id]" options={{ title: 'Ficha de socio' }} />
+            <Stack.Screen name="manage/renew" options={{ title: 'Renovar tarifas' }} />
+            <Stack.Screen name="manage/news" options={{ title: 'Avisos a los socios' }} />
             <Stack.Screen name="manage/import" options={{ title: 'Importar socios' }} />
             <Stack.Screen name="manage/plans" options={{ title: 'Tarifas' }} />
             <Stack.Screen name="manage/schedule" options={{ title: 'Horario semanal' }} />

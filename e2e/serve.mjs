@@ -7,7 +7,7 @@ import { extname, join, resolve } from 'node:path';
 const root = resolve('dist');
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm',
+  '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.wav': 'audio/wav', '.wasm': 'application/wasm',
 };
 const headers = readFileSync('public/_headers', 'utf8').split('\n')
   .map((line) => line.match(/^ {2}([\w-]+): (.+)$/)).filter(Boolean)
