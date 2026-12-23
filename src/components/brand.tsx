@@ -1,32 +1,33 @@
 import type { ReactNode } from 'react';
 import { Image, Text, View } from 'react-native';
-import Svg, { Circle, Rect } from 'react-native-svg';
+import Svg, { Line, Rect } from 'react-native-svg';
 
 import type { Gym } from '@/lib/auth';
 import { INK, pngRatio, WHITE } from '@/lib/contrast';
 import { useGymLogo } from '@/lib/queries';
 import { fonts, useColors } from '@/theme';
 
-/**
- * El símbolo: una barra y un disco, que juntos son la «b» de Barzen. La barra es la del box y la del barre;
- * el disco, el que se carga, la pelota de pilates y la calma del «zen».
- */
-export function Mark({ height, bar, disc }: { height: number; bar?: string; disc?: string }) {
+/** El símbolo: la «z» de Barzen, hecha con dos barras y una diagonal. */
+export function Mark({ height, bars, diagonal }: { height: number; bars?: string; diagonal?: string }) {
   const colors = useColors();
+  const fill = bars ?? colors.text;
   return (
-    <Svg aria-hidden width={height * 0.84} height={height} viewBox="0 0 63 75">
-      <Rect x={0} y={0} width={12.5} height={75} rx={6.25} fill={bar ?? colors.text} />
-      <Circle cx={36.5} cy={48} r={18} strokeWidth={17} fill="none" stroke={disc ?? colors.spark} />
+    <Svg aria-hidden width={height * 69 / 67} height={height} viewBox="0 0 69 67">
+      <Line x1={60.5} y1={8.5} x2={8.5} y2={58.5} strokeWidth={17} stroke={diagonal ?? colors.spark} />
+      <Rect width={69} height={17} rx={8.5} fill={fill} />
+      <Rect y={50} width={69} height={17} rx={8.5} fill={fill} />
     </Svg>
   );
 }
 
-/** El nombre: el símbolo hace de «b». */
-export function Wordmark({ size, color, disc }: { size: number; color: string; disc?: string }) {
+/** El nombre, con el símbolo en el sitio de la «z». */
+export function Wordmark({ size, color, diagonal }: { size: number; color: string; diagonal?: string }) {
+  const text = { color, fontFamily: fonts.semibold, fontSize: size, lineHeight: size, letterSpacing: -size * 0.02, marginBottom: -size * 0.135 };
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel="Barzen" style={{ flexDirection: 'row', alignItems: 'flex-end', gap: size * 0.025 }}>
-      <Mark height={size * 0.75} bar={color} disc={disc} />
-      <Text style={{ color, fontFamily: fonts.semibold, fontSize: size, lineHeight: size, letterSpacing: -size * 0.02, marginBottom: -size * 0.135 }}>arzen</Text>
+    <View accessible accessibilityRole="image" accessibilityLabel="Barzen" style={{ flexDirection: 'row', alignItems: 'flex-end', gap: size * 0.07 }}>
+      <Text style={text}>bar</Text>
+      <Mark height={size * 0.53} bars={color} diagonal={diagonal} />
+      <Text style={text}>en</Text>
     </View>
   );
 }

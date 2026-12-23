@@ -5,9 +5,9 @@ import { brandColors, inkOn } from '@/lib/contrast';
 
 export { inkOn };
 
-// La interfaz es azul noche sobre blanco, con un solo color de marca, el del disco (`spark`). El resto se
-// reserva para las actividades, los avisos
-// y el del gimnasio, si ha elegido uno, que sustituye a la tinta en `primary` y sus compañeros.
+// La interfaz es azul noche sobre blanco, con un solo color de marca (`spark`): el de la diagonal del logo y
+// el del disco. El resto se reserva para las actividades, los avisos y el del gimnasio, si ha elegido uno, que
+// sustituye a la tinta en `primary` y sus compañeros.
 const light = {
   background: '#FFFFFF',
   surface: '#F3F5F9',

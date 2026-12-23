@@ -42,7 +42,7 @@ export function Sidebar() {
     <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
         <View style={[styles.brand, !!gym.logo_at && { flexDirection: 'column', alignItems: 'flex-start' }]}>
-          <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><Mark height={25} bar="#FFFFFF" /></View>} />
+          <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><Mark height={22} bars="#FFFFFF" /></View>} />
           <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={!gym.logo_at && { flex: 1 }}>{gym.name}</Txt>
         </View>
         {MAIN.map((item) => <Entry key={item.label} {...item} />)}
@@ -62,7 +62,7 @@ export function PlatformSidebar() {
     <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
         <View style={styles.brand}>
-          <View style={styles.mark}><Mark height={25} bar="#FFFFFF" /></View>
+          <View style={styles.mark}><Mark height={22} bars="#FFFFFF" /></View>
           <Txt variant="heading" accessibilityRole="text" style={{ flex: 1 }}>Panel de la app</Txt>
         </View>
         {PLATFORM.map((item) => <Entry key={item.label} {...item} />)}

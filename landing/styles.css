@@ -1,4 +1,4 @@
-/* Mismo estilo que la app: azul noche y blanco, con la barra y el disco de la marca. */
+/* Mismo estilo que la app: azul noche y blanco, con las barras y el disco de la marca. */
 @font-face { font-family: Figtree; font-weight: 400; font-display: swap; src: url(fonts/Figtree_400Regular.woff2) format('woff2'); }
 @font-face { font-family: Figtree; font-weight: 700; font-display: swap; src: url(fonts/Figtree_700Bold.woff2) format('woff2'); }
 @font-face { font-family: Figtree; font-weight: 800; font-display: swap; src: url(fonts/Figtree_800ExtraBold.woff2) format('woff2'); }
