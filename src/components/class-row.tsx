@@ -17,7 +17,9 @@ const freeText = (session: GymSession) => {
 export function Seats({ session, height = 8 }: { session: GymSession; height?: number }) {
   const colors = useColors();
   const { capacity, occupied, color } = session;
-  if (capacity > 24) {
+  // Con muchas plazas o poco sitio los discos no se distinguen.
+  const narrow = useWindowDimensions().width < 360;
+  if (capacity > (narrow ? 12 : 24)) {
     return (
       <View aria-hidden style={{ height, borderRadius: height, overflow: 'hidden', backgroundColor: colors.sunken }}>
         <View style={{ height, width: `${Math.min(100, (occupied / capacity) * 100)}%`, backgroundColor: color }} />
@@ -89,13 +91,13 @@ export function ClassRow({ session, day }: { session: GymSession; day?: string }
     <View style={[styles.container, { borderColor: colors.border }]}>
       <View style={styles.row}>
         <Link href={{ pathname: '/class/[id]', params: { id: session.id } }} asChild>
-          <Pressable
-            style={StyleSheet.flatten([styles.main, past && { opacity: 0.6 }])}>
-            <Txt variant="title" accessibilityRole="text" numberOfLines={1} style={styles.time}>{session.start_time}</Txt>
-            <View style={[styles.stripe, { backgroundColor: session.color }]} />
+          <Pressable style={styles.main}>
+            {/* Lo pasado va en gris, no transparente: así se sigue leyendo. */}
+            <Txt variant="title" tone={past ? 'muted' : 'text'} accessibilityRole="text" numberOfLines={1} style={styles.time}>{session.start_time}</Txt>
+            <View style={[styles.stripe, { backgroundColor: session.color, opacity: past ? 0.5 : 1 }]} />
             <View style={{ flex: 1, gap: 2 }}>
               {day && <Txt variant="small" tone="muted">{day}</Txt>}
-              <Txt variant="strong" style={{ fontSize: 17 }}>{session.class_name}</Txt>
+              <Txt variant="strong" tone={past ? 'muted' : 'text'} style={{ fontSize: 17 }}>{session.class_name}</Txt>
               {!!session.coach_name && <Txt variant="small" tone="muted">{session.coach_name}</Txt>}
               <View style={styles.row}><StatusTag session={session} /></View>
               {!past && (

@@ -9,6 +9,7 @@ import { Timer } from '@/components/icons';
 import { TimerPanel } from '@/components/timer';
 import { Button, Empty, QueryState, styles, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
+import { usePageTitle } from '@/lib/page-title';
 import { toWod } from '@/lib/planner/generate';
 import { useWod, useWorkoutPlan } from '@/lib/queries';
 import { DarkContext, useColors, wideLayout } from '@/theme';
@@ -33,8 +34,9 @@ function BoardView() {
   const shown = params.wod ? wod.data : session && toWod(plan.data!.options, session);
   const query = params.wod ? wod : plan;
   const asked = !!(params.wod || params.plan);
+  usePageTitle('Pizarra');
   return (
-    <View style={{
+    <View role="main" style={{
       flex: 1, backgroundColor: colors.background, gap: 12, padding: 16,
       paddingTop: insets.top + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16,
     }}>
@@ -77,7 +79,8 @@ function Board({ text, width }: { text: string; width: number }) {
   const cards = parts.some((part) => HEADING.test(part)) ? parts : [text];
   const line = { fontSize: size, lineHeight: size * 1.35 };
   return (
-    <ScrollView onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setNeeded(h)}
+    // Sin botones dentro, el teclado solo puede desplazarla si se llega a ella con el tabulador.
+    <ScrollView tabIndex={0} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setNeeded(h)}
       contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: insets.bottom }}>
       {cards.map((part, i) => {
         const lines = part.split('\n');

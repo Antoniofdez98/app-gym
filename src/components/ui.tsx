@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/lib/errors';
 import { listText } from '@/lib/format';
+import { usePageTitle } from '@/lib/page-title';
 import { columnsLayout, fonts, useColors, wideLayout, type Colors } from '@/theme';
 
 import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff } from './icons';
@@ -46,8 +47,9 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
  * El marco de cada pantalla. Las que se abren encima de otra llevan `sub`: en el móvil el título
  * y la flecha los pone la barra nativa; con el menú a la izquierda, los pone esta.
  */
-export function Screen({ title, sub, action, footer, columns, onRefresh, children }: {
-  title?: string; sub?: boolean; action?: ReactNode;
+export function Screen({ title, page = title, sub, action, footer, columns, onRefresh, children }: {
+  title?: string; /** El nombre de la pestaña del navegador, si la pantalla no lleva título. */ page?: string;
+  sub?: boolean; action?: ReactNode;
   /** Se queda fijo abajo: la acción principal, siempre a mano. */
   footer?: ReactNode;
   /** Deja sitio para dos columnas (`Columns`). */
@@ -59,8 +61,9 @@ export function Screen({ title, sub, action, footer, columns, onRefresh, childre
   const wide = useWide();
   const width = [styles.screen, wide && styles.screenWide, columns && { maxWidth: 1160 }];
   const showTitle = title && (!sub || wide);
+  usePageTitle(page);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View role="main" style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
         contentContainerStyle={[width, !!title && !sub && { paddingTop: insets.top + (wide ? 32 : 16) }, sub && !footer && { paddingBottom: 40 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"

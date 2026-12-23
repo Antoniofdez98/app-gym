@@ -5,6 +5,19 @@ import { expect, test } from '@playwright/test';
 
 test.skip(!existsSync('dist/boxes.html'), 'compilada sin los datos del responsable');
 
+test('las páginas llevan la política de seguridad, la imagen para compartir y su título', async ({ page, request }) => {
+  for (const [path, image] of [['/', '/share.png'], ['/boxes', '/boxes-files/share.png']]) {
+    const html = await (await request.get(path)).text();
+    expect(html).toContain('http-equiv="Content-Security-Policy"');
+    expect(html).toMatch(new RegExp(`og:image" content="[^"]*${image}"`));
+    expect((await request.get(image)).headers()['content-type']).toBe('image/png');
+  }
+  await page.goto('/sign-in');
+  await expect(page).toHaveTitle('Entra y reserva tu clase · Barzen');
+  await page.getByRole('button', { name: 'Crear una cuenta' }).click();
+  await expect(page).toHaveTitle('Crea tu cuenta · Barzen');
+});
+
 test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));

@@ -2,18 +2,17 @@
 //
 //   node landing/build.mjs             en `dist/`, junto a la app. Sin los datos de quien responde no la publica.
 //   node landing/build.mjs --preview   en `dist-landing/`, para verla: con datos de ejemplo y sin enviar nada.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
+import { loadEnv } from '../scripts/env.mjs';
+
 const preview = process.argv.includes('--preview');
 const root = join(import.meta.dirname, '..');
-// Los mismos archivos y el mismo orden que Expo. Lo que ya está definido manda.
-for (const file of ['.env.production.local', '.env.local', '.env.production', '.env']) {
-  if (existsSync(join(root, file))) process.loadEnvFile(join(root, file));
-}
+loadEnv(root);
 
 const names = ['LANDING_OWNER', 'LANDING_EMAIL', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
 const missing = names.filter((name) => !process.env[name]?.trim());
@@ -30,7 +29,7 @@ const out = join(root, preview ? 'dist-landing' : 'dist');
 const files = join(out, 'boxes-files');
 rmSync(files, { recursive: true, force: true });
 mkdirSync(files, { recursive: true });
-for (const name of ['img', 'fonts', 'styles.css']) cpSync(join(root, 'landing', name), join(files, name), { recursive: true });
+for (const name of ['img', 'fonts', 'styles.css', 'share.png']) cpSync(join(root, 'landing', name), join(files, name), { recursive: true });
 cpSync(join(root, 'assets/images/icon.png'), join(files, 'icon.png'));
 
 // Los módulos quedan todos en la misma carpeta y se importan como .js.

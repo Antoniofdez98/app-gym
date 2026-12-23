@@ -36,7 +36,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
   const changed = name.trim() !== profile.full_name || phone.trim() !== (profile.phone ?? '');
 
   return (
-    <Screen title={profile.full_name} columns onRefresh={memberships.refetch}>
+    <Screen title={profile.full_name} page="Perfil" columns onRefresh={memberships.refetch}>
       <Columns
         main={(
           <>

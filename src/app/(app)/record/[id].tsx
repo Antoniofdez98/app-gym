@@ -22,9 +22,9 @@ export default function RecordScreen() {
   const exercise = recordExercise(id);
   const records = useRecords();
   const rows = records.data?.filter((r) => r.exercise === id) ?? [];
-  if (!exercise) return <Screen sub><Empty>Este ejercicio no existe.</Empty></Screen>;
+  if (!exercise) return <Screen sub page="Tu marca"><Empty>Este ejercicio no existe.</Empty></Screen>;
   return (
-    <Screen sub columns onRefresh={records.refetch}>
+    <Screen sub page="Tu marca" columns onRefresh={records.refetch}>
       <View style={{ gap: 4 }}>
         <Txt variant="display">{exercise.name}</Txt>
         {!!exercise.detail && <Txt tone="muted">{exercise.detail}</Txt>}
