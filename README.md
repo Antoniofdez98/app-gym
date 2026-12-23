@@ -100,7 +100,7 @@ Cobros online (opcionales en cada gimnasio, con [Stripe](https://stripe.com/es))
 `landing/` es la página que presenta la app a otros gimnasios, con el generador funcionando y un formulario de contacto. No es una pantalla de Expo Router: es HTML ya escrito, para que cargue rápido y la lean los buscadores y las vistas previas de los enlaces.
 
 - **Verla:** `npm run landing:preview` la deja en `dist-landing/`, con un responsable de ejemplo y sin enviar nada. Sírvela con `python3 -m http.server -d dist-landing` y abre `/boxes.html`.
-- **Publicarla:** `npm run build:web` la añade a `dist/` solo si están el responsable, su NIF y dirección, y el correo (`LANDING_…` en `.env.example`). Sin ellos, la web sale sin la página.
+- **Publicarla:** `npm run build:web` la añade a `dist/` solo si están el responsable y el correo (`LANDING_…` en `.env.example`). Sin ellos, la web sale sin la página. Si faltan el NIF y la dirección, el aviso legal dice que están pendientes: la ley los exige, así que complétalos cuanto antes con `LANDING_OWNER_DETAILS`. Para cambiar cualquiera de estos datos basta con volver a compilar y desplegar.
 - **Solicitudes:** llegan a `contact_requests` y solo las ve quien lleva la plataforma, en Perfil, «Gestionar los boxes». La app no avisa por correo ni al móvil: Perfil muestra cuántas hay sin responder. Se borran al año, como dice el texto de privacidad. Si cambias el plazo o la región del servidor, cambia también ese texto.
 - **Imágenes (`landing/img/`):** los fondos (`fondo-…` y la pared de `pizarra`) están generados con la IA de Canva y la barra de la portada (`portada`, `portada-movil`) es un modelo 3D hecho con Blender. No llevan personas ni marcas, y la página dice que están hechos por ordenador. Las pantallas son capturas de la app con datos inventados: rehazlas si la app cambia de aspecto.
 - **Lo que dice tiene que ser verdad:** las apps de las tiendas, los avisos y el cobro online salen como «en preparación», y no hay precio. Cámbialo en `landing/index.html` cuando deje de ser así.
@@ -160,7 +160,7 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
 4. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. En EAS Hosting (`npx eas-cli deploy --prod`) las rutas funcionan, pero no se aplican esas cabeceras: sirve para probar, no para la versión definitiva. `asyncRoutes` está desactivado en `app.json` porque ese alojamiento no sirve los archivos con corchetes en el nombre. Necesita las variables de `.env.example`.
 
-   La página para vender la app a otros boxes va en la misma web, en `/boxes`, y solo se publica si defines los tres `LANDING_…` de `.env.example`. Mira «Página para otros boxes».
+   La página para vender la app a otros boxes va en la misma web, en `/boxes`, y solo se publica si defines `LANDING_OWNER` y `LANDING_EMAIL`, de `.env.example`. Mira «Página para otros boxes».
 
 5. **Android e iOS.** Con una cuenta de Expo, más las de Google Play y Apple Developer. Las variables de `.env.example` se definen en EAS (`npx eas-cli env:create`).
 

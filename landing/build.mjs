@@ -15,11 +15,15 @@ for (const file of ['.env.production.local', '.env.local', '.env.production', '.
   if (existsSync(join(root, file))) process.loadEnvFile(join(root, file));
 }
 
-const names = ['LANDING_OWNER', 'LANDING_OWNER_DETAILS', 'LANDING_EMAIL', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
+const names = ['LANDING_OWNER', 'LANDING_EMAIL', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
 const missing = names.filter((name) => !process.env[name]?.trim());
 if (missing.length && !preview) {
   console.log(`Página para boxes: no se publica. Falta ${missing.join(', ')} (mira .env.example).`);
   process.exit(0);
+}
+
+if (!preview && !process.env.LANDING_OWNER_DETAILS?.trim()) {
+  console.warn('Página para boxes: el aviso legal sale incompleto. Falta LANDING_OWNER_DETAILS (NIF y dirección), que la ley exige.');
 }
 
 const out = join(root, preview ? 'dist-landing' : 'dist');
@@ -42,7 +46,7 @@ const { boardHtml, modalities } = await import(pathToFileURL(join(files, 'board.
 rmSync(join(files, 'package.json'));
 
 const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const value = (name, example) => escape(preview ? example : process.env[name].trim());
+const value = (name, example) => escape(preview ? example : process.env[name]?.trim() || example);
 const chips = (name, options, chosen) => options.map(([key, label]) =>
   `<label class="chip"><input type="radio" name="${name}" value="${key}"${key === chosen ? ' checked' : ''}><span>${label}</span></label>`).join('\n        ');
 /** El alto de una imagen WebP (formato VP8), para que la página no salte al cargarla. */
@@ -56,7 +60,7 @@ const values = {
   url: preview ? '' : value('EXPO_PUBLIC_SUPABASE_URL').replace(/\/+$/, ''),
   key: preview ? '' : value('EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'),
   owner: value('LANDING_OWNER', 'Nombre del responsable (pendiente)'),
-  'owner-details': value('LANDING_OWNER_DETAILS', 'NIF y dirección (pendientes)').replace(/\.$/, ''),
+  'owner-details': value('LANDING_OWNER_DETAILS', 'NIF y dirección: pendientes de publicar').replace(/\.$/, ''),
   'email-link': `<a href="mailto:${email}">${email}</a>`,
   modalities: chips('modality', modalities, 'crossfit'),
   minutes: chips('minutes', ['45', '60', '75'].map((n) => [n, `${n} min`]), '60'),
