@@ -24,7 +24,7 @@ type Auth = {
   isAdmin: boolean;
   isPlatformAdmin: boolean;
   selectGym: (gymId: string) => void;
-  refresh: () => Promise<unknown>;
+  refresh: () => Promise<{ data?: { profiles: Profile[] } }>;
   signOut: () => Promise<void>;
 };
 

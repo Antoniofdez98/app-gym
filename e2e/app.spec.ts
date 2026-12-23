@@ -109,6 +109,7 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(page, 'Correo de quien lo administrará').fill(email);
   await button(page, 'Crear box').click();
   const link = (await page.getByText(/^http.*\/invite\//).first().innerText()).trim();
+  await expect(button(page, 'Copiar enlace')).toBeVisible();
 
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(link);
@@ -122,6 +123,20 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(guest, 'Contraseña').fill('una-clave-larga'); // la misma de antes
   await button(guest, 'Guardar contraseña').click();
   await expect(guest.getByText('Gestión').first()).toBeVisible();
+
+  // El box está vacío: la guía dice por dónde empezar y va marcando lo hecho.
+  await expect(guest.getByText('0 de 4 pasos hechos', { exact: false })).toBeVisible();
+  await guest.getByRole('link', { name: /Crea tus actividades/ }).click();
+  await field(guest, 'Nueva actividad').fill('WOD');
+  await button(guest, 'Añadir actividad').click();
+  await field(guest, 'Horas de inicio').fill('18:00'); // con una sola actividad ya viene elegida
+  await button(guest, 'Añadir al horario').click();
+  await expect(guest.getByText('Clases añadidas al horario')).toBeVisible();
+  await guest.goto('/manage');
+  await expect(guest.getByText('2 de 4 pasos hechos', { exact: false })).toBeVisible();
+  await guest.getByRole('link', { name: /Invita a tus socios/ }).click();
+  await expect(guest.getByText(/\/join\/box-/)).toBeVisible();
+  await expect(button(guest, 'Enviar por WhatsApp')).toBeVisible();
 });
 
 test('contraseña olvidada, desde otro dispositivo y con otra cuenta abierta', async ({ page, browser }) => {
@@ -207,6 +222,8 @@ test('cada persona elige qué avisos recibe', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'socio5@demo.test');
   await page.getByRole('link', { name: 'Perfil' }).or(page.getByRole('tab', { name: 'Perfil' })).filter({ visible: true }).first().click();
+  const open = () => button(page, /^Avisos en el móvil/).click(); // en la web están plegados
+  await open();
   const reminder = page.getByRole('checkbox', { name: 'Recordatorio de clase' }).filter({ visible: true });
   await expect(page.getByRole('checkbox', { name: 'Altas por aceptar' })).toHaveCount(0); // solo administración
   for (const checked of [false, true]) {
@@ -214,6 +231,7 @@ test('cada persona elige qué avisos recibe', async ({ page }) => {
     await expect(reminder).toBeChecked({ checked });
     await page.waitForLoadState('networkidle');
     await page.reload();
+    await open();
     await expect(reminder).toBeChecked({ checked });
   }
 });

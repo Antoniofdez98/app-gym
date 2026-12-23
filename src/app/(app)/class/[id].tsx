@@ -5,7 +5,7 @@ import { Seats, StatusTag, useBooking } from '@/components/class-row';
 import { AddMember, EditSession, Roster } from '@/components/session-admin';
 import { Avatar, Button, Columns, Empty, ErrorNotice, List, Notice, QueryState, Row, Screen, Section, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
-import { longDay, plural, today } from '@/lib/format';
+import { cancelLimit, longDay, minutesUntil, plural, today } from '@/lib/format';
 import { useAttendees, useSession, type GymSession } from '@/lib/queries';
 import { fonts, inkOn } from '@/theme';
 
@@ -29,6 +29,10 @@ function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => 
   const color = inkOn(session.color);
   const free = Math.max(0, session.capacity - session.occupied);
   const late = booking.canCancel && session.my_status === 'booked' && session.late_cancel;
+
+  // Quien entró tarde desde la lista de espera puede salir gratis ya pasada la hora: ahí no se dice ninguna.
+  const inTime = booking.canCancel && session.my_status === 'booked' && !session.late_cancel
+    && minutesUntil(session.day, session.start_time, gym.timezone) > gym.cancel_deadline_minutes;
 
   const action = booking.canBook ? (
     <Button title={booking.full ? 'Apuntarme a la lista de espera' : 'Reservar plaza'} kind={isStaff ? 'secondary' : 'primary'} busy={booking.busy} onPress={booking.book} />
@@ -56,6 +60,9 @@ function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => 
       </View>
       <ErrorNotice error={booking.error} />
       {late && <Notice tone="warning">Ya ha pasado el plazo para cancelar: si lo haces, la clase contará como usada.</Notice>}
+      {inTime && (
+        <Txt tone="muted">{`¿No puedes venir? Cancela antes de ${cancelLimit(session.start_time, gym.cancel_deadline_minutes)} y no gastarás la clase.`}</Txt>
+      )}
       {!session.bookable && !session.started && !session.cancelled && (
         <Txt tone="muted">{`Las reservas se abren ${plural(gym.booking_open_days, 'día', 'días')} antes de la clase.`}</Txt>
       )}

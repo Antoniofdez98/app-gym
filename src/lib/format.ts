@@ -145,6 +145,25 @@ export const scoreTypeLabel: Record<ScoreType, string> = {
   none: 'Sin puntuación',
 };
 
+/** El plazo para cancelar, que se guarda en minutos. */
+export function deadlineLabel(minutes: number): string {
+  if (minutes === 0) return 'Hasta que empieza';
+  if (minutes % 1440 === 0) return `${plural(minutes / 1440, 'día', 'días')} antes`;
+  if (minutes % 60 === 0) return `${plural(minutes / 60, 'hora', 'horas')} antes`;
+  return `${minutes} min antes`;
+}
+
+/** Hasta qué hora se cancela sin gastar la clase: «las 17:00», «las 23:00 del día anterior». */
+export function cancelLimit(startTime: string, deadline: number): string {
+  const [hours, minutes] = startTime.split(':').map(Number);
+  const at = hours * 60 + minutes - deadline;
+  const days = -Math.floor(at / 1440);
+  const inDay = at + days * 1440;
+  const hour = Math.floor(inDay / 60);
+  const clock = `${hour === 1 ? 'la' : 'las'} ${String(hour).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`;
+  return clock + ['', ' del día anterior', ' de dos días antes'][days];
+}
+
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Cuántas clases da una tarifa, en su detalle. */
