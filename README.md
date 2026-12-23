@@ -1,4 +1,4 @@
-# App Gym
+# Barzen
 
 App para gestionar boxes y gimnasios: reservas de clases con lista de espera, socios y tarifas, y WOD con ranking. Un solo código para web, Android e iOS.
 

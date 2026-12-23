@@ -32,7 +32,7 @@ export function AuthForm({ code, title, intro, children }: { code?: string; titl
       {/* En el móvil la barra de estado cae sobre la portada, que no cambia con el tema. */}
       {!wide && <StatusBar style={ink === WHITE ? 'light' : 'dark'} />}
       <View style={[styles.cover, { backgroundColor: cover }, wide ? styles.coverWide : { height: 128 + insets.top, paddingTop: insets.top }]}>
-        <Txt variant={wide ? 'display' : 'title'} accessibilityRole="text" style={{ flexShrink: 1, color: ink }}>{gym?.name ?? 'App Gym'}</Txt>
+        <Txt variant={wide ? 'display' : 'title'} accessibilityRole="text" style={{ flexShrink: 1, color: ink }}>{gym?.name ?? 'Barzen'}</Txt>
         {logo
           ? <View style={wide ? undefined : styles.logo}><LogoTile image={logo} onDark={!!gym?.logo_dark} height={wide ? 160 : 72} maxWidth={wide ? 360 : 150} /></View>
           : <View style={wide ? styles.barWide : styles.bar}><LoadedBar height={wide ? 380 : 92} /></View>}
