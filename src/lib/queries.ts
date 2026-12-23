@@ -5,8 +5,9 @@ import type { Absence } from './absences';
 import { useAuth, useGym } from './auth';
 import type { Consistency } from './consistency';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
-import { listText, today, type Day } from './format';
+import { listText, plural, today, type Day } from './format';
 import type { PlanOptions, PlanSession } from './planner/generate';
+import type { PlatformStatus, RoadmapItem } from './platform';
 import { supabase } from './supabase';
 
 type Functions = Database['public']['Functions'];
@@ -210,12 +211,13 @@ export const usePlans = () => {
   });
 };
 
-/** «Incluye WOD y Open Box», o nada si una tarifa vale para todas las actividades. */
+/** «Incluye WOD y Open Box», «No incluye ninguna actividad en marcha» si las suyas se han retirado, o nada si una tarifa vale para todas las actividades. */
 export function usePlanIncludes() {
   const types = useClassTypes().data;
   return (ids: string[] | null) => {
-    const names = types?.filter((t) => ids?.includes(t.id)).map((t) => t.name);
-    return names?.length ? `Incluye ${listText(names)}` : null;
+    if (!ids || !types) return null;
+    const names = types.filter((t) => ids.includes(t.id)).map((t) => t.name);
+    return names.length ? `Incluye ${listText(names)}` : 'No incluye ninguna actividad en marcha';
   };
 }
 
@@ -224,6 +226,21 @@ export const useGyms = () =>
     queryKey: ['gyms'],
     queryFn: async () => (await supabase.rpc('list_gyms').throwOnError()).data,
   });
+
+/** Lo que llega del formulario de la página para boxes. Solo lo lee quien lleva la plataforma. */
+export const useContactRequests = (enabled = true) =>
+  useQuery({
+    queryKey: ['contact_requests'],
+    enabled,
+    queryFn: async () =>
+      (await supabase.from('contact_requests').select().order('created_at', { ascending: false }).limit(200).throwOnError()).data,
+  });
+
+/** «2 solicitudes sin responder», o nada si no hay o no se lleva la plataforma. */
+export const useWaitingRequests = (isPlatformAdmin: boolean) => {
+  const waiting = useContactRequests(isPlatformAdmin).data?.filter((r) => !r.answered_at).length;
+  return waiting ? plural(waiting, 'solicitud sin responder', 'solicitudes sin responder') : undefined;
+};
 
 /** null si el enlace no existe, ya se usó o ha caducado. */
 export const useInvite = (token: string, userId?: string) =>
@@ -241,6 +258,49 @@ export const usePastPayments = () => {
       (await supabase.from('past_payments').select().eq('gym_id', gym).order('starts_on', { ascending: false }).throwOnError()).data,
   });
 };
+
+/** Cómo va la app, y lo que ha tardado el servidor en contestar. */
+export const usePlatformStatus = () =>
+  useQuery({
+    queryKey: ['platform_status'],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const start = Date.now();
+      const { data } = await supabase.rpc('platform_status').throwOnError();
+      return { status: data as unknown as PlatformStatus, ms: Date.now() - start };
+    },
+  });
+
+export type GymUsage = Omit<Returned<'platform_usage'>, 'last_activity'> & { last_activity: string | null };
+
+export const usePlatformUsage = () =>
+  useQuery({
+    queryKey: ['platform_usage'],
+    refetchInterval: 60_000,
+    queryFn: async () => (await supabase.rpc('platform_usage').throwOnError()).data as GymUsage[],
+  });
+
+export const usePlatformDocs = () =>
+  useQuery({
+    queryKey: ['platform_docs'],
+    queryFn: async () =>
+      (await supabase.from('platform_docs').select('slug, section, title, description, updated_at').order('position').throwOnError()).data,
+  });
+
+export const useRoadmap = () =>
+  useQuery({
+    queryKey: ['platform_roadmap'],
+    queryFn: async () => (await supabase.from('platform_roadmap').select().order('position').throwOnError()).data as RoadmapItem[],
+  });
+
+/** null si no existe. */
+export const usePlatformDoc = (slug: string) =>
+  useQuery({
+    queryKey: ['platform_docs', slug],
+    staleTime: 5 * 60_000, // pesan bastante: llevan las imágenes dentro
+    queryFn: async () =>
+      (await supabase.from('platform_docs').select('title, html, updated_at').eq('slug', slug).maybeSingle().throwOnError()).data,
+  });
 
 export type GymRow = NonNullable<ReturnType<typeof useGyms>['data']>[number];
 
@@ -472,11 +532,15 @@ export const api = {
     if (!data) throw { message: 'gym_not_found' };
     return data;
   },
+  answerRequest: async (p: { id: string; answered: boolean }) =>
+    supabase.from('contact_requests').update({ answered_at: p.answered ? new Date().toISOString() : null }).eq('id', p.id).throwOnError(),
+  deleteRequest: async (id: string) => supabase.from('contact_requests').delete().eq('id', id).throwOnError(),
   createGym: async (args: Functions['create_gym']['Args']) => (await supabase.rpc('create_gym', args).throwOnError()).data,
   addGymAdmin: async (args: Functions['add_gym_admin']['Args']) =>
     (await supabase.rpc('add_gym_admin', args).throwOnError()).data,
   revokeInvite: async (args: Functions['revoke_gym_invite']['Args']) => supabase.rpc('revoke_gym_invite', args).throwOnError(),
   acceptInvite: async (token: string) => (await supabase.rpc('accept_invite', { p_token: token }).throwOnError()).data,
+  clearError: async (id: string) => supabase.rpc('clear_error', { p_id: id }).throwOnError(),
   setGymActive: async (args: Functions['set_gym_active']['Args']) => supabase.rpc('set_gym_active', args).throwOnError(),
   saveWod: async ({ id, ...row }: TablesInsert<'wods'>) =>
     id

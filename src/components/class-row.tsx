@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { plural } from '@/lib/format';
 import { api, useAction, type GymSession } from '@/lib/queries';
-import { fonts, inkOn, useColors } from '@/theme';
+import { WHITE } from '@/lib/contrast';
+import { fonts, useColors } from '@/theme';
 
 import { Button, confirm, ErrorNotice, Tag, toast, Txt } from './ui';
 
@@ -12,11 +13,13 @@ const freeText = (session: GymSession) => {
   return free ? plural(free, 'plaza libre', 'plazas libres') : 'Completa';
 };
 
-/** Una marca por plaza; las ocupadas, del color de la actividad. */
-export function Seats({ session, height = 7 }: { session: GymSession; height?: number }) {
+/** Un disco por plaza; las ocupadas, del color de la actividad. */
+export function Seats({ session, height = 8 }: { session: GymSession; height?: number }) {
   const colors = useColors();
   const { capacity, occupied, color } = session;
-  if (capacity > 24) {
+  // Con muchas plazas o poco sitio los discos no se distinguen.
+  const narrow = useWindowDimensions().width < 360;
+  if (capacity > (narrow ? 12 : 24)) {
     return (
       <View aria-hidden style={{ height, borderRadius: height, overflow: 'hidden', backgroundColor: colors.sunken }}>
         <View style={{ height, width: `${Math.min(100, (occupied / capacity) * 100)}%`, backgroundColor: color }} />
@@ -26,7 +29,7 @@ export function Seats({ session, height = 7 }: { session: GymSession; height?: n
   return (
     <View aria-hidden style={{ flexDirection: 'row', gap: 3 }}>
       {Array.from({ length: capacity }, (_, i) => (
-        <View key={i} style={{ flex: 1, height, borderRadius: 2, backgroundColor: i < occupied ? color : colors.sunken }} />
+        <View key={i} style={{ flex: 1, maxWidth: height, aspectRatio: 1, borderRadius: height, backgroundColor: i < occupied ? color : colors.sunken }} />
       ))}
     </View>
   );
@@ -88,13 +91,13 @@ export function ClassRow({ session, day }: { session: GymSession; day?: string }
     <View style={[styles.container, { borderColor: colors.border }]}>
       <View style={styles.row}>
         <Link href={{ pathname: '/class/[id]', params: { id: session.id } }} asChild>
-          <Pressable
-            style={StyleSheet.flatten([styles.main, past && { opacity: 0.6 }])}>
-            <Txt variant="title" accessibilityRole="text" numberOfLines={1} style={styles.time}>{session.start_time}</Txt>
-            <View style={[styles.stripe, { backgroundColor: session.color }]} />
+          <Pressable style={styles.main}>
+            {/* Lo pasado va en gris, no transparente: así se sigue leyendo. */}
+            <Txt variant="title" tone={past ? 'muted' : 'text'} accessibilityRole="text" numberOfLines={1} style={styles.time}>{session.start_time}</Txt>
+            <View style={[styles.stripe, { backgroundColor: session.color, opacity: past ? 0.5 : 1 }]} />
             <View style={{ flex: 1, gap: 2 }}>
               {day && <Txt variant="small" tone="muted">{day}</Txt>}
-              <Txt variant="strong" style={{ fontSize: 17 }}>{session.class_name}</Txt>
+              <Txt variant="strong" tone={past ? 'muted' : 'text'} style={{ fontSize: 17 }}>{session.class_name}</Txt>
               {!!session.coach_name && <Txt variant="small" tone="muted">{session.coach_name}</Txt>}
               <View style={styles.row}><StatusTag session={session} /></View>
               {!past && (
@@ -123,21 +126,19 @@ export function ClassRow({ session, day }: { session: GymSession; day?: string }
 
 /** Lo primero que se quiere saber al abrir la app: cuándo me toca. */
 export function NextClass({ session, day }: { session: GymSession; day: string }) {
-  const color = inkOn(session.color);
+  const colors = useColors();
+  const color = WHITE;
   const waiting = session.my_status === 'waitlisted';
   return (
     <Link href={{ pathname: '/class/[id]', params: { id: session.id } }} asChild>
-      <Pressable style={StyleSheet.flatten([styles.next, { backgroundColor: session.color }])}>
+      <Pressable style={StyleSheet.flatten([styles.next, { backgroundColor: colors.cover }])}>
+        <View aria-hidden style={[styles.nextDisc, { backgroundColor: session.color }]} />
         <Txt variant="small" style={{ color, fontFamily: fonts.semibold }}>
           {waiting ? `En lista de espera, puesto ${session.my_position}` : 'Tu próxima clase'}
         </Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16 }}>
-          <Txt accessibilityRole="text" style={[styles.nextTime, { color }]}>{session.start_time}</Txt>
-          <View style={{ flex: 1, paddingBottom: 7 }}>
-            <Txt variant="heading" accessibilityRole="text" style={{ color }}>{session.class_name}</Txt>
-            <Txt variant="small" style={{ color }}>{[day, session.coach_name].filter(Boolean).join(', con ')}</Txt>
-          </View>
-        </View>
+        <Txt accessibilityRole="text" style={[styles.nextTime, { color }]}>{session.start_time}</Txt>
+        <Txt variant="heading" accessibilityRole="text" style={{ color }}>{session.class_name}</Txt>
+        <Txt variant="small" style={{ color }}>{[day, session.coach_name].filter(Boolean).join(', con ')}</Txt>
       </Pressable>
     </Link>
   );
@@ -147,8 +148,9 @@ const styles = StyleSheet.create({
   container: { borderTopWidth: 1, paddingVertical: 14, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   main: { flex: 1, flexDirection: 'row', alignItems: 'stretch', gap: 12 },
-  time: { width: 66 },
+  time: { width: 62, fontSize: 21, lineHeight: 24, fontVariant: ['tabular-nums'] },
   stripe: { width: 5, borderRadius: 3 },
-  next: { borderRadius: 18, paddingHorizontal: 20, paddingVertical: 16, gap: 2 },
-  nextTime: { fontFamily: fonts.display, fontSize: 84, lineHeight: 80 },
+  next: { borderRadius: 26, paddingLeft: 22, paddingRight: 150, paddingVertical: 20, gap: 2, overflow: 'hidden' },
+  nextDisc: { position: 'absolute', right: -34, bottom: -34, width: 168, height: 168, borderRadius: 84 },
+  nextTime: { fontFamily: fonts.display, fontSize: 56, lineHeight: 62, letterSpacing: -2 },
 });

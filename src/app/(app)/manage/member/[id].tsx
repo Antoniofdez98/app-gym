@@ -18,7 +18,7 @@ export default function Member() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const member = useMember(id);
   return (
-    <Screen sub columns onRefresh={member.refetch}>
+    <Screen sub page="Ficha de socio" columns onRefresh={member.refetch}>
       <QueryState query={member} />
       {member.data === null && <Empty>Esta cuenta ya no existe.</Empty>}
       {member.data && <Detail member={member.data} />}

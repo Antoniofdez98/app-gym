@@ -18,7 +18,7 @@ export default function Wod() {
   const podium = onPodium(ranking.data ?? []);
 
   return (
-    <Screen sub columns onRefresh={() => Promise.all([wod.refetch(), ranking.refetch()])}>
+    <Screen sub page={wod.data?.title ?? 'WOD'} columns onRefresh={() => Promise.all([wod.refetch(), ranking.refetch()])}>
       <QueryState query={wod} />
       {wod.data === null && <Empty>Este WOD ya no está disponible.</Empty>}
       {wod.data && (

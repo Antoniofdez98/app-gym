@@ -101,7 +101,7 @@ function Toast() {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(0,0,0,0.55)' },
-  dialog: { borderWidth: 1, width: '100%', maxWidth: 420, borderRadius: 18, padding: 22, gap: 10 },
+  dialog: { borderWidth: 1, width: '100%', maxWidth: 420, borderRadius: 26, padding: 22, gap: 10 },
   toastArea: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
-  toast: { flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 13, maxWidth: 460 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 13, maxWidth: 460 },
 });

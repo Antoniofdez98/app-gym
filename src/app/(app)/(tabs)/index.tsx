@@ -111,7 +111,9 @@ function DayButton({ day, now, selected, booked, onPress }: {
     <Option role="radio" checked={selected} label={`${longDay(day, now)}${booked ? ', tienes reserva' : ''}`} onPress={onPress}
       style={[styles.day, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primaryEdge : colors.surface }]}>
       <Txt variant="small" style={{ color: selected ? colors.onPrimary : colors.muted }}>{shortWeekday(day)}</Txt>
-      <Txt variant="title" accessibilityRole="text" style={{ color }}>{dayNumber(day)}</Txt>
+      <View style={[styles.number, selected && { backgroundColor: colors.spark }]}>
+        <Txt variant="heading" accessibilityRole="text" style={{ color: selected ? colors.onSpark : colors.text }}>{dayNumber(day)}</Txt>
+      </View>
       <View style={[styles.dot, booked && { backgroundColor: color }]} />
     </Option>
   );
@@ -145,6 +147,7 @@ function Mine({ query, now }: { query: ReturnType<typeof useMySessions>; now: Da
 
 const styles = StyleSheet.create({
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  day: { width: 56, borderRadius: 12, borderWidth: 1, paddingTop: 7, paddingBottom: 6, alignItems: 'center' },
-  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 2 },
+  day: { width: 50, borderRadius: 25, borderWidth: 1, paddingTop: 9, paddingBottom: 7, alignItems: 'center' },
+  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 4 },
+  number: { width: 38, height: 38, borderRadius: 19, marginTop: 3, alignItems: 'center', justifyContent: 'center' },
 });

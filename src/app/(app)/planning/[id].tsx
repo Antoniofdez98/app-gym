@@ -17,7 +17,7 @@ export default function PlanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const plan = useWorkoutPlan(id);
   return (
-    <Screen sub onRefresh={plan.refetch}>
+    <Screen sub page="Tu planning" onRefresh={plan.refetch}>
       <QueryState query={plan} />
       {plan.data === null && <Empty>Este planning ya no existe.</Empty>}
       {plan.data && <Plan plan={plan.data} />}

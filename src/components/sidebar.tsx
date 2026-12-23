@@ -4,8 +4,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useAuth, useGym } from '@/lib/auth';
 import { useColors } from '@/theme';
 
-import { GymLogo, LoadedBar } from './brand';
-import { CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
+import { GymLogo, Mark } from './brand';
+import { Activity, ArrowLeft, CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, FileText, MapIcon, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
 import { Avatar, Txt } from './ui';
 
 type Item = { href: Href; label: string; icon: typeof User; under?: string[] };
@@ -14,6 +14,13 @@ const MAIN: Item[] = [
   { href: '/', label: 'Clases', icon: CalendarDays, under: ['/class/'] },
   { href: '/wods', label: 'WOD', icon: Dumbbell, under: ['/wod/', '/record/', '/timer', '/manage/wod'] },
   { href: '/planning', label: 'Planning', icon: NotebookPen, under: ['/planning/'] },
+];
+/** Lo de quien lleva la plataforma. */
+export const PLATFORM: Item[] = [
+  { href: '/panel', label: 'Estado', icon: Activity },
+  { href: '/panel/roadmap', label: 'Roadmap', icon: MapIcon },
+  { href: '/platform', label: 'Boxes', icon: Dumbbell },
+  { href: '/panel/docs', label: 'Documentación', icon: FileText, under: ['/panel/docs/'] },
 ];
 const ADMIN: Item[] = [
   { href: '/manage/members', label: 'Socios', icon: Users, under: ['/manage/member/', '/manage/import'] },
@@ -35,7 +42,7 @@ export function Sidebar() {
     <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
         <View style={[styles.brand, !!gym.logo_at && { flexDirection: 'column', alignItems: 'flex-start' }]}>
-          <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><LoadedBar height={24} /></View>} />
+          <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><Mark height={22} bars="#FFFFFF" /></View>} />
           <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={!gym.logo_at && { flex: 1 }}>{gym.name}</Txt>
         </View>
         {MAIN.map((item) => <Entry key={item.label} {...item} />)}
@@ -43,6 +50,24 @@ export function Sidebar() {
         {isAdmin && ADMIN.map((item) => <Entry key={item.label} {...item} inner />)}
         <View style={{ flex: 1, minHeight: 24 }} />
         <Entry href="/profile" label={profile?.full_name ?? 'Perfil'} icon={User} person />
+      </ScrollView>
+    </View>
+  );
+}
+
+export function PlatformSidebar() {
+  const colors = useColors();
+  const { home } = useAuth();
+  return (
+    <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
+        <View style={styles.brand}>
+          <View style={styles.mark}><Mark height={22} bars="#FFFFFF" /></View>
+          <Txt variant="heading" accessibilityRole="text" style={{ flex: 1 }}>Panel de la app</Txt>
+        </View>
+        {PLATFORM.map((item) => <Entry key={item.label} {...item} />)}
+        <View style={{ flex: 1, minHeight: 24 }} />
+        <Entry href={home} label="Volver a la app" icon={ArrowLeft} />
       </ScrollView>
     </View>
   );
@@ -69,7 +94,7 @@ function Entry({ href, label, icon: Icon, under = [], inner, person }: Item & { 
 const styles = StyleSheet.create({
   bar: { width: 244 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 22, paddingTop: 8, paddingHorizontal: 4 },
-  mark: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#101214', alignItems: 'center', justifyContent: 'center' },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, borderRadius: 11, paddingHorizontal: 12 },
+  mark: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#16233F', alignItems: 'center', justifyContent: 'center' },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, borderRadius: 23, paddingHorizontal: 14 },
   inner: { minHeight: 40, marginLeft: 20 },
 });

@@ -10,7 +10,7 @@ import { Button, Columns, Disclosure, Empty, ErrorNotice, Field, List, QueryStat
 import { setAppearance, useAppearance, type AppearanceMode } from '@/lib/appearance';
 import { useAuth, useGym, type Profile } from '@/lib/auth';
 import { today } from '@/lib/format';
-import { api, useAction, useMemberships } from '@/lib/queries';
+import { api, useAction, useMemberships, useWaitingRequests } from '@/lib/queries';
 
 const APPEARANCES: { value: AppearanceMode; label: string }[] = [
   { value: 'auto', label: 'Automática' }, { value: 'light', label: 'Clara' }, { value: 'dark', label: 'Oscura' },
@@ -27,6 +27,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
   const gym = useGym();
   const appearance = useAppearance();
   const memberships = useMemberships(profile.id);
+  const requests = useWaitingRequests(isPlatformAdmin);
   const save = useAction(api.updateProfile);
   const [name, setName] = useState(profile.full_name);
   const [phone, setPhone] = useState(profile.phone ?? '');
@@ -35,7 +36,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
   const changed = name.trim() !== profile.full_name || phone.trim() !== (profile.phone ?? '');
 
   return (
-    <Screen title={profile.full_name} columns onRefresh={memberships.refetch}>
+    <Screen title={profile.full_name} page="Perfil" columns onRefresh={memberships.refetch}>
       <Columns
         main={(
           <>
@@ -69,7 +70,8 @@ function ProfileScreen({ profile }: { profile: Profile }) {
             </Section>
             <Section title="Cuenta">
               <List>
-                {isPlatformAdmin && <Row title="Gestionar los boxes" href="/platform" />}
+                {isPlatformAdmin && <Row title="Panel de la app" href="/panel" />}
+                {isPlatformAdmin && <Row title="Gestionar los boxes" detail={requests} href="/platform" />}
                 <Row title="Unirme a otro box" href="/join" />
                 <Row title="Cambiar contraseña" href="/reset-password" />
               </List>

@@ -86,7 +86,7 @@ function Clock({ config, sounds, strip, onExit }: {
   // Tan grande como quepa: se mira desde el otro lado de la sala.
   const size = strip
     ? Math.min(height * 0.22, width >= wideLayout ? 200 : 88)
-    : Math.min(box / (digits.length * 0.46), height * 0.42);
+    : Math.min(box / (digits.length * 0.6), height * 0.42);
   const status = phaseText(config, state);
   const controls = (
     <View style={[ui.row, { gap: 8, flexWrap: 'wrap', justifyContent: 'center' }]}>
@@ -161,6 +161,6 @@ function silentPlay(player: AudioPlayer) {
 }
 
 const styles = StyleSheet.create({
-  face: { borderRadius: 20, borderWidth: 1, padding: 16, alignItems: 'center', justifyContent: 'center' },
+  face: { borderRadius: 26, borderWidth: 1, padding: 16, alignItems: 'center', justifyContent: 'center' },
   strip: { flexGrow: 1, paddingVertical: 8 },
 });

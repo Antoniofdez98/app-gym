@@ -3,8 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/sofia-sans": "^0.4.3",
-    "@expo-google-fonts/sofia-sans-extra-condensed": "^0.4.2",
+    "@expo-google-fonts/figtree": "^0.4.1",
     "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-query": "^5.108.9",
     "expo": "~58.1.4",
@@ -45,6 +44,8 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
+    "marked": "^18.4.4",
+    "sharp": "^0.35.6",
     "supabase": "^3.7.0",
     "typescript": "~6.0.3"
   },
@@ -53,7 +54,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "build:web": "expo export --platform web",
+    "build:web": "expo export --platform web && node landing/build.mjs && node scripts/finish-web.mjs",
+    "landing:preview": "node landing/build.mjs --preview",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
@@ -61,6 +63,7 @@
     "db:types": "supabase gen types --lang typescript --local --schema public > src/lib/database.types.ts",
     "test:race": "node --test supabase/tests/race.test.ts",
     "test:payments": "node --test supabase/tests/payments.test.ts",
+    "docs:publish": "node --use-env-proxy scripts/publish-docs.mjs",
     "test:e2e": "playwright test"
   },
   "private": true,

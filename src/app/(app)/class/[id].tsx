@@ -14,7 +14,7 @@ export default function ClassScreen() {
   const session = useSession(id);
   if (session.data) return <Detail session={session.data} onRefresh={session.refetch} />;
   return (
-    <Screen sub>
+    <Screen sub page="Clase">
       <QueryState query={session} />
       {session.data === null && <Empty>Esta clase ya no existe.</Empty>}
     </Screen>
@@ -50,7 +50,7 @@ function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => 
         <Txt style={{ color }}>{`Hasta las ${session.end_time}${session.coach_name ? `, con ${session.coach_name}` : ''}`}</Txt>
       </View>
       <View style={{ gap: 8 }}>
-        <Seats session={session} height={12} />
+        <Seats session={session} height={14} />
         <Txt>{[
           free ? plural(free, 'plaza libre', 'plazas libres') : 'Completa',
           `${session.occupied} de ${session.capacity} ocupadas`,
@@ -71,7 +71,7 @@ function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => 
     </>
   );
   return (
-    <Screen sub columns onRefresh={onRefresh} footer={wide || isStaff ? undefined : action}>
+    <Screen sub page="Clase" columns onRefresh={onRefresh} footer={wide || isStaff ? undefined : action}>
       <Columns asideFirst main={isStaff ? <Roster session={session} /> : <Attendees session={session} />} aside={about} />
       {isStaff && !wide && <Admin session={session} />}
     </Screen>
@@ -102,6 +102,6 @@ function Attendees({ session }: { session: GymSession }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 18, padding: 20, gap: 2 },
-  time: { fontFamily: fonts.display, fontSize: 104, lineHeight: 98 },
+  hero: { borderRadius: 26, padding: 22, gap: 2 },
+  time: { fontFamily: fonts.display, fontSize: 72, lineHeight: 78, letterSpacing: -2 },
 });

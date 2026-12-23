@@ -69,10 +69,14 @@ const messages: Record<string, string> = {
   '42501': 'No tienes permiso para hacer esto.',
 };
 
-export function errorMessage(error: unknown): string {
+/** Lo que se le puede explicar a quien usa la app; null si es un fallo que no esperábamos. */
+function known(error: unknown): string | null {
   const { message = '', code = '' } = (error ?? {}) as { message?: string; code?: string };
   if (messages[message]) return messages[message];
   if (messages[code]) return messages[code];
   if (/fetch|network/i.test(message)) return 'Sin conexión. Comprueba internet y vuelve a intentarlo.';
-  return 'Algo ha fallado. Vuelve a intentarlo.';
+  return null;
 }
+
+export const errorMessage = (error: unknown) => known(error) ?? 'Algo ha fallado. Vuelve a intentarlo.';
+export const isUnexpected = (error: unknown) => known(error) === null;
