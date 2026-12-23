@@ -61,4 +61,4 @@ Docs: https://docs.expo.dev/eas/index.md
 - El cronómetro se calcula en `src/lib/timer.ts` a partir del tiempo transcurrido, nunca sumando ticks. En la web de iPhone los sonidos solo funcionan si se desbloquean al pulsar «Empezar» (`unlock` en `src/components/timer.tsx`).
 - Las marcas personales (`personal_records`) son privadas: ninguna función ni pantalla del gimnasio las enseña.
 - `SetupGuide` lleva a un box recién creado paso a paso hasta su primera reserva: si algo más pasa a ser imprescindible para reservar, añádelo ahí. Un vacío que se arregla en otra pantalla lleva el botón que la abre.
-- `public/index.html` sustituye a la plantilla de Expo para poder añadir la web a la pantalla de inicio (`manifest.json` y sus iconos, hechos a partir de `assets/images/icon.png`).
+- `public/index.html` sustituye a la plantilla de Expo para poder añadir la web a la pantalla de inicio (`manifest.json` y sus iconos, hechos a partir de `assets/images/icon.png`). El icono también está en las versiones de Android, arranque y avisos de `assets/images/`: si cambia uno, cambian todos.
