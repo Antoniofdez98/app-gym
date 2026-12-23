@@ -2,10 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Announcements } from '@/components/announcements';
 import { GymLogo } from '@/components/brand';
 import { ClassRow, NextClass } from '@/components/class-row';
-import { usage } from '@/components/membership-card';
+import { ConsistencySection } from '@/components/consistency';
+import { InstallOffer } from '@/components/install';
+import { usage, UsageBar } from '@/components/membership-card';
 import { PushOffer } from '@/components/notifications';
+import { SetupGuide } from '@/components/setup-guide';
 import { Button, Columns, Empty, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { addDays, compactDate, dayNumber, longDay, monthName, shortWeekday, today, type Day } from '@/lib/format';
@@ -20,6 +24,7 @@ const isNext = (s: GymSession) =>
 export default function Classes() {
   const { view = 'all' } = useLocalSearchParams<{ view?: Mode }>();
   const gym = useGym();
+  const { isAdmin } = useAuth();
   const now = today(gym.timezone);
   const mine = useMySessions(addDays(now, -30));
   const next = mine.data?.find(isNext);
@@ -30,6 +35,9 @@ export default function Classes() {
       <Columns asideFirst
         main={(
           <>
+            {isAdmin && <SetupGuide />}
+            <Announcements />
+            <InstallOffer />
             <PushOffer>Te avisamos si entras desde la lista de espera o si anulan tu clase, y te recordamos las que tienes.</PushOffer>
             <Segments label="Qué clases ver" value={view} onChange={(value) => router.setParams({ view: value })}
               options={[{ value: 'all', label: 'Horario' }, { value: 'mine', label: 'Mis reservas' }]} />
@@ -45,13 +53,21 @@ export default function Classes() {
 function Plan({ now }: { now: Day }) {
   const { profile, isStaff } = useAuth();
   const memberships = useMemberships(profile!.id);
-  const current = memberships.data?.find((m) => m.current);
-  if (!memberships.data || (!current && isStaff)) return null;
-  if (!current) return <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para poder reservar.</Empty>;
+  const current = memberships.data?.filter((m) => m.current);
+  if (!current || (!current.length && isStaff)) return null;
+  if (!current.length) return <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para poder reservar.</Empty>;
   return (
-    <Txt variant="small" tone="muted">
-      {`${current.plan_name}: ${usage(current).toLowerCase()}. Hasta el ${compactDate(current.ends_on, now)}.`}
-    </Txt>
+    <View style={{ gap: 16 }}>
+      {current.map((m) => (
+        <View key={m.id} style={{ gap: 8 }}>
+          {/* Solo lo que se va gastando: un límite semanal no es algo que se acabe. */}
+          {m.credits !== null && <UsageBar membership={m} />}
+          <Txt variant="small" tone="muted">
+            {`${m.plan_name}: ${usage(m).toLowerCase()}. Hasta el ${compactDate(m.ends_on, now)}.`}
+          </Txt>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -117,6 +133,7 @@ function Mine({ query, now }: { query: ReturnType<typeof useMySessions>; now: Da
           <View>{next.map((s) => <ClassRow key={s.id} session={s} day={longDay(s.day, now)} />)}</View>
         </Section>
       )}
+      <ConsistencySection />
       {past.length > 0 && (
         <Section title="Últimos 30 días">
           <View>{past.map((s) => <ClassRow key={s.id} session={s} day={longDay(s.day, now)} />)}</View>

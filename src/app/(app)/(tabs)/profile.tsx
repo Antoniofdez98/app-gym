@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { DeleteAccount } from '@/components/delete-account';
 import { GymSwitcher } from '@/components/gym-switcher';
+import { InstallHelp } from '@/components/install';
 import { MembershipCard } from '@/components/membership-card';
 import { PushSettings } from '@/components/notifications';
 import { BuyPlan, PaymentHistory, PayMembership, Subscriptions } from '@/components/payments';
@@ -22,7 +23,7 @@ export default function ProfileTab() {
 }
 
 function ProfileScreen({ profile }: { profile: Profile }) {
-  const { isPlatformAdmin, signOut } = useAuth();
+  const { isAdmin, isPlatformAdmin, signOut } = useAuth();
   const gym = useGym();
   const appearance = useAppearance();
   const memberships = useMemberships(profile.id);
@@ -42,7 +43,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
             <GymSwitcher />
             <Section title="Tu tarifa">
               <QueryState query={memberships} />
-              {valid?.length === 0 && <Empty>{`No tienes ninguna tarifa activa. ${gym.online_payments ? 'Contrata una aquí o habla con el gimnasio.' : 'Habla con el gimnasio para contratar una.'}`}</Empty>}
+              {valid?.length === 0 && <Empty>{`No tienes ninguna tarifa activa. ${isAdmin ? 'Si tú también vas a reservar, asígnate una en Gestión, «Socios».' : gym.online_payments ? 'Contrata una aquí o habla con el gimnasio.' : 'Habla con el gimnasio para contratar una.'}`}</Empty>}
               {valid?.map((m) => <MembershipCard key={m.id} membership={m}><PayMembership membership={m} /></MembershipCard>)}
               <Subscriptions profile={profile.id} />
               {memberships.data && <BuyPlan profile={profile.id} memberships={memberships.data} />}
@@ -62,6 +63,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
         aside={(
           <>
             <PushSettings profile={profile} />
+            <InstallHelp />
             <Section title="Apariencia">
               <Segments label="Apariencia" options={APPEARANCES} value={appearance} onChange={setAppearance} />
               <Txt variant="small" tone="muted">{appearance === 'auto' ? 'Cambia sola, según esté tu dispositivo.' : 'Se guarda solo en este dispositivo.'}</Txt>

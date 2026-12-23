@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { onPodium, Podium } from '@/components/podium';
 import { Button, Card, Choice, Columns, confirm, Empty, ErrorNotice, Field, List, QueryState, Screen, Section, styles, Tag, toast, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatScore, longDay, parseDuration, parseInteger, parseNumber, type ScoreType } from '@/lib/format';
@@ -14,6 +15,7 @@ export default function Wod() {
   const wod = useWod(id);
   const ranking = useRanking(id);
   const mine = wod.data?.wod_results[0];
+  const podium = onPodium(ranking.data ?? []);
 
   return (
     <Screen sub columns onRefresh={() => Promise.all([wod.refetch(), ranking.refetch()])}>
@@ -36,9 +38,10 @@ export default function Wod() {
               </Section>
               <Section title="Ranking">
                 <QueryState query={ranking} empty="Nadie ha apuntado su resultado todavía." />
-                {!!ranking.data?.length && (
+                {podium.length > 0 && <Podium rows={podium} score={(row) => formatScore(wod.data!.score_type, row.score, row.extra_reps)} />}
+                {!!ranking.data && ranking.data.length > podium.length && (
                   <List>
-                    {ranking.data.map((row, index) => (
+                    {ranking.data.slice(podium.length).map((row, index) => (
                       <View key={index} style={[styles.item, { minHeight: 52 }]}>
                         <Txt variant="heading" accessibilityRole="text" tone={row.position <= 3 ? 'text' : 'muted'} style={{ width: 26 }}>{row.position}</Txt>
                         <Txt variant={row.is_me ? 'strong' : 'body'} tone={row.is_me ? 'primary' : 'text'} style={{ flex: 1 }}>

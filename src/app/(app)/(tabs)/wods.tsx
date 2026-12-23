@@ -1,24 +1,46 @@
-import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ChevronLeft, ChevronRight, Plus, Tv } from '@/components/icons';
-import { Button, Card, Empty, IconButton, QueryState, Screen, styles, Tag, Txt } from '@/components/ui';
+import { ChevronLeft, ChevronRight, Plus, Timer, Tv } from '@/components/icons';
+import { MyRecords } from '@/components/records';
+import { Button, Card, Empty, IconButton, QueryState, Screen, Segments, styles, Tag, Txt } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { addDays, formatScore, longDay, scoreTypeLabel, today, type Day } from '@/lib/format';
 import { useWods } from '@/lib/queries';
 
+type Mode = 'wod' | 'records';
+
 export default function Wods() {
+  const { view = 'wod' } = useLocalSearchParams<{ view?: Mode }>();
   const { isStaff } = useAuth();
   const now = today(useGym().timezone);
   const [picked, setDay] = useState<Day | null>(null);
   const day = picked ?? now;
-  const wods = useWods(day);
+  const queryClient = useQueryClient();
   const add = () => router.push({ pathname: '/manage/wod', params: { day } });
+  return (
+    <Screen title="WOD" onRefresh={() => queryClient.invalidateQueries()}
+      action={(
+        <View style={[styles.row, { gap: 4 }]}>
+          <IconButton icon={Timer} label="Cronómetro" onPress={() => router.push('/timer')} />
+          {isStaff && view === 'wod' && <Button small icon={Plus} title="Añadir" label="Añadir WOD" onPress={add} />}
+        </View>
+      )}>
+      <Segments label="Qué ver" value={view} onChange={(value) => router.setParams({ view: value })}
+        options={[{ value: 'wod', label: 'WOD del día' }, { value: 'records', label: 'Mis marcas' }]} />
+      {view === 'records' ? <MyRecords /> : <DayWods day={day} now={now} setDay={setDay} add={add} />}
+    </Screen>
+  );
+}
+
+function DayWods({ day, now, setDay, add }: { day: Day; now: Day; setDay: (day: Day | null) => void; add: () => void }) {
+  const { isStaff } = useAuth();
+  const wods = useWods(day);
 
   return (
-    <Screen title="WOD" onRefresh={wods.refetch}
-      action={isStaff && <Button small icon={Plus} title="Añadir" label="Añadir WOD" onPress={add} />}>
+    <>
       <View style={[styles.between, { marginHorizontal: -10 }]}>
         <IconButton icon={ChevronLeft} label="Día anterior" onPress={() => setDay(addDays(day, -1))} />
         <View style={{ alignItems: 'center' }}>
@@ -58,17 +80,21 @@ export default function Wods() {
               <Button title={mine ? 'Ver ranking' : 'Apuntar resultado'} kind={mine ? 'secondary' : 'primary'}
                 onPress={() => router.push({ pathname: '/wod/[id]', params: { id: wod.id } })} />
             )}
-            {isStaff && (
-              <View style={styles.wrap}>
-                <Button small kind="secondary" icon={Tv} title="Pizarra" label={`Ver ${wod.title} en la pizarra`}
-                  onPress={() => router.push({ pathname: '/board', params: { wod: wod.id } })} />
-                <Button small kind="secondary" title="Editar" label={`Editar ${wod.title}`}
-                  onPress={() => router.push({ pathname: '/manage/wod', params: { id: wod.id } })} />
-              </View>
-            )}
+            <View style={styles.wrap}>
+              <Button small kind="secondary" icon={Timer} title="Cronómetro" label={`Cronómetro para ${wod.title}`}
+                onPress={() => router.push({ pathname: '/timer', params: { wod: wod.id } })} />
+              {isStaff && (
+                <>
+                  <Button small kind="secondary" icon={Tv} title="Pizarra" label={`Ver ${wod.title} en la pizarra`}
+                    onPress={() => router.push({ pathname: '/board', params: { wod: wod.id } })} />
+                  <Button small kind="secondary" title="Editar" label={`Editar ${wod.title}`}
+                    onPress={() => router.push({ pathname: '/manage/wod', params: { id: wod.id } })} />
+                </>
+              )}
+            </View>
           </Card>
         );
       })}
-    </Screen>
+    </>
   );
 }

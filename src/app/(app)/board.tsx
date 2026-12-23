@@ -5,6 +5,8 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GymLogo } from '@/components/brand';
+import { Timer } from '@/components/icons';
+import { TimerPanel } from '@/components/timer';
 import { Button, Empty, QueryState, styles, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
 import { toWod } from '@/lib/planner/generate';
@@ -25,6 +27,7 @@ function BoardView() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const [timing, setTiming] = useState(false);
 
   const session = plan.data?.sessions[Number(params.day ?? 0)];
   const shown = params.wod ? wod.data : session && toWod(plan.data!.options, session);
@@ -38,14 +41,16 @@ function BoardView() {
       <View style={styles.between}>
         <GymLogo gym={gym} height={width >= wideLayout ? 72 : 40} />
         <Txt variant="display" style={[{ flex: 1 }, width >= wideLayout && { fontSize: 72, lineHeight: 72 }]}>{shown?.title ?? ''}</Txt>
+        {shown && !timing && <Button small kind="secondary" icon={Timer} title="Cronómetro" onPress={() => setTiming(true)} />}
         <Button small kind="secondary" title="Cerrar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
       {asked && <QueryState query={query} />}
       {(!asked || (!query.isPending && !query.error)) && !shown && (
         <Empty>No hay ningún entrenamiento que mostrar. Abre la pizarra desde un WOD o un planning.</Empty>
       )}
+      {shown && timing && <TimerPanel text={shown.description} strip onClose={() => setTiming(false)} />}
       {/* La clave vuelve a ajustar el tamaño si cambia la pantalla o el texto. */}
-      {shown && <Board key={`${width}x${height}${shown.description}`} text={shown.description} width={width} />}
+      {shown && <Board key={`${width}x${height}${timing}${shown.description}`} text={shown.description} width={width} />}
     </View>
   );
 }

@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(92);
+select plan(99);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -39,6 +39,8 @@ values (pg_temp.id(9, 1), pg_temp.id(6, 1), pg_temp.id(2, 3), pg_temp.id(8, 1), 
 insert into workout_plans (id, profile_id, options, sessions) values
   (pg_temp.id(7, 5), pg_temp.id(2, 3), '{}', '[]'), (pg_temp.id(7, 6), pg_temp.id(2, 2), '{}', '[]');
 insert into member_imports (gym_id, email, full_name) values (pg_temp.id(5, 1), 'importada@t.test', 'Importada');
+insert into announcements (gym_id, id, title, visible_until) values (pg_temp.id(5, 1), pg_temp.id(7, 7), 'Festivo en A', current_date + 1);
+insert into personal_records (profile_id, exercise, score_type, score, day) values (pg_temp.id(2, 3), 'fran', 'time', 200, current_date);
 
 create function pg_temp.logo(w int, h int) returns text language sql as $$
   select 'data:image/png;base64,' || replace(encode(decode('89504e470d0a1a0a0000000d49484452'
@@ -59,6 +61,13 @@ select is((select count(*)::int from wods), 1, 'solo sus WOD');
 select is_empty('select * from memberships', 'ninguna tarifa contratada ajena');
 select is_empty('select * from bookings', 'ninguna reserva ajena');
 select is_empty('select * from member_imports', 'ningún socio importado por A');
+select is_empty('select * from announcements', 'ningún aviso de A');
+select throws_ok($$select post_announcement(pg_temp.id(5, 1), 'X', '', current_date + 1)$$, 'not_allowed', 'ni publica allí');
+select throws_ok($$select remove_announcement(pg_temp.id(7, 7))$$, 'not_allowed', 'ni los borra');
+select is_empty('select * from personal_records', 'ninguna marca ajena');
+select is_empty($$select * from get_consistency(pg_temp.id(2, 3))$$, 'ni la constancia de un socio de A');
+select is_empty($$select * from get_renewals(pg_temp.id(5, 1))$$, 'ni a quién toca renovar en A');
+select throws_ok($$select renew_memberships(pg_temp.id(5, 1), array[pg_temp.id(2, 3)])$$, 'not_allowed', 'ni lo renueva');
 select is_empty($$select * from get_sessions(pg_temp.id(5, 1))$$, 'ni el calendario de A');
 select is_empty($$select * from get_attendees(pg_temp.id(6, 1))$$, 'ni sus asistentes');
 select is_empty($$select * from get_memberships(pg_temp.id(2, 3))$$, 'ni las tarifas de sus socios');

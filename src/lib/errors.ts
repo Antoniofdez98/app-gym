@@ -10,6 +10,8 @@ const messages: Record<string, string> = {
   already_booked: 'Ya hay una reserva para esta clase.',
   no_membership: 'No hay una tarifa activa para ese día. Míralo en Perfil o habla con el gimnasio.',
   plan_limit_reached: 'Has agotado las clases de tu tarifa.',
+  plan_excludes_class: 'Tu tarifa no incluye esta actividad. Habla con el gimnasio si quieres añadirla.',
+  class_type_not_found: 'Esa actividad ya no existe.',
   not_cancellable: 'Esta reserva ya no se puede cambiar.',
   plan_not_found: 'Esta tarifa ya no está disponible.',
   cannot_edit_self: 'No puedes cambiar tu propio rol ni tu acceso.',
@@ -36,6 +38,9 @@ const messages: Record<string, string> = {
   logo_too_big: 'La imagen pesa demasiado. Prueba con una más sencilla, sin fotos de fondo.',
   stripe_failed: 'Stripe no ha respondido bien. Vuelve a intentarlo en unos minutos.',
   import_too_big: 'Son demasiadas personas de una vez. Divide el archivo: caben 5.000.',
+  invalid_until: 'Elige un día entre hoy y dentro de dos meses.',
+  too_many_announcements: 'Ya habéis publicado 5 avisos en un día. Espera a mañana.',
+  too_many_records: 'Has llegado al límite de 1.000 marcas. Borra alguna antigua.',
   // Archivos para importar (src/lib/import)
   file_too_big: 'El archivo es demasiado grande. Deja solo la lista de socios.',
   old_excel: 'Es un Excel antiguo (.xls). Ábrelo y guárdalo como .xlsx o CSV.',

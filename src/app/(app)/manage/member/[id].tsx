@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -6,11 +6,11 @@ import { DateField } from '@/components/date-field';
 import { MembershipCard } from '@/components/membership-card';
 import { PaymentHistory, Subscriptions } from '@/components/payments';
 import {
-  Avatar, Button, Card, Choice, Columns, confirm, Disclosure, Empty, ErrorNotice, QueryState, Screen, Section, styles, toast, Txt,
+  Avatar, Button, Card, Choice, Columns, confirm, Disclosure, Empty, ErrorNotice, Notice, QueryState, Screen, Section, styles, toast, Txt,
 } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
-import { addDays, compactDate, money, plural, today } from '@/lib/format';
+import { addDays, compactDate, money, monthEnd, plural, shortDate, today } from '@/lib/format';
 import { billing } from '@/lib/payments';
 import { api, useAction, useAttendance, useMember, useMemberships, usePlans, type Membership, type PaidWith } from '@/lib/queries';
 
@@ -56,7 +56,7 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
       {pending && (
         <Card>
           <Txt>Ha pedido entrar en el box. Hasta que lo aceptes no ve las clases.</Txt>
-          <Button title="Aceptar alta" busy={update.isPending} onPress={() => change({ status: 'active' }, 'Alta aceptada')} />
+          <Button title="Aceptar alta" busy={update.isPending} onPress={() => change({ status: 'active' }, memberships.data?.some((m) => m.current) ? 'Alta aceptada' : 'Alta aceptada. Ahora asígnale una tarifa')} />
           <Button title="Rechazar" kind="secondary" busy={update.isPending} onPress={() => confirm(`¿Rechazar a ${member.full_name}?`,
             'No podrá usar la app con este box. Después podrás aceptarle desde «Bloqueados».', 'Rechazar', () => change({ status: 'blocked' }, 'Alta rechazada'))} />
         </Card>
@@ -64,7 +64,10 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
       <Columns
         main={(
           <Section title="Tarifas contratadas">
-            <QueryState query={memberships} empty="Todavía no tiene ninguna." />
+            <QueryState query={memberships} empty="Todavía no tiene ninguna. Sin tarifa no puede reservar." />
+            {member.role === 'athlete' && !!memberships.data?.length && !memberships.data.some((m) => m.current) && (
+              <Notice tone="warning">No tiene ninguna tarifa en vigor: hoy no puede reservar.</Notice>
+            )}
             {memberships.data?.map((m) => <MembershipCard key={m.id} membership={m}><MembershipActions membership={m} /></MembershipCard>)}
             <Subscriptions profile={member.id} />
             <PaymentHistory profile={member.id} />
@@ -159,12 +162,21 @@ function AssignPlan({ member, lastDay }: { member: string; lastDay?: string }) {
   const assign = useAction(api.assignMembership);
   return (
     <Disclosure title={lastDay ? 'Renovar o añadir tarifa' : 'Asignar tarifa'} detail="Mensualidad o bono" startOpen={!lastDay || lastDay < now}>
-        <QueryState query={plans} empty="Primero crea una tarifa en Gestión, «Tarifas»." />
+        <QueryState query={plans} />
+        {plans.data?.length === 0 && (
+          <>
+            <Txt tone="muted">Todavía no hay ninguna tarifa en el box.</Txt>
+            <Button small title="Crear una tarifa" onPress={() => router.push('/manage/plans')} />
+          </>
+        )}
         {!!plans.data?.length && (
           <>
             <Choice label="Tarifa" value={plan} onChange={setPlan}
               options={plans.data.map((p) => ({ value: p.id as string | null, label: `${p.name}, ${money(p.price_cents)}` }))} />
             <DateField label="Empieza el" value={start} onChange={setStart} />
+            {plans.data.find((p) => p.id === plan)?.calendar_month && (
+              <Txt variant="small" tone="muted">{`Vale hasta el ${shortDate(monthEnd(start))}, el último día de ese mes.`}</Txt>
+            )}
             <Choice label="Pago" value={paidWith} onChange={setPaidWith}
               options={[...PAYMENT, { value: 'pending', label: 'Aún no ha pagado' }] as { value: PaidWith | 'pending' | null; label: string }[]} />
             <ErrorNotice error={assign.error} />

@@ -5,19 +5,21 @@ import { useAuth, useGym } from '@/lib/auth';
 import { useColors } from '@/theme';
 
 import { GymLogo, LoadedBar } from './brand';
-import { CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, NotebookPen, Settings, Tag, User, UserMinus, Users } from './icons';
+import { CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
 import { Avatar, Txt } from './ui';
 
 type Item = { href: Href; label: string; icon: typeof User; under?: string[] };
 
 const MAIN: Item[] = [
   { href: '/', label: 'Clases', icon: CalendarDays, under: ['/class/'] },
-  { href: '/wods', label: 'WOD', icon: Dumbbell, under: ['/wod/', '/manage/wod'] },
+  { href: '/wods', label: 'WOD', icon: Dumbbell, under: ['/wod/', '/record/', '/timer', '/manage/wod'] },
   { href: '/planning', label: 'Planning', icon: NotebookPen, under: ['/planning/'] },
 ];
 const ADMIN: Item[] = [
   { href: '/manage/members', label: 'Socios', icon: Users, under: ['/manage/member/', '/manage/import'] },
   { href: '/manage/inactive', label: 'Dejan de venir', icon: UserMinus },
+  { href: '/manage/renew', label: 'Renovar tarifas', icon: RefreshCw },
+  { href: '/manage/news', label: 'Avisos a los socios', icon: Megaphone },
   { href: '/manage/schedule', label: 'Horario semanal', icon: Clock },
   { href: '/manage/plans', label: 'Tarifas', icon: Tag },
   { href: '/manage/payments', label: 'Cobros online', icon: CreditCard },

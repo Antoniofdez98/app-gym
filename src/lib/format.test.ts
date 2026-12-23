@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addDays, compactDate, formatScore, listText, longDay, minutesUntil, money, monthDays, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
-  shortDate, today, trainingDays,
+  addDays, cancelLimit, compactDate, deadlineLabel, formatScore, listText, longDay, minutesUntil, money, monthDays, monthEnd, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
+  planClasses, shortDate, today, trainingDays,
 } from './format.ts';
 
 test('el día de hoy es el del gimnasio, no el del dispositivo', () => {
@@ -73,4 +73,28 @@ test('números, dinero y resultados', () => {
   assert.equal(formatScore('time', 485, 0), '8:05');
   assert.equal(formatScore('rounds_reps', 18, 7), '18 + 7');
   assert.equal(formatScore('weight', 82.5, 0), '82,5 kg');
+});
+
+test('el mes natural acaba su último día', () => {
+  assert.equal(monthEnd('2026-12-22'), '2026-12-31');
+  assert.equal(monthEnd('2028-02-29'), '2028-02-29');
+});
+
+test('cada tarifa dice cuántas clases da', () => {
+  const plan = { kind: 'monthly', credits: null, weekly_limit: null, valid_days: null };
+  assert.equal(planClasses(plan), 'Clases ilimitadas');
+  assert.equal(planClasses({ ...plan, credits: 12 }), '12 clases al mes');
+  assert.equal(planClasses({ ...plan, weekly_limit: 1 }), '1 clase por semana');
+  assert.equal(planClasses({ kind: 'pack', credits: 10, weekly_limit: null, valid_days: 90 }), '10 clases, caduca a los 90 días');
+});
+
+test('el plazo para cancelar se dice en horas y con el día si no es el de la clase', () => {
+  assert.deepEqual([0, 30, 60, 90, 120, 1440].map(deadlineLabel),
+    ['Hasta que empieza', '30 min antes', '1 hora antes', '90 min antes', '2 horas antes', '1 día antes']);
+  assert.equal(cancelLimit('19:00', 120), 'las 17:00');
+  assert.equal(cancelLimit('19:00', 0), 'las 19:00');
+  assert.equal(cancelLimit('02:00', 120), 'las 00:00');
+  assert.equal(cancelLimit('03:00', 120), 'la 01:00');
+  assert.equal(cancelLimit('07:00', 720), 'las 19:00 del día anterior');
+  assert.equal(cancelLimit('07:00', 2880), 'las 07:00 de dos días antes');
 });

@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { plural } from '@/lib/format';
 import { api, useAction, type GymSession } from '@/lib/queries';
@@ -71,6 +71,8 @@ export function useBooking(session: GymSession) {
       const run = () => cancel.mutate(session.my_booking_id!, { onSuccess: () => toast(`Cancelada: ${what}`) });
       if (session.my_status === 'booked' && session.late_cancel) {
         confirm('¿Cancelar fuera de plazo?', 'La clase contará como usada en tu tarifa.', 'Cancelar reserva', run);
+      } else if (session.my_status === 'booked' && session.waitlisted > 0) {
+        confirm('¿Cancelar tu reserva?', 'Hay gente en lista de espera: tu plaza pasará a la primera persona.', 'Cancelar reserva', run);
       } else run();
     },
   };
@@ -79,6 +81,7 @@ export function useBooking(session: GymSession) {
 export function ClassRow({ session, day }: { session: GymSession; day?: string }) {
   const colors = useColors();
   const booking = useBooking(session);
+  const narrow = useWindowDimensions().width < 360;
   const past = session.started || session.cancelled;
   const waiting = session.waitlisted > 0 && !past ? `, ${session.waitlisted} en espera` : '';
   return (
@@ -104,7 +107,7 @@ export function ClassRow({ session, day }: { session: GymSession; day?: string }
           </Pressable>
         </Link>
         {booking.canBook && (
-          <Button small title={booking.full ? 'Esperar' : 'Reservar'} busy={booking.busy} onPress={booking.book}
+          <Button small title={!booking.full ? 'Reservar' : narrow ? 'Esperar' : 'Esperar plaza'} busy={booking.busy} onPress={booking.book}
             kind={booking.full ? 'secondary' : 'primary'}
             label={`${booking.full ? 'Esperar plaza' : 'Reservar'}: ${session.class_name} ${session.start_time}`} />
         )}

@@ -12,7 +12,9 @@ App para gestionar boxes y gimnasios: reservas de clases con lista de espera, so
 | Reservar, cancelar y lista de espera | Pasar lista y apuntar o quitar gente | Aceptar altas, roles y bloqueos |
 | Ver el WOD y apuntar su resultado | Publicar el WOD | Tarifas, contrataciones y pagos en efectivo, TPV o transferencia |
 | Ranking del día | Crear, cambiar o anular clases | Horario semanal y ajustes |
-| Pagar su cuota o su bono en la app | | Cobrar por la app, si quiere |
+| Pagar su cuota o su bono en la app | Cronómetro, también en la pizarra | Cobrar por la app, si quiere |
+| Marcas personales y constancia | | Renovar las mensualidades de todos a la vez |
+| Cronómetro | | Avisos a todos los socios |
 | | | Poner el logo y el color del gimnasio |
 
 Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
@@ -28,7 +30,26 @@ Reglas de reserva (los plazos se cambian en Gestión, Ajustes):
 - Con la clase llena se entra en lista de espera. Cuando alguien cancela, entra la primera persona.
 - Quedarse en lista de espera sin llegar a entrar no gasta la clase.
 - Cancelar con menos de 2 horas gasta la clase. Quien entró desde la lista de espera ya fuera de plazo puede salir sin gastarla.
-- Las mensualidades pueden tener límite semanal, de lunes a domingo. Los bonos tienen un número de clases y caducan.
+- Las mensualidades pueden ser ilimitadas, traer un número de clases al mes (las que no se usan no pasan al siguiente) o tener un límite semanal, de lunes a domingo. Los bonos tienen un número de clases y caducan a los días que se diga.
+- Una mensualidad puede ir por mes natural (acaba el último día del mes en que empieza) o durar un mes desde que empieza. Si se cobra sola por la app, el mes cuenta siempre desde el día en que se contrató.
+- Cada tarifa vale para todas las actividades o solo para algunas, por ejemplo sin open box. Con varias a la vez se gasta primero la mensualidad y, entre dos iguales, la que sirve para menos actividades.
+
+Renovar tarifas (Gestión, «Renovar tarifas», solo para la administración):
+
+- Salen las mensualidades que acaban en 10 días o menos, ya marcadas, y sin marcar las que acabaron hace menos de un mes. La nueva empieza al día siguiente o, si ya había acabado, hoy.
+- Se renuevan con el precio y las condiciones que tenga hoy la tarifa, y quedan pendientes de pago. No salen las cuotas que se cobran solas, los bonos, las tarifas retiradas ni quien ya tiene la siguiente.
+
+Avisos a los socios (Gestión, «Avisos a los socios»): se ven arriba en Clases hasta el día elegido, y llegan al móvil de quien no los haya apagado. No se pueden cambiar, solo borrar, y hay un máximo de cinco al día. Cada persona puede ocultarlos en su dispositivo.
+
+Marcas personales (WOD, «Mis marcas»):
+
+- Pesos por repeticiones, tiempos de WOD conocidos y de distancias, y máximo de repeticiones, con su evolución. Solo las ve cada persona, ni siquiera su gimnasio, y son distintas en cada box.
+- El máximo a una repetición se estima con series de hasta 10 (fórmula de Epley), y de él salen los porcentajes.
+- Para añadir un ejercicio basta una línea en `src/lib/records.ts`. Su identificador se guarda en la base de datos: no se cambia.
+
+Constancia (Clases, «Mis reservas»): semanas seguidas viniendo, clases del año y total. La semana en curso no rompe la racha, y tampoco las semanas en que no vino nadie al box. Cuenta como visita lo mismo que en «Dejan de venir».
+
+Cronómetro (icono en WOD, en cada WOD y en la pizarra): AMRAP, por tiempo, EMOM y Tabata, con diez segundos para prepararse, pitidos y, en el móvil, vibración. Abierto desde un WOD se pone solo según su texto. La pantalla no se apaga mientras cuenta; si se bloquea el móvil, el tiempo sigue bien pero no suena.
 
 Generador de plannings (pestaña Planning, para atletas y personal):
 
@@ -57,6 +78,7 @@ Avisos al móvil (solo en las apps de Android e iOS):
 | --- | --- |
 | Atletas | Entran desde la lista de espera, se anula su clase, el personal les quita, les aceptan el alta, y un recordatorio de cada clase reservada |
 | Atletas | No se ha podido cobrar su cuota o su bono |
+| Todos | El box publica un aviso |
 | Administración | Alguien pide el alta, y los lunes a las 10:00 si hay socios que dejan de venir |
 
 - El recordatorio sale una hora antes de que acabe el plazo para cancelar. Si eso cae antes de las 8:00, sale a las 20:00 del día anterior.

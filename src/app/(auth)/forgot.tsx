@@ -27,7 +27,7 @@ export default function Forgot() {
       <Field label="Correo" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" autoComplete="email" />
       <ErrorNotice error={error} />
       {sent && <Notice tone="success">Si hay una cuenta con ese correo, recibirás el enlace en unos minutos.</Notice>}
-      <Button title="Enviar enlace" onPress={submit} busy={busy} disabled={!email.trim()} />
+      <Button title="Enviar enlace" onPress={submit} busy={busy} needs={{ 'el correo': !!email.trim() }} />
       <Button title="Volver" kind="plain" onPress={() => router.dismissTo('/sign-in')} />
     </AuthForm>
   );

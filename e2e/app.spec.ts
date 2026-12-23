@@ -109,6 +109,7 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(page, 'Correo de quien lo administrará').fill(email);
   await button(page, 'Crear box').click();
   const link = (await page.getByText(/^http.*\/invite\//).first().innerText()).trim();
+  await expect(button(page, 'Copiar enlace')).toBeVisible();
 
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(link);
@@ -122,6 +123,20 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(guest, 'Contraseña').fill('una-clave-larga'); // la misma de antes
   await button(guest, 'Guardar contraseña').click();
   await expect(guest.getByText('Gestión').first()).toBeVisible();
+
+  // El box está vacío: la guía dice por dónde empezar y va marcando lo hecho.
+  await expect(guest.getByText('0 de 4 pasos hechos', { exact: false })).toBeVisible();
+  await guest.getByRole('link', { name: /Crea tus actividades/ }).click();
+  await field(guest, 'Nueva actividad').fill('WOD');
+  await button(guest, 'Añadir actividad').click();
+  await field(guest, 'Horas de inicio').fill('18:00'); // con una sola actividad ya viene elegida
+  await button(guest, 'Añadir al horario').click();
+  await expect(guest.getByText('Clases añadidas al horario')).toBeVisible();
+  await guest.goto('/manage');
+  await expect(guest.getByText('2 de 4 pasos hechos', { exact: false })).toBeVisible();
+  await guest.getByRole('link', { name: /Invita a tus socios/ }).click();
+  await expect(guest.getByText(/\/join\/box-/)).toBeVisible();
+  await expect(button(guest, 'Enviar por WhatsApp')).toBeVisible();
 });
 
 test('contraseña olvidada, desde otro dispositivo y con otra cuenta abierta', async ({ page, browser }) => {
@@ -207,6 +222,8 @@ test('cada persona elige qué avisos recibe', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'socio5@demo.test');
   await page.getByRole('link', { name: 'Perfil' }).or(page.getByRole('tab', { name: 'Perfil' })).filter({ visible: true }).first().click();
+  const open = () => button(page, /^Avisos en el móvil/).click(); // en la web están plegados
+  await open();
   const reminder = page.getByRole('checkbox', { name: 'Recordatorio de clase' }).filter({ visible: true });
   await expect(page.getByRole('checkbox', { name: 'Altas por aceptar' })).toHaveCount(0); // solo administración
   for (const checked of [false, true]) {
@@ -214,6 +231,7 @@ test('cada persona elige qué avisos recibe', async ({ page }) => {
     await expect(reminder).toBeChecked({ checked });
     await page.waitForLoadState('networkidle');
     await page.reload();
+    await open();
     await expect(reminder).toBeChecked({ checked });
   }
 });
@@ -259,4 +277,127 @@ test('el box importa a sus socios y quien se registra entra con su tarifa', asyn
   await page.reload();
   await expect(button(page, 'Elegir archivo')).toBeVisible();
   await expect(page.getByText(`Eva Núñez ${id}`)).toHaveCount(0);
+});
+
+test('el box crea una tarifa de clases al mes sin open box', async ({ page }) => {
+  const name = `Doce ${unique()}`;
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/plans');
+  await button(page, /^Nueva tarifa/).click();
+  await field(page, 'Nombre').fill(name);
+  await field(page, 'Precio (€)').fill('65');
+  await field(page, 'Clases al mes').fill('12');
+  await page.getByRole('radio', { name: 'Solo algunas' }).filter({ visible: true }).first().click();
+  await page.getByRole('checkbox', { name: 'Open Box' }).filter({ visible: true }).first().click();
+  await button(page, 'Crear tarifa').click();
+  await expect(page.getByText(name).first()).toBeVisible();
+  await expect(page.getByText('12 clases al mes, mes natural. Incluye Gimnásticos, Halterofilia y WOD').first()).toBeVisible();
+  await button(page, `Retirar ${name}`).click();
+  await button(page, 'Retirar').click();
+  await expect(button(page, `Retirar ${name}`)).toHaveCount(0);
+});
+
+test('la administración publica un aviso y cada socio lo oculta', async ({ page, browser }) => {
+  const title = `Festivo ${unique()}`;
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/news');
+  await field(page, 'Título').fill(title);
+  await button(page, 'Publicar').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Publicar' }).click();
+  await expect(page.getByText('Aviso publicado')).toBeVisible();
+
+  const athlete = await (await browser.newContext()).newPage();
+  await athlete.goto('/');
+  await signIn(athlete, 'atleta@demo.test');
+  await button(athlete, `Ocultar: ${title}`).click();
+  await expect(athlete.getByText(title)).toHaveCount(0);
+  await athlete.reload();
+  await expect(day(athlete, 'Mañana')).toBeVisible();
+  await expect(athlete.getByText(title)).toHaveCount(0);
+
+  await button(page, `Borrar: ${title}`).click();
+  await button(page, 'Borrar').click();
+  await expect(page.getByText(title)).toHaveCount(0);
+});
+
+test('la administración renueva las tarifas que acaban', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/manage/renew');
+  const bruno = page.getByRole('checkbox', { name: /^Bruno Ferrer/ });
+  // Al repetir las pruebas sin volver a los datos iniciales, ya está renovado.
+  await expect(bruno.or(page.getByText('No hay ninguna mensualidad que renovar ahora.')).first()).toBeVisible();
+  if (!(await bruno.count())) return;
+  await expect(bruno).toBeChecked();
+  await button(page, 'Quitar todos: Están acabando').click();
+  await expect(page.getByText('Falta marcar a alguien')).toBeVisible();
+  await bruno.click();
+  await button(page, 'Renovar 1 tarifa (75 €)').click();
+  await button(page, 'Renovar').click();
+  await expect(page.getByText('1 tarifa renovada')).toBeVisible();
+  await expect(bruno).toHaveCount(0);
+});
+
+test('una atleta apunta una marca y la borra', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/wods?view=records');
+  await field(page, 'Buscar').fill('peso muerto sumo');
+  await page.getByRole('link', { name: /Peso muerto sumo/ }).click();
+  const save = async (kg: string) => {
+    await field(page, 'Peso (kg)').fill(kg);
+    await button(page, 'Guardar marca').click();
+  };
+  await save('90');
+  await expect(page.getByText('Marca guardada')).toBeVisible();
+  await expect(button(page, /^Borrar 90 kg/)).toBeVisible();
+  await save('95,5');
+  await expect(page.getByText('¡Nueva mejor marca!')).toBeVisible();
+  for (const kg of ['95,5', '90']) {
+    await button(page, new RegExp(`^Borrar ${kg} kg`)).click();
+    await button(page, 'Borrar').click();
+    await expect(page.getByRole('button', { name: new RegExp(`^Borrar ${kg} kg`) })).toHaveCount(0);
+  }
+  await expect(page.getByText('Aún no tienes ninguna marca aquí.')).toBeVisible();
+});
+
+test('el cronómetro cuenta, suena, se pausa y acaba', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  // Se apunta qué suena de verdad (con sonido), sin depender de los altavoces.
+  await page.addInitScript(() => {
+    const played: string[] = [];
+    Object.assign(window, { played });
+    const { play } = HTMLMediaElement.prototype;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!this.muted) played.push(this.src.split('/').pop()!.split('.')[0]);
+      return play.call(this);
+    };
+  });
+  await page.clock.install();
+  await page.goto('/timer');
+  await page.getByRole('radio', { name: 'Tabata' }).click();
+  await field(page, 'Rondas').fill('2');
+  await button(page, 'Empezar').click();
+  await expect(page.getByText('Prepárate')).toBeVisible();
+  await page.clock.runFor(11_000);
+  await expect(page.getByText('Trabajo 1 de 2')).toBeVisible();
+  await button(page, 'Pausar').click();
+  await page.clock.runFor(60_000);
+  await expect(page.getByText('Trabajo 1 de 2')).toBeVisible();
+  await button(page, 'Seguir').click();
+  await page.clock.runFor(20_000);
+  await expect(page.getByText('Descanso 1 de 2')).toBeVisible();
+  await page.clock.runFor(30_000);
+  await expect(page.getByText('¡Tiempo!')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { played: string[] }).played)).toEqual([
+    'tick', 'tick', 'tick', 'go', 'tick', 'tick', 'tick', 'rest', 'tick', 'tick', 'tick', 'go', 'tick', 'tick', 'tick', 'end',
+  ]);
 });
