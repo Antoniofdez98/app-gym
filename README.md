@@ -102,7 +102,7 @@ Cobros online (opcionales en cada gimnasio, con [Stripe](https://stripe.com/es))
 - **Verla:** `npm run landing:preview` la deja en `dist-landing/`, con un responsable de ejemplo y sin enviar nada. Sírvela con `python3 -m http.server -d dist-landing` y abre `/boxes.html`.
 - **Publicarla:** `npm run build:web` la añade a `dist/` solo si están el responsable, su NIF y dirección, y el correo (`LANDING_…` en `.env.example`). Sin ellos, la web sale sin la página.
 - **Solicitudes:** llegan a `contact_requests` y solo las ve quien lleva la plataforma, en Perfil, «Gestionar los boxes». La app no avisa por correo ni al móvil: Perfil muestra cuántas hay sin responder. Se borran al año, como dice el texto de privacidad. Si cambias el plazo o la región del servidor, cambia también ese texto.
-- **Imágenes (`landing/img/`):** las fotos (`portada`, `portada-movil`, `fondo-…` y la pared de `pizarra`) están generadas con la IA de Canva, sin personas ni marcas, y la página lo dice. Las pantallas son capturas de la app con datos inventados: rehazlas si la app cambia de aspecto.
+- **Imágenes (`landing/img/`):** los fondos (`fondo-…` y la pared de `pizarra`) están generados con la IA de Canva y la barra de la portada (`portada`, `portada-movil`) es un modelo 3D hecho con Blender. No llevan personas ni marcas, y la página dice que están hechos por ordenador. Las pantallas son capturas de la app con datos inventados: rehazlas si la app cambia de aspecto.
 - **Lo que dice tiene que ser verdad:** las apps de las tiendas, los avisos y el cobro online salen como «en preparación», y no hay precio. Cámbialo en `landing/index.html` cuando deje de ser así.
 
 ## Probarla en tu ordenador
