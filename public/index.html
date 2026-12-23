@@ -2,9 +2,20 @@
 <html lang="%LANG_ISO_CODE%">
   <head>
     <meta charset="utf-8" />
-    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>%WEB_TITLE%</title>
+    <meta name="description" content="Reserva tus clases, mira el WOD y sigue tus marcas en la app de tu box o gimnasio." />
+    <meta name="theme-color" content="#16233F" />
+    <!-- La vista previa al enviar un enlace. `scripts/finish-web.mjs` completa la dirección de la imagen. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Barzen" />
+    <meta property="og:title" content="Barzen" />
+    <meta property="og:description" content="Reserva tus clases, mira el WOD y sigue tus marcas." />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:image" content="/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- Para añadirla a la pantalla de inicio del móvil -->
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -26,6 +37,15 @@
         height: 100%;
         flex: 1;
       }
+      /* Se ve mientras se descarga la app, que pinta encima. Igual que el arranque en el móvil. */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        display: grid;
+        place-items: center;
+        background: #16233f;
+      }
     </style>
   </head>
 
@@ -34,5 +54,11 @@
     <noscript> Activa JavaScript para usar la app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
+    <div id="splash" aria-hidden="true">
+      <svg width="96" viewBox="0 0 69 67" fill="none">
+        <path stroke="#ff9e6d" stroke-width="17" d="M60.5 8.5l-52 50" />
+        <path fill="#fff" d="M8.5 0h52a8.5 8.5 0 0 1 0 17h-52a8.5 8.5 0 0 1 0-17zM8.5 50h52a8.5 8.5 0 0 1 0 17h-52a8.5 8.5 0 0 1 0-17z" />
+      </svg>
+    </div>
   </body>
 </html>

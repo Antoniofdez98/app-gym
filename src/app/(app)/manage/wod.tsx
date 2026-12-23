@@ -18,7 +18,7 @@ export default function WodEditor() {
   if (!id) return <Form day={day ?? now} />;
   if (wod.data) return <Form day={wod.data.day} saved={wod.data} />;
   return (
-    <Screen sub>
+    <Screen sub page="WOD">
       <QueryState query={wod} />
       {wod.data === null && <Empty>Este WOD ya no existe.</Empty>}
     </Screen>

@@ -211,12 +211,13 @@ export const usePlans = () => {
   });
 };
 
-/** «Incluye WOD y Open Box», o nada si una tarifa vale para todas las actividades. */
+/** «Incluye WOD y Open Box», «No incluye ninguna actividad en marcha» si las suyas se han retirado, o nada si una tarifa vale para todas las actividades. */
 export function usePlanIncludes() {
   const types = useClassTypes().data;
   return (ids: string[] | null) => {
-    const names = types?.filter((t) => ids?.includes(t.id)).map((t) => t.name);
-    return names?.length ? `Incluye ${listText(names)}` : null;
+    if (!ids || !types) return null;
+    const names = types.filter((t) => ids.includes(t.id)).map((t) => t.name);
+    return names.length ? `Incluye ${listText(names)}` : 'No incluye ninguna actividad en marcha';
   };
 }
 

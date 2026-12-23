@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/lib/auth';
 import { INK, inkOn, WHITE } from '@/lib/contrast';
+import { usePageTitle } from '@/lib/page-title';
 import { useGymByCode, useGymLogo } from '@/lib/queries';
 import { BrandContext, useColors } from '@/theme';
 
@@ -26,8 +27,9 @@ export function AuthForm({ code, title, intro, children }: { code?: string; titl
   const logo = code ? found?.logo : own;
   const cover = (logo && gym?.brand_color) || INK;
   const ink = inkOn(cover);
+  usePageTitle(title);
   return (
-    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.background }}>
+    <View role="main" style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.background }}>
       {/* En el móvil la barra de estado cae sobre la portada, que no cambia con el tema. */}
       {!wide && <StatusBar style={ink === WHITE ? 'light' : 'dark'} />}
       <View style={[styles.cover, { backgroundColor: cover }, wide ? styles.coverWide : { height: 128 + insets.top, paddingTop: insets.top }]}>

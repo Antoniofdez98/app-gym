@@ -60,7 +60,7 @@ Generador de plannings (pestaña Planning, para atletas y personal):
 
 Logo y color de cada gimnasio (Gestión, Ajustes):
 
-- El color sustituye al negro en botones, días elegidos y menús. Puede ser cualquiera: la app lo aclara u oscurece un poco si hace falta para que se lea con el tema claro y con el oscuro.
+- El color sustituye al azul noche en botones, días elegidos y menús. Puede ser cualquiera: la app lo aclara u oscurece un poco si hace falta para que se lea con el tema claro y con el oscuro.
 - El logo sale en Clases, en el menú de las pantallas anchas, en la pizarra y al abrir el enlace para unirse. Se guarda en la base de datos como un PNG de 480 × 240 píxeles como mucho; no hace falta configurar ningún almacén de archivos.
 - El icono de la app en el móvil y su nombre en las tiendas son los mismos para todos.
 
@@ -118,6 +118,7 @@ El panel está dentro de la propia web: si la web se cae, no se puede abrir, per
 - **Verla:** `npm run landing:preview` la deja en `dist-landing/`, con un responsable de ejemplo y sin enviar nada. Sírvela con `python3 -m http.server -d dist-landing` y abre `/boxes.html`.
 - **Publicarla:** `npm run build:web` la añade a `dist/` solo si están el responsable y el correo (`LANDING_…` en `.env.example`). Sin ellos, la web sale sin la página. Si faltan el NIF y la dirección, el aviso legal dice que están pendientes: la ley los exige, así que complétalos cuanto antes con `LANDING_OWNER_DETAILS`. Para cambiar cualquiera de estos datos basta con volver a compilar y desplegar.
 - **Solicitudes:** llegan a `contact_requests` y solo las ve quien lleva la plataforma, en Perfil, «Gestionar los boxes». La app no avisa por correo ni al móvil: Perfil muestra cuántas hay sin responder. Se borran al año, como dice el texto de privacidad. Si cambias el plazo o la región del servidor, cambia también ese texto.
+- **Vista previa al enviar el enlace:** `landing/share.png`, y `public/share.png` para la app. Son de 1200 × 630.
 - **Imágenes (`landing/img/`):** son todas capturas de la app con datos inventados: rehazlas si la app cambia de aspecto. Los fondos son los colores y el disco de la marca, en `styles.css`.
 - **Lo que dice tiene que ser verdad:** las apps de las tiendas, los avisos y el cobro online salen como «en preparación», y no hay precio. Cámbialo en `landing/index.html` cuando deje de ser así.
 
@@ -180,7 +181,7 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    - Cada gimnasio elige en su panel de Stripe, en *Métodos de pago*, si acepta domiciliación (SEPA) y Bizum, además de la tarjeta. Bizum solo sirve para los bonos: no permite cobros que se repiten. En *Billing* decide cuántos días se reintenta un cobro fallido; al terminar, la suscripción tiene que quedar cancelada.
 
-4. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. En EAS Hosting (`npx eas-cli deploy --prod`) las rutas funcionan, pero no se aplican esas cabeceras: sirve para probar, no para la versión definitiva. `asyncRoutes` está desactivado en `app.json` porque ese alojamiento no sirve los archivos con corchetes en el nombre. Necesita las variables de `.env.example`.
+4. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. En EAS Hosting (`npx eas-cli deploy --prod`) las rutas funcionan, pero no se aplican esas cabeceras: sirve para probar, no para la versión definitiva. La política de contenido (CSP) sí vale en cualquier alojamiento, porque `scripts/finish-web.mjs` la copia dentro de cada página al compilar; las demás cabeceras, no. Con `EXPO_PUBLIC_WEB_URL` ese paso completa también la vista previa de los enlaces y escribe `sitemap.xml`. `asyncRoutes` está desactivado en `app.json` porque ese alojamiento no sirve los archivos con corchetes en el nombre. Necesita las variables de `.env.example`.
 
    La página para vender la app a otros boxes va en la misma web, en `/boxes`, y solo se publica si defines `LANDING_OWNER` y `LANDING_EMAIL`, de `.env.example`. Mira «Página para otros boxes».
 

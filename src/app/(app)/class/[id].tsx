@@ -14,7 +14,7 @@ export default function ClassScreen() {
   const session = useSession(id);
   if (session.data) return <Detail session={session.data} onRefresh={session.refetch} />;
   return (
-    <Screen sub>
+    <Screen sub page="Clase">
       <QueryState query={session} />
       {session.data === null && <Empty>Esta clase ya no existe.</Empty>}
     </Screen>
@@ -71,7 +71,7 @@ function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => 
     </>
   );
   return (
-    <Screen sub columns onRefresh={onRefresh} footer={wide || isStaff ? undefined : action}>
+    <Screen sub page="Clase" columns onRefresh={onRefresh} footer={wide || isStaff ? undefined : action}>
       <Columns asideFirst main={isStaff ? <Roster session={session} /> : <Attendees session={session} />} aside={about} />
       {isStaff && !wide && <Admin session={session} />}
     </Screen>
