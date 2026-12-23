@@ -45,7 +45,7 @@ export default function Schedule() {
                       <Row key={t.id} title={t.class_types.name}
                         left={(
                           <>
-                            <Txt variant="heading" accessibilityRole="text" numberOfLines={1} style={{ width: 52 }}>{t.start_time.slice(0, 5)}</Txt>
+                            <Txt variant="heading" accessibilityRole="text" numberOfLines={1} style={{ width: 60 }}>{t.start_time.slice(0, 5)}</Txt>
                             <Dot color={t.class_types.color} />
                           </>
                         )}

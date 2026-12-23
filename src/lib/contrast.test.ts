@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { brandColors, contrast, inkOn, parseHex, pngRatio } from './contrast.ts';
 
 const themes = {
-  claro: { background: '#FFFFFF', sunken: '#E4E6EA' },
-  oscuro: { background: '#0D0E10', sunken: '#2A2D33' },
+  claro: { background: '#FFFFFF', sunken: '#E2E7F0' },
+  oscuro: { background: '#0B1222', sunken: '#243252' },
 };
 
 test('cualquier color de gimnasio se puede leer en los dos temas', () => {
@@ -27,7 +27,7 @@ test('un color que ya se ve bien no se toca', () => {
   assert.equal(brandColors('#FFD500', themes.claro).primary, '#FFD500');
   assert.equal(brandColors('#FFD500', themes.oscuro).primary, '#FFD500');
   assert.notEqual(brandColors('#000000', themes.oscuro).primary, '#000000');
-  assert.equal(inkOn('#FFD500'), '#101214');
+  assert.equal(inkOn('#FFD500'), '#16233F');
 });
 
 test('parseHex', () => {

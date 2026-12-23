@@ -174,15 +174,15 @@ test('la apariencia elegida en Perfil se aplica y se recuerda', async ({ page })
   const scheme = () => page.evaluate(() => document.documentElement.style.colorScheme);
   const option = (name: string) => page.getByRole('radio', { name, exact: true }).filter({ visible: true });
   const title = page.getByRole('heading', { name: 'Apariencia' });
-  await expect(title).toHaveCSS('color', 'rgb(16, 18, 20)');
+  await expect(title).toHaveCSS('color', 'rgb(22, 35, 63)');
   await option('Oscura').click();
-  await expect(title).toHaveCSS('color', 'rgb(245, 246, 247)');
+  await expect(title).toHaveCSS('color', 'rgb(243, 245, 250)');
   await page.reload();
   await expect(option('Oscura')).toBeChecked();
-  await expect(title).toHaveCSS('color', 'rgb(245, 246, 247)');
+  await expect(title).toHaveCSS('color', 'rgb(243, 245, 250)');
   expect(await scheme()).toBe('dark');
   await option('Automática').click();
-  await expect(title).toHaveCSS('color', 'rgb(16, 18, 20)');
+  await expect(title).toHaveCSS('color', 'rgb(22, 35, 63)');
 });
 
 test('la administración pone el logo y el color de su box', async ({ page, browser }) => {
@@ -212,9 +212,9 @@ test('la administración pone el logo y el color de su box', async ({ page, brow
   await visitor.close();
 
   await button(page, 'Quitar logo').click();
-  await page.getByRole('radio', { name: 'Sin color, blanco y negro' }).click();
+  await page.getByRole('radio', { name: 'Sin color, el de la app' }).click();
   await button(page, 'Guardar logo y color').click();
-  await expect(button(page, 'Guardar ajustes')).toHaveCSS('background-color', 'rgb(16, 18, 20)');
+  await expect(button(page, 'Guardar ajustes')).toHaveCSS('background-color', 'rgb(22, 35, 63)');
   await expect(button(page, 'Elegir logo')).toBeVisible();
 });
 

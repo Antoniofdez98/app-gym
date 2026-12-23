@@ -73,7 +73,7 @@ function Form({ saved, save }: { saved: string | null; save: Save }) {
       <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Color">
         <Txt variant="small">Color</Txt>
         <View style={ui.wrap}>
-          <Swatch name="Sin color, blanco y negro" checked={!text.trim()} onPress={() => setText('')} />
+          <Swatch name="Sin color, el de la app" checked={!text.trim()} onPress={() => setText('')} />
           {COLORS.map(({ hex, name }) => (
             <Swatch key={hex} hex={hex} name={name} checked={color === hex} onPress={() => setText(hex)} />
           ))}
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   swatch: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, padding: 4 },
   dot: { flex: 1, borderRadius: 17, borderWidth: 1, overflow: 'hidden', flexDirection: 'row' },
   previews: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  preview: { flexGrow: 1, flexBasis: 150, borderWidth: 1, borderRadius: 16, padding: 14, gap: 12 },
-  day: { flex: 1, borderWidth: 1, borderRadius: 9, paddingVertical: 8, alignItems: 'center' },
-  button: { borderRadius: 10, paddingVertical: 11, alignItems: 'center' },
+  preview: { flexGrow: 1, flexBasis: 150, borderWidth: 1, borderRadius: 22, padding: 14, gap: 12 },
+  day: { flex: 1, borderWidth: 1, borderRadius: 18, paddingVertical: 8, alignItems: 'center' },
+  button: { borderRadius: 22, paddingVertical: 11, alignItems: 'center' },
 });
