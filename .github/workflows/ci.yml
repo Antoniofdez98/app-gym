@@ -30,6 +30,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: cp supabase/tests/stripe.env supabase/functions/.env
+      # Linux reparte estos puertos a las conexiones salientes: sin reservarlos, a veces ya están ocupados.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npx supabase start -x studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,supavisor
       - run: npm run test:db
       - run: npm run test:race
