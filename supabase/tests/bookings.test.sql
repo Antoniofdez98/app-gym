@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(55);
+select plan(66);
 
 -- Escenario propio, independiente de los datos de demostración.
 truncate public.bookings, public.memberships, public.class_sessions, public.class_templates,
@@ -174,6 +174,42 @@ select ok((select count(*) from class_sessions where template_id is not null) - 
   'y las clases no se duplican');
 select remove_template(id) from class_templates;
 select is((select count(*)::int from class_sessions where template_id is not null), 0, 'quitar el hueco borra las vacías');
+
+-- Reservas que se abren por semanas -----------------------------------------
+reset role;
+create function pg_temp.opens(p_weekday int, p_time time, p_day date) returns text language sql as $$
+  select to_char(private.opens_at(jsonb_populate_record(g, jsonb_build_object('timezone', 'Europe/Madrid', 'booking_open_days', 7,
+    'booking_open_weekday', p_weekday, 'booking_open_time', p_time)), p_day) at time zone 'Europe/Madrid', 'YYYY-MM-DD HH24:MI')
+  from gyms g where id = pg_temp.gym();
+$$;
+create function pg_temp.week(n int) returns table (id uuid, bookable boolean, opens_day date, opens_time text) language sql as $$
+  select s.id, s.bookable, s.opens_day, s.opens_time from get_sessions(pg_temp.gym()) s
+  join class_sessions c on c.id = s.id and c.template_id is not null, gyms g
+  where g.id = pg_temp.gym() and date_trunc('week', s.day::timestamp) = date_trunc('week', now() at time zone g.timezone) + n * interval '7 days';
+$$;
+select is(pg_temp.opens(null, '20:00', '2027-01-06'), '2026-12-30 00:00', 'sin día elegido, cada clase unos días antes');
+select is(pg_temp.opens(7, '20:00', '2027-01-04'), '2027-01-03 20:00', 'el domingo se abre el lunes siguiente');
+select is(pg_temp.opens(7, '20:00', '2027-01-10'), '2027-01-03 20:00', 'y toda su semana, hasta el domingo');
+select is(pg_temp.opens(1, '08:00', '2027-01-10'), '2026-12-28 08:00', 'abrir en lunes es para la semana siguiente');
+select is(pg_temp.opens(7, '20:00', '2027-03-31'), '2027-03-28 20:00', 'la hora es la local aunque cambie ese día');
+set local role authenticated;
+select pg_temp.login(9);
+insert into class_templates (gym_id, class_type_id, weekday, start_time, duration_min, capacity)
+select pg_temp.gym(), '30000000-0000-4000-8000-000000000001', d, '18:00', 60, 10 from generate_series(1, 7) d;
+update gyms set booking_open_weekday = 1, booking_open_time = '00:00' where id = pg_temp.gym();
+select results_eq('select count(*)::int, bool_and(bookable), count(opens_day)::int from pg_temp.week(1)', $$values (7, true, 0)$$,
+  'abierta la semana siguiente, se puede reservar entera');
+select results_eq('select count(*)::int, bool_or(bookable), count(distinct opens_day)::int from pg_temp.week(2)', $$values (7, false, 1)$$,
+  'la de después está entera en el calendario, pero cerrada');
+update gyms set booking_open_weekday = 7, booking_open_time = '23:59:59' where id = pg_temp.gym();
+select results_eq('select bool_or(bookable), min(opens_time) from pg_temp.week(1)', $$values (false, '23:59')$$,
+  'antes de la hora no se abre, y se sabe cuándo');
+select throws_ok(format('select book_class(%L)', (select id from pg_temp.week(1) limit 1)), 'not_open_yet',
+  'ni se puede reservar llamando a la función');
+select throws_ok('update gyms set booking_open_weekday = 8', '23514', null, 'el día es de lunes a domingo');
+select pg_temp.login(2);
+update gyms set booking_open_weekday = null where id = pg_temp.gym();
+select is((select booking_open_weekday from gyms where id = pg_temp.gym()), 7, 'solo lo cambia la administración');
 
 select pg_temp.login(1);
 select delete_my_account();
