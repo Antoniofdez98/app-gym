@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(27);
+select plan(33);
 
 -- Dos gimnasios. 1 administra A, 2 y 3 son atletas de A y 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins, public.platform_docs, public.platform_roadmap, private.web_checks, private.app_errors, private.monitor cascade;
@@ -41,6 +41,7 @@ insert into platform_roadmap (title, phase, status, position) values ('Precio', 
 insert into platform_docs (slug, section, title, position, html, hash) values ('interno', 'Técnica', 'Interno', 0, '<p>Secreto</p>', 'x');
 
 -- La web: tres comprobaciones buenas, una mala y un hueco de otras seis.
+delete from private.backups;
 insert into private.web_checks (at, ok, detail) values
   (now() - interval '100 minutes', true, 'HTTP 200'), (now() - interval '90 minutes', false, 'HTTP 503'),
   (now() - interval '20 minutes', true, 'HTTP 200'), (now() - interval '10 minutes', true, 'HTTP 200');
@@ -59,6 +60,7 @@ set local role anon;
 select throws_ok($$select * from public.platform_docs$$, '42501', null, 'sin sesión no hay documentación');
 select throws_ok($$select public.platform_status()$$, '42501', null, 'ni estado');
 select throws_ok($$select public.report_error('x', '/', 'web', '1')$$, '42501', null, 'ni se apuntan fallos');
+select throws_ok($$select public.backup_dump()$$, '42501', null, 'ni la copia de seguridad');
 set local role authenticated;
 
 -- Apuntar un fallo ----------------------------------------------------------
@@ -81,6 +83,17 @@ select lives_ok($$select clear_error((platform_status() -> 'errors' -> 0 ->> 'id
 select is(platform_status() -> 'errors', '[]'::jsonb, 'y ya no sale');
 
 select is(platform_status() -> 'web' ->> 'ok', 'true', 'la última comprobación');
+
+-- Las copias de seguridad ------------------------------------------------------
+select throws_ok($$select backup_dump()$$, '42501', null, 'ni quien lleva la plataforma puede llevarse una copia');
+select throws_ok($$select backup_done(1)$$, '42501', null, 'ni apuntar que se ha hecho');
+select is(platform_status() -> 'backup', 'null'::jsonb, 'sin copias, se dice');
+set local role service_role;
+select backup_done(1234);
+select ok(backup_dump() like '%"table" : "public.gyms", "rows" : 2}%' and backup_dump() not like '%Secreto%', 'la copia lleva los gimnasios y no la documentación');
+set local role authenticated;
+select is(platform_status() -> 'backup' ->> 'bytes', '1234', 'la última copia');
+
 select is((select array[sum((d ->> 'done')::int), sum((d ->> 'ok')::int)] from jsonb_array_elements(platform_status() -> 'days') d),
   array[4, 3]::bigint[], 'las hechas y las buenas');
 select ok((select sum((d ->> 'expected')::int) between 10 and 11 from jsonb_array_elements(platform_status() -> 'days') d),

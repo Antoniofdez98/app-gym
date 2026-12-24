@@ -62,6 +62,7 @@
     "test:db": "supabase test db",
     "db:types": "supabase gen types --lang typescript --local --schema public > src/lib/database.types.ts",
     "test:race": "node --test supabase/tests/race.test.ts",
+    "test:backup": "node --test supabase/tests/backup.test.ts",
     "test:payments": "node --test supabase/tests/payments.test.ts",
     "docs:publish": "node --use-env-proxy scripts/publish-docs.mjs",
     "test:e2e": "playwright test"

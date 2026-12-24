@@ -69,3 +69,4 @@ Docs: https://docs.expo.dev/eas/index.md
 - Si la web tiene que llamar a otro servidor o cargar algo de fuera, añádelo a la política de `public/_headers`: `scripts/finish-web.mjs` la mete en las páginas y sin eso el navegador lo bloquea.
 - El panel (`src/app/panel/`) es de quien lleva la plataforma y solo enseña cifras: `platform_status` y `platform_usage` no devuelven nunca datos de una persona. Una tarea nueva de `cron` lleva su nombre legible en `JOBS` (`src/lib/platform.ts`).
 - La documentación interna no se sube al repositorio, que es público: va a `platform_docs` y `platform_roadmap` con `npm run docs:publish`.
+- Copias de seguridad: `backup_dump` lleva todas las tablas de `public` y `private` salvo las que excluye `private.backup_tables`. Una tabla nueva entra sola; si solo guarda datos de paso, exclúyela ahí. `npm run test:backup` comprueba que se restaura.

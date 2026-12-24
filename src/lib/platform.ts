@@ -9,6 +9,8 @@ export type PlatformStatus = {
   jobs: { name: string; failed: number; last_at: string; failing: boolean; message: string | null }[];
   push: { devices: number; waiting: number; retrying: number };
   accounts: { total: number; week: number; unconfirmed: number };
+  /** La última copia de seguridad. Null: todavía ninguna. */
+  backup: { at: string; bytes: number } | null;
   database: { bytes: number; migration: string };
 };
 /** Las comprobaciones que tocaban ese día, las que se hicieron y las que fueron bien. */
@@ -64,7 +66,7 @@ export function percent(part: number): string {
 /** Lo que hay que mirar, empezando por lo más grave. */
 export function problems(status: PlatformStatus, now = new Date()): Problem[] {
   const found: Problem[] = [];
-  const { web, jobs, push, errors, database } = status;
+  const { web, jobs, push, errors, backup, database } = status;
   if (web && minutesSince(web.at, now) > 25) {
     found.push({ tone: 'danger', text: `El servidor no comprueba la web desde ${ago(web.at, now)}. Puede que sus tareas estén paradas.` });
   } else if (web && !web.ok) {
@@ -72,6 +74,12 @@ export function problems(status: PlatformStatus, now = new Date()): Problem[] {
   }
   for (const job of jobs.filter((j) => j.failing)) {
     found.push({ tone: 'danger', text: `Falla una tarea del servidor: ${jobName(job.name)}.` });
+  }
+  // Se hace una al día, y GitHub a veces la empieza con horas de retraso.
+  if (backup && minutesSince(backup.at, now) > 36 * 60) {
+    found.push({ tone: 'danger', text: `La última copia de seguridad es de ${ago(backup.at, now)}. Mira la tarea en GitHub.` });
+  } else if (!backup) {
+    found.push({ tone: 'warning', text: 'El servidor aún no tiene ninguna copia de seguridad.' });
   }
   if (push.retrying) {
     found.push({ tone: 'warning', text: `${plural(push.retrying, 'aviso al móvil no ha salido', 'avisos al móvil no han salido')} a la primera. Se vuelve a intentar.` });
