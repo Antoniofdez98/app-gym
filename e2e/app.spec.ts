@@ -145,7 +145,7 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(guest, 'Hora').fill('23:59');
   await button(guest, 'Crear clase').click();
   await expect(guest).toHaveURL(/\/class\//);
-  await expect(guest.getByText('Danza', { exact: true }).first()).toBeVisible();
+  await expect(guest.getByText('Danza', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   // Un estudio no lleva WOD ni marcas.
   await guest.goto('/wods');
   await expect(guest.getByRole('heading', { name: 'Sesión' })).toBeVisible();
