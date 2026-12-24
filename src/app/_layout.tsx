@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { FeedbackHost } from '@/components/feedback';
+import { HomeBarSpace } from '@/components/home-bar';
 import { Button, Notice, Screen } from '@/components/ui';
 import { useSystemAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -41,8 +42,10 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <GymColor>
-          <Navigator />
-          <FeedbackHost />
+          <HomeBarSpace>
+            <Navigator />
+            <FeedbackHost />
+          </HomeBarSpace>
         </GymColor>
       </AuthProvider>
       <StatusBar style="auto" />
