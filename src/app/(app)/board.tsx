@@ -1,5 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,17 +36,24 @@ function BoardView() {
   const query = params.wod ? wod : plan;
   const asked = !!(params.wod || params.plan);
   usePageTitle('Pizarra');
+  const wide = width >= wideLayout;
+  const title = shown && <Txt variant="display" style={wide && { flex: 1, fontSize: 72, lineHeight: 72 }}>{shown.title}</Txt>;
   return (
     <View role="main" style={{
       flex: 1, backgroundColor: colors.background, gap: 12, padding: 16,
       paddingTop: insets.top + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16,
     }}>
+      <StatusBar style="light" />
       <View style={styles.between}>
-        <GymLogo gym={gym} height={width >= wideLayout ? 72 : 40} />
-        <Txt variant="display" style={[{ flex: 1 }, width >= wideLayout && { fontSize: 72, lineHeight: 72 }]}>{shown?.title ?? ''}</Txt>
-        {shown && !timing && <Button small kind="secondary" icon={Timer} title="Cronómetro" onPress={() => setTiming(true)} />}
-        <Button small kind="secondary" title="Cerrar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <GymLogo gym={gym} height={wide ? 72 : 40} maxWidth={wide ? undefined : 80} />
+        {wide && title}
+        <View style={[styles.wrap, { flexShrink: 1, justifyContent: 'flex-end', marginLeft: 'auto' }]}>
+          {shown && !timing && <Button small kind="secondary" icon={Timer} title="Cronómetro" onPress={() => setTiming(true)} />}
+          <Button small kind="secondary" title="Cerrar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        </View>
       </View>
+      {/* En el móvil no cabe junto al logo y los botones. */}
+      {!wide && title}
       {asked && <QueryState query={query} />}
       {(!asked || (!query.isPending && !query.error)) && !shown && (
         <Empty>No hay ningún entrenamiento que mostrar. Abre la pizarra desde un entrenamiento o un planning.</Empty>
