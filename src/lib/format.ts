@@ -106,6 +106,16 @@ export function parseTime(text: string): string | null {
   return `${match[1].padStart(2, '0')}:${match[2]}`;
 }
 
+/** Las horas de inicio de una clase detrás de otra, desde la primera hasta la última incluida. */
+export function startTimes(first: string, last: string, minutes: number): string[] {
+  const [from, to] = [first, last].map((time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)));
+  const times: string[] = [];
+  for (let at = from; at <= to; at += minutes) {
+    times.push(`${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`);
+  }
+  return times;
+}
+
 /** Número entero o decimal con coma o punto; null si no lo es o es negativo. */
 export function parseNumber(text: string): number | null {
   const clean = text.trim().replace(',', '.');
