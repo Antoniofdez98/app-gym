@@ -46,7 +46,7 @@ jobs:
       - run: npm run test:e2e
       - name: Registros de las Edge Functions
         if: failure()
-        run: docker logs supabase_edge_runtime_app-gym
+        run: docker logs supabase_edge_runtime_barzen
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: playwright, path: test-results }
