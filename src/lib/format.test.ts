@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import {
   addDays, cancelLimit, compactDate, deadlineLabel, formatScore, listText, longDay, minutesUntil, money, monthDays, monthEnd, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
-  planClasses, shortDate, today, trainingDays,
+  planClasses, shortDate, startTimes, today, trainingDays,
 } from './format.ts';
 
 test('el día de hoy es el del gimnasio, no el del dispositivo', () => {
@@ -60,6 +60,13 @@ test('fechas y horas escritas a mano', () => {
   assert.equal(parseDate('mañana'), null);
   assert.equal(parseTime('7:30'), '07:30');
   assert.equal(parseTime('24:00'), null);
+});
+
+test('las horas de inicio salen de la primera, la última y la duración', () => {
+  assert.deepEqual(startTimes('09:00', '10:30', 30), ['09:00', '09:30', '10:00', '10:30']);
+  assert.deepEqual(startTimes('09:15', '11:00', 45), ['09:15', '10:00', '10:45']);
+  assert.deepEqual(startTimes('23:00', '23:59', 60), ['23:00']);
+  assert.deepEqual(startTimes('10:00', '09:00', 60), []);
 });
 
 test('números, dinero y resultados', () => {

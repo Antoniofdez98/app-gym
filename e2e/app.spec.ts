@@ -135,13 +135,16 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(guest, 'Nombre de la actividad').fill('Yoga aéreo');
   await button(guest, 'Añadir 2 actividades').click();
   await guest.getByRole('radio', { name: 'Yoga aéreo' }).filter({ visible: true }).click();
-  // Varias horas de una vez: las que son en punto se marcan y las demás se escriben.
-  await activity('18:00').click();
+  // Las horas salen solas según el tramo y la duración; se marcan de una vez y se quita la que sobra.
+  await field(guest, 'Duración (min)').fill('30');
+  await field(guest, 'Primera clase').fill('18:00');
+  await field(guest, 'Última clase').fill('19:30');
+  await button(guest, 'Marcar las 4 horas').click();
   await activity('19:00').click();
-  await field(guest, 'Otra hora').fill('9:30');
+  await field(guest, 'Otra hora').fill('9:15');
   await button(guest, 'Añadir hora').click();
-  await expect(activity('09:30')).toBeChecked();
-  await button(guest, 'Añadir 3 clases al horario').click();
+  await expect(activity('09:15')).toBeChecked();
+  await button(guest, 'Añadir 4 clases al horario').click();
   await expect(guest.getByText('Clases añadidas al horario')).toBeVisible();
   // Al crear una clase también se escribe una actividad que no estaba.
   await guest.goto('/manage/new-class');
