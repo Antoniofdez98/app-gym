@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 
 import {
-  clockText, cueBetween, DEFAULTS, modeLabel, readTimer, suggestTimer, timerAt, timerFields, timerValues,
+  clockText, cueBetween, DEFAULTS, digitsSize, modeLabel, readTimer, suggestTimer, timerAt, timerFields, timerValues,
   type Cue, type TimerConfig, type TimerMode, type TimerState, type TimerValues,
 } from '@/lib/timer';
 import { fonts, useColors, wideLayout } from '@/theme';
@@ -86,7 +86,7 @@ function Clock({ config, sounds, strip, onExit }: {
   // Tan grande como quepa: se mira desde el otro lado de la sala.
   const size = strip
     ? Math.min(height * 0.22, width >= wideLayout ? 200 : 88)
-    : Math.min(box / (digits.length * 0.6), height * 0.42);
+    : digitsSize(digits, box, height * 0.42);
   const status = phaseText(config, state);
   const controls = (
     <View style={[ui.row, { gap: 8, flexWrap: 'wrap', justifyContent: 'center' }]}>
@@ -100,10 +100,12 @@ function Clock({ config, sounds, strip, onExit }: {
       <View onLayout={(e) => setBox(e.nativeEvent.layout.width - 32)}
         style={[styles.face, { backgroundColor: background, borderColor: active ? colors.primaryEdge : colors.surface }, strip ? styles.strip : { minHeight: height * 0.42 }]}>
         <Txt variant="heading" accessibilityRole="text" aria-live="polite" style={{ color }}>{status}</Txt>
-        <Txt accessibilityRole="timer" numberOfLines={1}
-          style={{ color, fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.02, fontVariant: ['tabular-nums'], opacity: running || done ? 1 : 0.45 }}>
-          {digits}
-        </Txt>
+        {size !== null && (
+          <Txt accessibilityRole="timer" numberOfLines={1}
+            style={{ color, fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.02, fontVariant: ['tabular-nums'], opacity: running || done ? 1 : 0.45 }}>
+            {digits}
+          </Txt>
+        )}
       </View>
       {controls}
     </View>
