@@ -1,6 +1,7 @@
 import { Stack, usePathname } from 'expo-router';
 import { View } from 'react-native';
 
+import { GymChooser } from '@/components/gym-switcher';
 import { Sidebar } from '@/components/sidebar';
 import { useWide } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -14,7 +15,9 @@ export default function AppLayout() {
   const words = useWords();
   const wide = useWide();
   const board = usePathname() === '/board';
-  const { isStaff, isAdmin } = useAuth();
+  const { isStaff, isAdmin, choosing } = useAuth();
+  // Aquí y no en una ruta propia: al elegir se abre la pantalla que se pedía.
+  if (choosing) return <GymChooser />;
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.background }}>
       {wide && !board && <Sidebar />}

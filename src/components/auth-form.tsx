@@ -20,10 +20,11 @@ export function AuthForm({ code, title, intro, children }: { code?: string; titl
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const wide = useWide();
-  const { profile } = useAuth();
+  const { profile, choosing } = useAuth();
+  const current = choosing ? null : profile?.gyms;
   const found = useGymByCode(code).data;
-  const own = useGymLogo(profile?.gyms).data;
-  const gym = code ? found : profile?.gyms;
+  const own = useGymLogo(current).data;
+  const gym = code ? found : current;
   const logo = code ? found?.logo : own;
   const cover = (logo && gym?.brand_color) || INK;
   const ink = inkOn(cover);

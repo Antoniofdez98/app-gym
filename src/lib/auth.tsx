@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import type { Tables } from './database.types';
+import { openedGym } from './opened-gym';
 import { supabase } from './supabase';
 
 export type Gym = Tables<'gyms'>;
@@ -18,6 +19,8 @@ type Auth = {
   profile: Profile | null;
   /** La ficha elegida está aceptada y el gimnasio sigue abierto. */
   active: boolean;
+  /** Puede entrar en varios gimnasios y aún no ha dicho en cuál: se le pregunta al abrir la app. */
+  choosing: boolean;
   /** Pantalla de inicio: navegar a `/` no hace nada si la ficha elegida no está activa. */
   home: '/' | '/pending';
   isStaff: boolean;
@@ -44,16 +47,23 @@ async function loadAccount(userId: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [gymId, setGymId] = useState(() => localStorage.getItem(GYM_KEY));
+  const [gymId, setGymId] = useState(() => openedGym.get() ?? localStorage.getItem(GYM_KEY));
+  // En cuál ha entrado desde que abrió la app. Se decide una vez: que le acepten en otro no le interrumpe.
+  const [opened, setOpened] = useState(openedGym.get);
   const userId = session?.user.id;
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
-      if (event === 'SIGNED_OUT') queryClient.clear();
+      if (event === 'SIGNED_OUT') {
+        queryClient.clear();
+        setOpened(null);
+      }
       setSession(next);
     });
     return () => data.subscription.unsubscribe();
   }, [queryClient]);
+
+  useEffect(() => openedGym.set(opened), [opened]);
 
   const account = useQuery({
     queryKey: ['account', userId],
@@ -62,7 +72,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const profiles = account.data?.profiles ?? [];
-  const profile = profiles.find((p) => p.gym_id === gymId) ?? profiles.find(isUsable) ?? profiles[0] ?? null;
+  const choosing = !opened && profiles.filter(isUsable).length > 1;
+  const last = profiles.find((p) => p.gym_id === gymId);
+  // Mientras elige, el último solo cuenta si se puede entrar: si no, se quedaría en su pantalla de espera.
+  const profile = (last && (!choosing || isUsable(last)) ? last : null) ?? profiles.find(isUsable) ?? profiles[0] ?? null;
+  if (!opened && !choosing && profile) setOpened(profile.gym_id);
   const active = !!profile && isUsable(profile);
 
   return (
@@ -74,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profiles,
         profile,
         active,
+        choosing,
         home: active ? '/' : '/pending',
         isStaff: active && profile.role !== 'athlete',
         isAdmin: active && profile.role === 'admin',
@@ -81,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         selectGym: (id) => {
           localStorage.setItem(GYM_KEY, id);
           setGymId(id);
+          setOpened(id);
         },
         refresh: () => account.refetch(),
         signOut: async () => {
