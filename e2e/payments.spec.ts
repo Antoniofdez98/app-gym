@@ -17,7 +17,7 @@ async function signIn(page: Page, email: string, path: string) {
   await page.getByLabel('Correo', { exact: true }).fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill('demo1234');
   await button(page, 'Entrar').click();
-  await expect(page.getByRole('radio', { name: 'Mañana' }).first()).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Día' }).first()).toBeVisible();
   await page.goto(path);
 }
 

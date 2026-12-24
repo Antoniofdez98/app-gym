@@ -46,6 +46,8 @@ export function trainingDays(from: Day, weekdays: number[], count: number): Day[
 /** 1 = lunes … 7 = domingo */
 export const weekdayName = (isoWeekday: number) => capitalize(WEEKDAYS[isoWeekday % 7]);
 export const isoWeekday = (day: Day) => utc(day).getUTCDay() || 7;
+/** El lunes de su semana. */
+export const weekStart = (day: Day) => addDays(day, 1 - isoWeekday(day));
 export const shortWeekday = (day: Day) => capitalize(WEEKDAYS[utc(day).getUTCDay()].slice(0, 3));
 export const dayNumber = (day: Day) => String(utc(day).getUTCDate());
 
@@ -104,6 +106,16 @@ export function parseTime(text: string): string | null {
   return `${match[1].padStart(2, '0')}:${match[2]}`;
 }
 
+/** Las horas de inicio de una clase detrás de otra, desde la primera hasta la última incluida. */
+export function startTimes(first: string, last: string, minutes: number): string[] {
+  const [from, to] = [first, last].map((time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)));
+  const times: string[] = [];
+  for (let at = from; at <= to; at += minutes) {
+    times.push(`${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`);
+  }
+  return times;
+}
+
 /** Número entero o decimal con coma o punto; null si no lo es o es negativo. */
 export function parseNumber(text: string): number | null {
   const clean = text.trim().replace(',', '.');
@@ -119,9 +131,21 @@ export function money(cents: number): string {
   return `${euros} €`;
 }
 
-export function parseDuration(text: string): number | null {
-  const match = text.trim().match(/^(\d{1,3}):([0-5]\d)$/);
-  return (match && Number(match[1]) * 60 + Number(match[2])) || null; // 0:00 no es un tiempo
+/**
+ * Lo escrito al apuntar un resultado; null si falta algo o no vale. `second` son los segundos o las
+ * reps sueltas, y vacío cuenta como cero.
+ */
+export function readScore(type: ScoreType, first: string, second: string): { score: number; extra_reps: number } | null {
+  const orZero = (text: string) => (text.trim() ? parseInteger(text) : 0);
+  if (type === 'time') {
+    const [minutes, seconds] = [orZero(first), orZero(second)];
+    if (minutes === null || seconds === null || seconds > 59) return null;
+    const score = minutes * 60 + seconds;
+    return score ? { score, extra_reps: 0 } : null; // 0:00 no es un tiempo
+  }
+  const score = type === 'weight' ? parseNumber(first) : parseInteger(first);
+  const extra_reps = type === 'rounds_reps' ? orZero(second) : 0;
+  return score === null || extra_reps === null ? null : { score, extra_reps };
 }
 
 export function formatScore(type: ScoreType, score: number, extraReps: number): string {
@@ -153,6 +177,16 @@ export function deadlineLabel(minutes: number): string {
   return `${minutes} min antes`;
 }
 
+/** «las 17:00», «la 01:00» */
+export const clockText = (time: string) => `${time.startsWith('01') ? 'la' : 'las'} ${time}`;
+
+/** Cuándo se abren unas reservas: «el domingo 27 de diciembre a las 20:00», «mañana». A medianoche basta con el día. */
+export function openingText(day: Day, time: string, now: Day): string {
+  const near = day === now || day === addDays(now, 1);
+  const text = longDay(day, now).toLowerCase();
+  return `${near ? '' : 'el '}${text}${time === '00:00' ? '' : ` a ${clockText(time)}`}`;
+}
+
 /** Hasta qué hora se cancela sin gastar la clase: «las 17:00», «las 23:00 del día anterior». */
 export function cancelLimit(startTime: string, deadline: number): string {
   const [hours, minutes] = startTime.split(':').map(Number);
@@ -160,8 +194,7 @@ export function cancelLimit(startTime: string, deadline: number): string {
   const days = -Math.floor(at / 1440);
   const inDay = at + days * 1440;
   const hour = Math.floor(inDay / 60);
-  const clock = `${hour === 1 ? 'la' : 'las'} ${String(hour).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`;
-  return clock + ['', ' del día anterior', ' de dos días antes'][days];
+  return clockText(`${String(hour).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`) + ['', ' del día anterior', ' de dos días antes'][days];
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

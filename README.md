@@ -17,9 +17,9 @@ App para gestionar boxes, gimnasios y estudios de barre y pilates: reservas de c
 | Cronómetro | | Avisos a todos los socios |
 | | | Poner el logo y el color del gimnasio |
 
-Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
+Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta: al abrir la app elige en cuál entra, y dentro cambia de uno a otro en Perfil, «Estás en», o tocando el logo del centro en Clases (en el ordenador, en el menú). Si solo puede entrar en uno, no se le pregunta.
 
-- **Tipo de centro** (box, gimnasio o estudio): se elige al darlo de alta y se cambia en Ajustes. Decide los nombres («WOD», «Entreno» o «Sesión»), las actividades ya hechas del horario, además de «Otra» para escribir cualquiera, y los tipos de entrenamiento que Planning ofrece primero. En un estudio no hay ranking ni marcas.
+- **Tipo de centro** (box, gimnasio o estudio): se elige al darlo de alta y se cambia en Ajustes. Decide los nombres («WOD», «Entreno» o «Sesión»), las actividades ya hechas del horario, además de «Otra» para escribir cualquiera (también al crear una clase), y los tipos de entrenamiento que Planning ofrece primero. En un estudio no hay ranking ni marcas.
 - **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los centros», con el correo de quien lo administrará, y le envía el enlace de invitación que aparece. El enlace sirve una vez, durante 7 días y solo con ese correo; se puede retirar o cambiar por otro. Quien lleva la plataforma no ve los datos de los socios, salvo que se invite como administrador de un gimnasio; esa invitación queda a la vista del gimnasio en Ajustes, «Cambios de administración».
 - **Unirse como socio:** con el código del gimnasio o su enlace, `https://tu-web/join/<código>`. El gimnasio acepta cada alta.
 - **Traer los socios de otro programa** (WodBuster o cualquiera): en Socios, «Importar», con un Excel (.xlsx), un CSV o la lista copiada y pegada. Las columnas se reconocen solas y se pueden corregir. No crea cuentas ni manda correos: cada persona se registra con ese mismo correo y, al entrar con el enlace del correo que recibe, pasa sin esperar y con la tarifa que tenía. Si la confirmación por correo está desactivada, hay que aceptar su alta. Lo que nadie usa se borra a los 90 días. Falta probarlo con un archivo real de WodBuster.
@@ -27,7 +27,8 @@ Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tari
 
 Reglas de reserva (los plazos se cambian en Gestión, Ajustes):
 
-- Se puede reservar con 7 días de antelación.
+- Se puede reservar con 7 días de antelación. En vez de eso, el centro puede abrir las reservas una vez a la semana: el día y a la hora que elija, por ejemplo el domingo a las 20:00, se abre entera la semana siguiente, de lunes a domingo.
+- El personal puede apuntar a un socio antes de que se abran.
 - Con la clase llena se entra en lista de espera. Cuando alguien cancela, entra la primera persona.
 - Quedarse en lista de espera sin llegar a entrar no gasta la clase.
 - Cancelar con menos de 2 horas gasta la clase. Quien entró desde la lista de espera ya fuera de plazo puede salir sin gastarla.

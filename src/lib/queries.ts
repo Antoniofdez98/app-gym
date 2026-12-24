@@ -5,7 +5,7 @@ import type { Absence } from './absences';
 import { useAuth, useGym } from './auth';
 import type { Consistency } from './consistency';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
-import { listText, plural, today, type Day } from './format';
+import { addDays, listText, plural, today, type Day } from './format';
 import type { PlanOptions, PlanSession } from './planner/generate';
 import type { PlatformStatus, RoadmapItem } from './platform';
 import { supabase } from './supabase';
@@ -16,13 +16,16 @@ type Returned<F extends keyof Functions> = Functions[F]['Returns'] extends (infe
 // Los tipos generados no saben qué columnas de una función pueden ser null.
 export type GymSession = Omit<
   Returned<'get_sessions'>,
-  'coach_id' | 'coach_name' | 'my_booking_id' | 'my_status' | 'my_position'
+  'coach_id' | 'coach_name' | 'my_booking_id' | 'my_status' | 'my_position' | 'opens_day' | 'opens_time'
 > & {
   coach_id: string | null;
   coach_name: string | null;
   my_booking_id: string | null;
   my_status: Enums<'booking_status'> | null;
   my_position: number | null;
+  /** Cuándo se abren sus reservas; `null` si ya están abiertas. */
+  opens_day: Day | null;
+  opens_time: string | null;
 };
 export type Membership = Omit<Returned<'get_memberships'>, 'weekly_limit' | 'credits' | 'paid_with' | 'subscription_id' | 'online_status' | 'class_names'> & {
   weekly_limit: number | null;
@@ -45,11 +48,13 @@ async function getSessions(args: Functions['get_sessions']['Args']) {
   return data as GymSession[];
 }
 
-export const useDaySessions = (day: Day) => {
+/** Las clases de una semana, de lunes a domingo. */
+export const useWeekSessions = (monday: Day) => {
   const gym = useGym().id;
   return useQuery({
-    queryKey: ['sessions', gym, 'day', day],
-    queryFn: () => getSessions({ p_gym: gym, p_from: day, p_to: day }),
+    queryKey: ['sessions', gym, 'week', monday],
+    queryFn: () => getSessions({ p_gym: gym, p_from: monday, p_to: addDays(monday, 6) }),
+    placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 };
@@ -464,6 +469,20 @@ export function useAction<Args = void, Result = unknown>(action: (args: Args) =>
   return useMutation({ mutationFn: action, onSettled: () => queryClient.invalidateQueries() });
 }
 
+export type NewActivity = { gym_id: string; name: string; color: string };
+/** Una actividad que ya está, o una nueva que se crea al usarla. */
+export type Activity = { id: string } | NewActivity;
+
+/** La actividad con ese nombre. Si no está, la crea; si se retiró, vuelve. */
+async function activityId(activity: Activity) {
+  if ('id' in activity) return activity.id;
+  const all = (await supabase.from('class_types').select('id, name, active').eq('gym_id', activity.gym_id).throwOnError()).data;
+  const same = all.find((t) => t.name.toLowerCase() === activity.name.toLowerCase());
+  if (!same) return (await supabase.from('class_types').insert(activity).select('id').single().throwOnError()).data.id;
+  if (!same.active) await supabase.from('class_types').update({ active: true }).eq('id', same.id).throwOnError();
+  return same.id;
+}
+
 export const api = {
   book: async (p: { session: string; profile?: string }) =>
     (await supabase.rpc('book_class', { p_session: p.session, p_profile: p.profile }).throwOnError()).data,
@@ -474,14 +493,17 @@ export const api = {
   cancelSession: async (id: string) => supabase.rpc('cancel_session', { p_session: id }).throwOnError(),
   updateSession: async ({ id, ...values }: { id: string; capacity: number; coach_id: string | null }) =>
     supabase.from('class_sessions').update(values).eq('id', id).throwOnError(),
-  createSession: async (args: Functions['create_session']['Args']) =>
-    (await supabase.rpc('create_session', args).throwOnError()).data,
-  addTemplates: async (rows: TablesInsert<'class_templates'>[]) =>
-    supabase.from('class_templates').insert(rows).throwOnError(),
+  createSession: async ({ activity, ...args }: { activity: Activity } & Omit<Functions['create_session']['Args'], 'p_class_type'>) =>
+    (await supabase.rpc('create_session', { ...args, p_class_type: await activityId(activity) }).throwOnError()).data,
+  addTemplates: async ({ activity, rows }: { activity: Activity; rows: Omit<TablesInsert<'class_templates'>, 'class_type_id'>[] }) => {
+    const class_type_id = await activityId(activity);
+    return supabase.from('class_templates').insert(rows.map((row) => ({ ...row, class_type_id }))).throwOnError();
+  },
   removeTemplate: async (id: string) =>
     (await supabase.rpc('remove_template', { p_template: id }).throwOnError()).data,
-  addClassTypes: async (rows: { gym_id: string; name: string; color: string }[]) =>
-    supabase.from('class_types').insert(rows).throwOnError(),
+  addClassTypes: async (rows: NewActivity[]) => {
+    for (const row of rows) await activityId(row);
+  },
   archiveClassType: async (id: string) =>
     supabase.from('class_types').update({ active: false }).eq('id', id).throwOnError(),
   addPlan: async (row: TablesInsert<'plans'>) => supabase.from('plans').insert(row).throwOnError(),
@@ -520,7 +542,7 @@ export const api = {
     supabase.from('profiles').update(values).eq('id', id).throwOnError(),
   setNotificationsOff: async (p: { id: string; off: string[] }) =>
     supabase.from('profiles').update({ notifications_off: p.off }).eq('id', p.id).throwOnError(),
-  updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'cancel_deadline_minutes' | 'kind'>) =>
+  updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'booking_open_weekday' | 'booking_open_time' | 'cancel_deadline_minutes' | 'kind'>) =>
     supabase.from('gyms').update(values).eq('id', id).throwOnError(),
   setGymBrand: async (p: { gym: string; color: string | null; logo: string | null; logoDark: boolean }) =>
     supabase.rpc('set_gym_brand', {

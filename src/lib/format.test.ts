@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addDays, cancelLimit, compactDate, deadlineLabel, formatScore, listText, longDay, minutesUntil, money, monthDays, monthEnd, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
-  planClasses, shortDate, today, trainingDays,
+  addDays, cancelLimit, compactDate, deadlineLabel, formatScore, listText, longDay, minutesUntil, money, monthDays, monthEnd, monthName, moveMonth, openingText, parseDate, parseNumber, parseTime,
+  planClasses, readScore, shortDate, startTimes, today, trainingDays, weekStart,
 } from './format.ts';
 
 test('el día de hoy es el del gimnasio, no el del dispositivo', () => {
@@ -62,14 +62,29 @@ test('fechas y horas escritas a mano', () => {
   assert.equal(parseTime('24:00'), null);
 });
 
+test('las horas de inicio salen de la primera, la última y la duración', () => {
+  assert.deepEqual(startTimes('09:00', '10:30', 30), ['09:00', '09:30', '10:00', '10:30']);
+  assert.deepEqual(startTimes('09:15', '11:00', 45), ['09:15', '10:00', '10:45']);
+  assert.deepEqual(startTimes('23:00', '23:59', 60), ['23:00']);
+  assert.deepEqual(startTimes('10:00', '09:00', 60), []);
+});
+
 test('números, dinero y resultados', () => {
   assert.equal(parseNumber('82,5'), 82.5);
   assert.equal(parseNumber('-3'), null);
   assert.equal(money(7500), '75 €');
   assert.equal(money(5990), '59,90 €');
-  assert.equal(parseDuration('8:05'), 485);
-  assert.equal(parseDuration('8:65'), null);
-  assert.equal(parseDuration('0:00'), null);
+  assert.deepEqual(readScore('time', '8', '5'), { score: 485, extra_reps: 0 });
+  assert.deepEqual(readScore('time', '8', ''), { score: 480, extra_reps: 0 });
+  assert.deepEqual(readScore('time', '', '50'), { score: 50, extra_reps: 0 });
+  assert.equal(readScore('time', '8', '65'), null);
+  assert.equal(readScore('time', '0', '00'), null);
+  assert.equal(readScore('time', '', ''), null);
+  assert.deepEqual(readScore('rounds_reps', '5', ''), { score: 5, extra_reps: 0 });
+  assert.deepEqual(readScore('rounds_reps', '0', '12'), { score: 0, extra_reps: 12 });
+  assert.equal(readScore('rounds_reps', '', '12'), null);
+  assert.deepEqual(readScore('weight', '82,5', ''), { score: 82.5, extra_reps: 0 });
+  assert.equal(readScore('reps', '12,5', ''), null);
   assert.equal(formatScore('time', 485, 0), '8:05');
   assert.equal(formatScore('rounds_reps', 18, 7), '18 + 7');
   assert.equal(formatScore('weight', 82.5, 0), '82,5 kg');
@@ -97,4 +112,17 @@ test('el plazo para cancelar se dice en horas y con el día si no es el de la cl
   assert.equal(cancelLimit('03:00', 120), 'la 01:00');
   assert.equal(cancelLimit('07:00', 720), 'las 19:00 del día anterior');
   assert.equal(cancelLimit('07:00', 2880), 'las 07:00 de dos días antes');
+});
+
+test('la semana empieza en lunes', () => {
+  assert.equal(weekStart('2026-12-21'), '2026-12-21');
+  assert.equal(weekStart('2026-12-27'), '2026-12-21');
+  assert.equal(weekStart('2027-01-01'), '2026-12-28');
+});
+
+test('cuándo se abren las reservas', () => {
+  assert.equal(openingText('2026-12-27', '20:00', '2026-12-24'), 'el domingo 27 de diciembre a las 20:00');
+  assert.equal(openingText('2026-12-27', '20:00', '2026-12-27'), 'hoy a las 20:00');
+  assert.equal(openingText('2026-12-27', '01:00', '2026-12-26'), 'mañana a la 01:00');
+  assert.equal(openingText('2026-12-27', '00:00', '2026-12-24'), 'el domingo 27 de diciembre');
 });

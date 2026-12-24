@@ -1,19 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Announcements } from '@/components/announcements';
 import { GymLogo } from '@/components/brand';
 import { ClassRow, NextClass } from '@/components/class-row';
 import { ConsistencySection } from '@/components/consistency';
+import { GymMenu } from '@/components/gym-switcher';
+import { ChevronLeft, ChevronRight } from '@/components/icons';
 import { InstallOffer } from '@/components/install';
 import { usage, UsageBar } from '@/components/membership-card';
 import { PushOffer } from '@/components/notifications';
 import { SetupGuide } from '@/components/setup-guide';
-import { Button, Columns, Empty, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
+import { Avatar, Button, Columns, Empty, IconButton, Notice, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
-import { addDays, compactDate, dayNumber, longDay, monthName, shortWeekday, today, type Day } from '@/lib/format';
-import { useDaySessions, useMemberships, useMySessions, type GymSession } from '@/lib/queries';
+import { addDays, compactDate, dayNumber, isoWeekday, longDay, openingText, shortWeekday, today, weekStart, type Day } from '@/lib/format';
+import { useMemberships, useMySessions, useWeekSessions, type GymSession } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 type Mode = 'all' | 'mine';
@@ -24,14 +26,19 @@ const isNext = (s: GymSession) =>
 export default function Classes() {
   const { view = 'all' } = useLocalSearchParams<{ view?: Mode }>();
   const gym = useGym();
-  const { isAdmin } = useAuth();
+  const { isAdmin, profiles } = useAuth();
   const now = today(gym.timezone);
   const mine = useMySessions(addDays(now, -30));
   const next = mine.data?.find(isNext);
   const wide = useWide();
 
   return (
-    <Screen title="Clases" action={!wide && <GymLogo gym={gym} height={44} />} columns onRefresh={mine.refetch}>
+    <Screen title="Clases" action={!wide && (
+      <GymMenu>
+        {/* Sin logo, las iniciales: algo hay que tocar para cambiar de centro. */}
+        <GymLogo gym={gym} height={44} fallback={profiles.length > 1 && <Avatar name={gym.name} size={44} />} />
+      </GymMenu>
+    )} columns onRefresh={mine.refetch}>
       <Columns asideFirst
         main={(
           <>
@@ -71,32 +78,53 @@ function Plan({ now }: { now: Day }) {
   );
 }
 
+/** Semana a semana, de lunes a viernes; el sábado y el domingo solo si hay clases. */
 function Timetable({ now, booked }: { now: Day; booked: Day[] }) {
-  const wide = useWide();
   const gym = useGym();
   const [picked, setPicked] = useState<Day>(now);
-  const day = picked < now ? now : picked; // la app puede quedarse abierta de un día para otro
-  const sessions = useDaySessions(day);
-  const days = Array.from({ length: Math.max(gym.booking_open_days, 14) + 1 }, (_, n) => addDays(now, n));
-  const buttons = days.map((d) => (
-    <DayButton key={d} day={d} now={now} selected={d === day} booked={booked.includes(d)} onPress={() => setPicked(d)} />
-  ));
+  const first = weekStart(now);
+  const day = picked < first ? now : picked; // la app puede quedarse abierta de una semana para otra
+  const week = weekStart(day);
+  const sessions = useWeekSessions(week);
+  const last = weekStart(addDays(now, Math.max(gym.booking_open_days, 14))); // hasta donde el servidor crea clases
+  const go = (monday: Day) => setPicked(monday === first ? now : monday);
+  // Mientras llega otra semana valen los días de la anterior, para que la fila no cambie de ancho.
+  const days = Array.from({ length: 7 }, (_, n) => addDays(week, n)).filter((d) =>
+    isoWeekday(d) < 6 || d === day || sessions.data?.some((s) => isoWeekday(s.day) === isoWeekday(d)));
+  const loading = sessions.isPlaceholderData;
+  const ofDay = loading ? undefined : sessions.data?.filter((s) => s.day === day);
+  const closed = ofDay?.find((s) => s.opens_day && !s.cancelled);
   return (
     <>
-      <View style={{ gap: 8 }}>
-        <Txt variant="small" tone="muted">{monthName(day)}</Txt>
-        {/* Con ratón no se puede arrastrar una tira: en pantallas anchas se ven todos los días. */}
-        {wide ? <View accessibilityRole="radiogroup" accessibilityLabel="Día" style={styles.days}>{buttons}</View> : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Día"
-            contentContainerStyle={{ gap: 6, paddingHorizontal: 20 }} style={{ flexGrow: 0, marginHorizontal: -20 }}>
-            {buttons}
-          </ScrollView>
-        )}
+      <View style={{ gap: 10 }}>
+        <View style={styles.week}>
+          <IconButton icon={ChevronLeft} label="Semana anterior" disabled={week === first} onPress={() => go(addDays(week, -7))} />
+          <View style={{ flex: 1, alignItems: 'center' }} aria-live="polite">
+            <Txt variant="strong">{week === first ? 'Esta semana' : week === addDays(first, 7) ? 'La semana que viene' : `Semana del ${dayNumber(week)}`}</Txt>
+            <Txt variant="small" tone="muted">{`Del ${compactDate(week, now)} al ${compactDate(days.at(-1)!, now)}`}</Txt>
+          </View>
+          <IconButton icon={ChevronRight} label="Semana siguiente" disabled={week >= last} onPress={() => go(addDays(week, 7))} />
+        </View>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Día" style={styles.days}>
+          {days.map((d) => (
+            <DayButton key={d} day={d} now={now} selected={d === day} booked={booked.includes(d)} onPress={() => setPicked(d)} />
+          ))}
+        </View>
       </View>
       <View style={{ gap: 10 }}>
         <Txt variant="title">{longDay(day, now)}</Txt>
-        <QueryState query={sessions} empty="No hay clases este día. Prueba con otro." />
-        <View>{sessions.data?.map((session) => <ClassRow key={session.id} session={session} />)}</View>
+        <QueryState query={{ ...sessions, isPending: sessions.isPending || loading }} />
+        {closed && (
+          <Notice tone="primary">
+            {`Las reservas para estas clases se abren ${openingText(closed.opens_day!, closed.opens_time!, now)}.`}
+          </Notice>
+        )}
+        {ofDay?.length === 0 && (
+          <Empty action={week === first && isoWeekday(day) > 5 && <Button small title="Ver la semana que viene" onPress={() => go(addDays(week, 7))} />}>
+            No hay clases este día. Prueba con otro.
+          </Empty>
+        )}
+        <View>{ofDay?.map((session) => <ClassRow key={session.id} session={session} />)}</View>
       </View>
     </>
   );
@@ -106,15 +134,15 @@ function DayButton({ day, now, selected, booked, onPress }: {
   day: Day; now: Day; selected: boolean; booked: boolean; onPress: () => void;
 }) {
   const colors = useColors();
-  const color = selected ? colors.onPrimary : colors.text;
+  const past = day < now;
   return (
     <Option role="radio" checked={selected} label={`${longDay(day, now)}${booked ? ', tienes reserva' : ''}`} onPress={onPress}
-      style={[styles.day, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primaryEdge : colors.surface }]}>
+      style={[styles.day, { backgroundColor: selected ? colors.primary : past ? colors.background : colors.surface, borderColor: selected ? colors.primaryEdge : colors.surface }]}>
       <Txt variant="small" style={{ color: selected ? colors.onPrimary : colors.muted }}>{shortWeekday(day)}</Txt>
       <View style={[styles.number, selected && { backgroundColor: colors.spark }]}>
-        <Txt variant="heading" accessibilityRole="text" style={{ color: selected ? colors.onSpark : colors.text }}>{dayNumber(day)}</Txt>
+        <Txt variant="heading" accessibilityRole="text" style={{ color: selected ? colors.onSpark : past ? colors.muted : colors.text }}>{dayNumber(day)}</Txt>
       </View>
-      <View style={[styles.dot, booked && { backgroundColor: color }]} />
+      <View style={[styles.dot, booked && { backgroundColor: selected ? colors.onPrimary : colors.text }]} />
     </Option>
   );
 }
@@ -146,8 +174,9 @@ function Mine({ query, now }: { query: ReturnType<typeof useMySessions>; now: Da
 }
 
 const styles = StyleSheet.create({
-  days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  day: { width: 50, borderRadius: 25, borderWidth: 1, paddingTop: 9, paddingBottom: 7, alignItems: 'center' },
+  week: { flexDirection: 'row', alignItems: 'center' },
+  days: { flexDirection: 'row', justifyContent: 'center', gap: 5 },
+  day: { flex: 1, maxWidth: 64, borderRadius: 25, borderWidth: 1, paddingTop: 9, paddingBottom: 7, alignItems: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, marginTop: 4 },
-  number: { width: 38, height: 38, borderRadius: 19, marginTop: 3, alignItems: 'center', justifyContent: 'center' },
+  number: { width: '88%', maxWidth: 38, aspectRatio: 1, borderRadius: 19, marginTop: 3, alignItems: 'center', justifyContent: 'center' },
 });

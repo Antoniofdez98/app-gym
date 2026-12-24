@@ -84,7 +84,7 @@ function DayWods({ day, now, setDay, add }: { day: Day; now: Day; setDay: (day: 
               </View>
             )}
             {wod.score_type !== 'none' && wod.published && (
-              <Button title={mine ? 'Ver ranking' : 'Apuntar resultado'} kind={mine ? 'secondary' : 'primary'}
+              <Button title={mine ? 'Mi resultado y ranking' : 'Apuntar resultado'} kind={mine ? 'secondary' : 'primary'}
                 onPress={() => router.push({ pathname: '/wod/[id]', params: { id: wod.id } })} />
             )}
             <View style={styles.wrap}>

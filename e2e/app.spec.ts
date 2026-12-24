@@ -9,14 +9,23 @@ const unique = () => `${Date.now()}`.slice(-7);
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).last();
-/** Los días de «Clases» son opciones: se elige uno. */
-const day = (page: Page, name: string) => page.getByRole('radio', { name }).filter({ visible: true }).first();
+/** Los días de «Clases», semana a semana. Solo salen al haber entrado. */
+const week = (page: Page) => page.getByRole('radiogroup', { name: 'Día' }).filter({ visible: true }).first();
+/** El primer día con clases después de hoy: el fin de semana puede estar en la semana siguiente. */
+async function openTomorrow(page: Page) {
+  await expect(week(page)).toBeVisible();
+  const tomorrow = week(page).getByRole('radio', { name: 'Mañana' });
+  if (await tomorrow.isVisible()) await tomorrow.click();
+  else await button(page, 'Semana siguiente').click(); // el lunes
+}
 const field = (page: Page, name: string) => page.getByLabel(name, { exact: true }).filter({ visible: true }).last();
 
 async function signIn(page: Page, email: string, password = 'demo1234') {
   await field(page, 'Correo').fill(email);
   await field(page, 'Contraseña').fill(password);
   await button(page, 'Entrar').click();
+  // Están en dos centros: antes de entrar eligen en cuál.
+  if (/^(atleta|coach)@/.test(email)) await button(page, /^Box Demo/).click();
 }
 
 /** El enlace del último correo a esa dirección con ese asunto. */
@@ -43,7 +52,7 @@ test.afterEach(() => expect(problems).toEqual([]));
 test('una atleta reserva y cancela', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'atleta@demo.test');
-  await day(page, 'Mañana').click();
+  await openTomorrow(page);
   const book = page.getByRole('button', { name: /^Reservar: / }).first();
   const name = (await book.getAttribute('aria-label'))!.replace('Reservar: ', '');
   await book.click();
@@ -54,7 +63,7 @@ test('una atleta reserva y cancela', async ({ page }) => {
 test('una entrenadora no ve correos y apunta a un socio', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'coach@demo.test');
-  await day(page, 'Mañana').click();
+  await openTomorrow(page);
   await page.getByRole('link', { name: /Open Box/ }).first().click();
   await button(page, /^Apuntar a un socio/).click();
   await field(page, 'Buscar por nombre').fill('atleta');
@@ -69,7 +78,7 @@ test('una entrenadora no ve correos y apunta a un socio', async ({ page }) => {
 test('quien administra busca a un socio y lo encuentra', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'admin@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/manage/members');
   await field(page, 'Buscar por nombre o correo').fill('NEREA');
   await expect(page.getByText('Iván Soler')).toHaveCount(0);
@@ -80,7 +89,7 @@ test('quien administra busca a un socio y lo encuentra', async ({ page }) => {
 test('quien administra ve quién deja de venir y apunta que le ha escrito', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'admin@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/manage/inactive');
   await expect(page.getByText('Vera Campos')).toBeVisible();
   await expect(page.getByText('Lucía Atleta')).toHaveCount(0);
@@ -97,6 +106,31 @@ test('quien espera el alta llega a la pantalla de espera', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'pendiente@demo.test');
   await expect(page.getByText('Falta que el centro te dé de alta')).toBeVisible();
+});
+
+test('quien está en varios centros elige al entrar en cuál', async ({ page }) => {
+  await page.goto('/');
+  await field(page, 'Correo').fill('atleta@demo.test');
+  await field(page, 'Contraseña').fill('demo1234');
+  await button(page, 'Entrar').click();
+  await expect(page.getByRole('heading', { name: '¿En qué centro entras?' })).toBeVisible();
+  await button(page, /^Norte Training/).click();
+  await page.getByRole('tab', { name: /Perfil/ }).click();
+  const norte = page.getByRole('radio', { name: 'Norte Training' }).filter({ visible: true });
+  await expect(norte).toBeChecked();
+  // Recargar no vuelve a preguntar.
+  await page.reload();
+  await expect(norte).toBeChecked();
+  // Desde el logo también se cambia.
+  await page.getByRole('tab', { name: /Clases/ }).click();
+  await button(page, 'Cambiar de centro. Estás en Norte Training').click();
+  await page.getByRole('radiogroup', { name: 'Cambiar de centro' }).getByRole('radio', { name: /^Box Demo/ }).click();
+  await expect(button(page, 'Cambiar de centro. Estás en Box Demo')).toBeVisible();
+  // Abrir la app otra vez sí, y al elegir se llega a la pantalla que se pedía.
+  const again = await page.context().newPage();
+  await again.goto('/profile');
+  await button(again, /^Box Demo/).click();
+  await expect(again.getByRole('radio', { name: 'Box Demo' }).filter({ visible: true })).toBeChecked();
 });
 
 test('la invitación de un box: cuenta nueva, correo y administración', async ({ page, browser }) => {
@@ -135,9 +169,25 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(guest, 'Nombre de la actividad').fill('Yoga aéreo');
   await button(guest, 'Añadir 2 actividades').click();
   await guest.getByRole('radio', { name: 'Yoga aéreo' }).filter({ visible: true }).click();
-  await field(guest, 'Horas de inicio').fill('18:00');
-  await button(guest, 'Añadir al horario').click();
+  // Las horas salen solas según el tramo y la duración; se marcan de una vez y se quita la que sobra.
+  await field(guest, 'Duración (min)').fill('30');
+  await field(guest, 'Primera clase').fill('18:00');
+  await field(guest, 'Última clase').fill('19:30');
+  await button(guest, 'Marcar las 4 horas').click();
+  await activity('19:00').click();
+  await field(guest, 'Otra hora').fill('9:15');
+  await button(guest, 'Añadir hora').click();
+  await expect(activity('09:15')).toBeChecked();
+  await button(guest, 'Añadir 4 clases al horario').click();
   await expect(guest.getByText('Clases añadidas al horario')).toBeVisible();
+  // Al crear una clase también se escribe una actividad que no estaba.
+  await guest.goto('/manage/new-class');
+  await guest.getByRole('radio', { name: 'Otra', exact: true }).filter({ visible: true }).click();
+  await field(guest, 'Qué actividad es').fill('Danza');
+  await field(guest, 'Hora').fill('23:59');
+  await button(guest, 'Crear clase').click();
+  await expect(guest).toHaveURL(/\/class\//);
+  await expect(guest.getByText('Danza', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   // Un estudio no lleva WOD ni marcas.
   await guest.goto('/wods');
   await expect(guest.getByRole('heading', { name: 'Sesión' })).toBeVisible();
@@ -159,14 +209,14 @@ test('contraseña olvidada, desde otro dispositivo y con otra cuenta abierta', a
   const other = await (await browser.newContext()).newPage();
   await other.goto('/');
   await signIn(other, 'atleta@demo.test');
-  await expect(day(other, 'Mañana')).toBeVisible();
+  await expect(week(other)).toBeVisible();
   await other.goto(await mailLink(other, email, 'Cambia tu contraseña'));
   // Avisa antes de cambiar de cuenta.
   await expect(other.getByText(/Ahora estás dentro como atleta@demo.test/)).toBeVisible();
   await button(other, 'Continuar').click();
   await field(other, 'Contraseña nueva').fill(`clave-larga-${unique()}`);
   await button(other, 'Guardar contraseña').click();
-  await expect(day(other, 'Mañana')).toBeVisible();
+  await expect(week(other)).toBeVisible();
 
   // Sin el enlace del correo hace falta la contraseña actual.
   await other.goto('/reset-password');
@@ -199,7 +249,7 @@ test('la administración pone el logo y el color de su box', async ({ page, brow
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   await signIn(page, 'admin@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/manage/settings');
   const choosing = page.waitForEvent('filechooser');
   await button(page, /^(Elegir|Cambiar) logo$/).click();
@@ -252,7 +302,7 @@ test('el box importa a sus socios y quien se registra entra con su tarifa', asyn
   const year = new Date().getFullYear() + 1;
   await page.goto('/');
   await signIn(page, 'admin@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/manage/members');
   await button(page, 'Importar socios de otro programa').click();
   const chooser = page.waitForEvent('filechooser');
@@ -280,7 +330,7 @@ test('el box importa a sus socios y quien se registra entra con su tarifa', asyn
   await button(guest, 'Continuar').click();
   await field(guest, 'Contraseña').fill('una-clave-larga'); // la misma de antes
   await button(guest, 'Guardar contraseña').click();
-  await expect(day(guest, 'Mañana')).toBeVisible(); // sin que nadie acepte el alta
+  await expect(week(guest)).toBeVisible(); // sin que nadie acepte el alta
   await guest.goto('/profile');
   await expect(guest.getByText('Ilimitada').first()).toBeVisible();
 
@@ -293,7 +343,7 @@ test('el box crea una tarifa de clases al mes sin open box', async ({ page }) =>
   const name = `Doce ${unique()}`;
   await page.goto('/');
   await signIn(page, 'admin@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/manage/plans');
   await button(page, /^Nueva tarifa/).click();
   await field(page, 'Nombre').fill(name);
@@ -313,7 +363,7 @@ test('la administración publica un aviso y cada socio lo oculta', async ({ page
   const title = `Festivo ${unique()}`;
   await page.goto('/');
   await signIn(page, 'admin@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/manage/news');
   await field(page, 'Título').fill(title);
   await button(page, 'Publicar').click();
@@ -326,7 +376,7 @@ test('la administración publica un aviso y cada socio lo oculta', async ({ page
   await button(athlete, `Ocultar: ${title}`).click();
   await expect(athlete.getByText(title)).toHaveCount(0);
   await athlete.reload();
-  await expect(day(athlete, 'Mañana')).toBeVisible();
+  await expect(week(athlete)).toBeVisible();
   await expect(athlete.getByText(title)).toHaveCount(0);
 
   await button(page, `Borrar: ${title}`).click();
@@ -337,7 +387,7 @@ test('la administración publica un aviso y cada socio lo oculta', async ({ page
 test('la administración renueva las tarifas que acaban', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'admin@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/manage/renew');
   const bruno = page.getByRole('checkbox', { name: /^Bruno Ferrer/ });
   // Al repetir las pruebas sin volver a los datos iniciales, ya está renovado.
@@ -353,10 +403,32 @@ test('la administración renueva las tarifas que acaban', async ({ page }) => {
   await expect(bruno).toHaveCount(0);
 });
 
+test('una atleta apunta el resultado del WOD, lo cambia y lo borra', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await expect(week(page)).toBeVisible();
+  await page.goto('/wod/00000000-0000-4000-d000-000000000001');
+  await field(page, 'Minutos').fill('8');
+  await field(page, 'Segundos').fill('75');
+  await expect(page.getByText('De 0 a 59')).toBeVisible();
+  await field(page, 'Segundos').fill('5');
+  await button(page, 'Guardar resultado').click();
+  await expect(page.getByText('Resultado guardado')).toBeVisible();
+  await expect(page.getByText('8:05').first()).toBeVisible();
+  await button(page, 'Cambiar tu resultado').click();
+  await expect(field(page, 'Segundos')).toHaveValue('05');
+  await field(page, 'Minutos').fill('7');
+  await button(page, 'Guardar resultado').click();
+  await expect(page.getByText('7:05').first()).toBeVisible();
+  await button(page, 'Borrar tu resultado').click();
+  await button(page, 'Borrar').click(); // la confirmación
+  await expect(page.getByText('Apunta tu resultado')).toBeVisible();
+});
+
 test('una atleta apunta una marca y la borra', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'atleta@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/wods?view=records');
   await field(page, 'Buscar').fill('peso muerto sumo');
   await page.getByRole('link', { name: /Peso muerto sumo/ }).click();
@@ -380,7 +452,7 @@ test('una atleta apunta una marca y la borra', async ({ page }) => {
 test('el cronómetro cuenta, suena, se pausa y acaba', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'atleta@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   // Se apunta qué suena de verdad (con sonido), sin depender de los altavoces.
   await page.addInitScript(() => {
     const played: string[] = [];
@@ -432,8 +504,30 @@ test('quien lleva la plataforma ve el estado y el uso, sin datos de los socios',
 test('quien no lleva la plataforma no entra en el panel', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'admin@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/panel');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await expect(page.getByText('Estado de la app')).toHaveCount(0);
+});
+
+test('las reservas se abren una vez a la semana', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(week(page)).toBeVisible();
+  const option = (name: string) => page.getByRole('radio', { name, exact: true }).filter({ visible: true });
+  await page.goto('/manage/settings');
+  await option('Una vez a la semana').click();
+  await field(page, 'Hora a la que se abren').fill('23:59');
+  await expect(page.getByText('Cada domingo a las 23:59 se abre entera la semana siguiente', { exact: false })).toBeVisible();
+  await button(page, 'Guardar ajustes').click();
+  await expect(page.getByText('Ajustes guardados')).toBeVisible();
+  await page.goto('/');
+  await button(page, 'Semana siguiente').click();
+  await expect(page.getByText(/^Las reservas para estas clases se abren .* a las 23:59\.$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Reservar: / })).toHaveCount(0);
+
+  await page.goto('/manage/settings');
+  await option('Cada día').click();
+  await button(page, 'Guardar ajustes').click();
+  await expect(page.getByText('Ajustes guardados')).toBeVisible();
 });

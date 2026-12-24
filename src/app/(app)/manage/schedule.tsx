@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Trash } from '@/components/icons';
-import { ClassTypePicker, CoachPicker } from '@/components/pickers';
+import { CoachPicker, nextColor, useActivity } from '@/components/pickers';
 import { Toggles } from '@/components/toggles';
 import {
   Button, Columns, confirm, Disclosure, Empty, ErrorNotice, Field, IconButton, List, Notice, Option, QueryState, Row, Screen, Section, Segments, styles, toast, Txt,
 } from '@/components/ui';
 import { useGym } from '@/lib/auth';
-import { isoWeekday, parseInteger, parseTime, plural, today, weekdayName } from '@/lib/format';
+import { isoWeekday, parseInteger, parseTime, plural, startTimes, today, weekdayName } from '@/lib/format';
 import { api, useAction, useClassTypes, useTemplates } from '@/lib/queries';
 import { useWords } from '@/lib/words';
 import { plateColors, plateNames, useColors } from '@/theme';
@@ -66,11 +66,10 @@ export default function Schedule() {
         )}
         aside={types.data && templates.data && (
           <View style={{ gap: 12 }}>
-            {/* Al empezar, primero las actividades: sin ellas no hay nada que poner en el horario. */}
+            {/* Al empezar, primero las actividades: se eligen varias de una vez. */}
             {templates.data.length === 0 && <Activities key="activities" startOpen={types.data.length === 0} />}
-            {types.data.length > 0 && (
-              <AddTemplates key={`add-${weekday}`} weekday={weekday} only={types.data.length === 1 ? types.data[0].id : null} startOpen={templates.data.length === 0} />
-            )}
+            <AddTemplates key={`add-${weekday}-${types.data.length > 0}`} weekday={weekday}
+              startOpen={types.data.length > 0 && templates.data.length === 0} />
             {templates.data.length > 0 && <Activities key="activities" startOpen={false} />}
           </View>
         )} />
@@ -98,8 +97,7 @@ function Activities({ startOpen }: { startOpen: boolean }) {
   const other = !missing.length || picked.includes(OTHER);
   const own = other ? name.trim() : '';
   const names = [...missing.filter((a) => picked.includes(a)), ...(own ? [own] : [])];
-  const free = plateColors.filter((c) => !used.some((t) => t.color === c));
-  const colorAt = (index: number) => free[index] ?? plateColors[(used.length + index) % plateColors.length];
+  const colorAt = (index: number) => nextColor(used, index);
   return (
     <Disclosure title="Actividades" detail={types.data?.map((t) => t.name).join(', ')} startOpen={startOpen}>
         <QueryState query={types} />
@@ -148,46 +146,86 @@ function Activities({ startOpen }: { startOpen: boolean }) {
   );
 }
 
-function AddTemplates({ weekday, only, startOpen }: {
-  weekday: number; /** Si solo hay una actividad, ya viene elegida. */ only: string | null; startOpen: boolean;
-}) {
-  const [picked, setType] = useState<string | null>(null);
+function AddTemplates({ weekday, startOpen }: { weekday: number; startOpen: boolean }) {
+  const { activity, picker, saved } = useActivity();
   const [coach, setCoach] = useState<string | null>(null);
   const [days, setDays] = useState<number[]>([weekday]);
-  const [times, setTimes] = useState('');
+  const [first, setFirst] = useState('6:00');
+  const [last, setLast] = useState('22:00');
+  const [all, setAll] = useState(false); // con todas marcadas, si cambia el tramo o la duración siguen todas
+  const [picked, setPicked] = useState<string[]>([]);
+  const [extra, setExtra] = useState<string[]>([]);
+  const [typed, setTyped] = useState('');
   const [duration, setDuration] = useState('60');
   const [capacity, setCapacity] = useState('12');
   const gym = useGym();
-  const type = picked ?? only;
   const add = useAction(api.addTemplates);
 
-  const hours = times.split(/[,\s]+/).filter(Boolean).map(parseTime);
+  const written = typed.split(/[,\s]+/).filter(Boolean).map(parseTime);
+  const valid = written.filter((time) => time !== null);
+  const wrong = valid.length < written.length;
+  // Lo escrito cuenta aunque no se haya pulsado «Añadir hora».
   const minutes = parseInteger(duration);
+  const from = parseTime(first);
+  const to = parseTime(last);
+  // Una clase detrás de otra. Mientras se escribe la duración («3» de «30»), de hora en hora.
+  const slots = from && to ? startTimes(from, to, minutes && minutes >= 10 ? minutes : 60) : [];
+  const marked = [...(all ? slots : slots.filter((time) => picked.includes(time))), ...extra];
+  const hours = [...new Set([...marked, ...valid])].sort();
+  const total = days.length * hours.length;
   const places = parseInteger(capacity);
+
+  const addTyped = () => {
+    if (!valid.length || wrong) return;
+    setExtra([...new Set([...extra, ...valid])]);
+    setTyped('');
+  };
+  const mark = (times: string[]) => {
+    setAll(slots.length > 0 && slots.every((time) => times.includes(time)));
+    setPicked(times);
+    setExtra(extra.filter((time) => times.includes(time)));
+  };
 
   return (
     <Disclosure title="Añadir clases" detail="Varios días y horas a la vez" startOpen={startOpen}>
-        <ClassTypePicker value={type} onChange={setType} />
+        {picker}
         <Toggles label="Días" value={days} onChange={setDays}
           options={WEEK.map((value) => ({ value, label: weekdayName(value).slice(0, 3), spoken: weekdayName(value) }))} />
-        <Field label="Horas de inicio" value={times} onChangeText={setTimes} placeholder="7:00, 9:30, 18:00"
-          error={hours.includes(null) && 'Escríbelas así: 7:00, 18:30'} hint="Puedes poner varias separadas por comas." />
         <View style={styles.fields}>
           <Field label="Duración (min)" value={duration} onChangeText={setDuration} inputMode="numeric" />
           <Field label="Plazas" value={capacity} onChangeText={setCapacity} inputMode="numeric" />
         </View>
+        <View style={styles.fields}>
+          <Field label="Primera clase" value={first} onChangeText={setFirst} placeholder="7:00"
+            error={!!first.trim() && !from && 'Escríbela así: 7:00'} />
+          <Field label="Última clase" value={last} onChangeText={setLast} placeholder="21:00"
+            error={!!last.trim() && (!to ? 'Escríbela así: 21:00' : !!from && to < from && 'Va antes que la primera')} />
+        </View>
+        <Toggles label="Horas de inicio" hint="Salen según la primera clase, la última y lo que duran. Marca las que quieras."
+          value={marked} onChange={mark}
+          options={[...new Set([...slots, ...extra])].sort().map((value) => ({ value, label: value }))} />
+        {slots.length > 1 && (
+          <Button small kind="secondary" title={all ? 'Desmarcar todas' : `Marcar las ${slots.length} horas`}
+            onPress={() => { setAll(!all); setPicked([]); }} />
+        )}
+        <Field label="Otra hora" value={typed} onChangeText={setTyped} placeholder="9:30"
+          error={wrong && 'Escríbela así: 9:30'} hint="Para una suelta que no salga arriba." submitBehavior="submit" onSubmitEditing={addTyped} />
+        <Button small kind="secondary" title="Añadir hora" disabled={!valid.length || wrong} onPress={addTyped} />
         <CoachPicker value={coach} onChange={setCoach} />
         <ErrorNotice error={add.error} />
-        <Button title="Añadir al horario" busy={add.isPending}
+        <Button title={total > 1 ? `Añadir ${total} clases al horario` : 'Añadir al horario'} busy={add.isPending}
           needs={{
-            'la actividad': !!type, 'algún día': days.length > 0, 'las horas': hours.length > 0 && !hours.includes(null),
+            'la actividad': !!activity, 'algún día': days.length > 0, 'las horas': hours.length > 0 && !wrong,
             'la duración': !!minutes, 'las plazas': !!places,
           }}
           onPress={() => add.mutate(
-            days.flatMap((weekday) => [...new Set(hours)].map((start_time) => ({
-              gym_id: gym.id, class_type_id: type!, coach_id: coach, weekday, start_time: start_time!, duration_min: minutes!, capacity: places!,
-            }))),
-            { onSuccess: () => { setTimes(''); toast('Clases añadidas al horario'); } },
+            {
+              activity: activity!,
+              rows: days.flatMap((weekday) => hours.map((start_time) => ({
+                gym_id: gym.id, coach_id: coach, weekday, start_time, duration_min: minutes!, capacity: places!,
+              }))),
+            },
+            { onSuccess: () => { saved(); setAll(false); setPicked([]); setExtra([]); setTyped(''); toast('Clases añadidas al horario'); } },
           )} />
     </Disclosure>
   );

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { clockText, cueBetween, DEFAULTS, readTimer, suggestTimer, timerAt, timerValues, type TimerConfig } from './timer.ts';
+import { clockText, cueBetween, DEFAULTS, digitsSize, readTimer, suggestTimer, timerAt, timerValues, type TimerConfig } from './timer.ts';
 
 test('AMRAP: cuenta atrás después de prepararse', () => {
   const config: TimerConfig = { mode: 'amrap', seconds: 60 };
@@ -43,6 +43,13 @@ test('enseña minutos, y horas si hacen falta', () => {
   assert.equal(clockText(5), '0:05');
   assert.equal(clockText(725), '12:05');
   assert.equal(clockText(4025), '1:07:05');
+});
+
+test('los números llenan el hueco y nunca tienen tamaño 0', () => {
+  assert.equal(digitsSize('5:00', 0, 300), null); // antes de medir
+  assert.equal(digitsSize('5:00', -32, 300), null);
+  assert.equal(digitsSize('5:00', 240, 300), 100);
+  assert.equal(digitsSize('5:00', 2400, 300), 300);
 });
 
 test('propone el cronómetro según el texto del WOD', () => {
