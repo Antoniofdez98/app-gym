@@ -43,7 +43,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
             <GymSwitcher />
             <Section title="Tu tarifa">
               <QueryState query={memberships} />
-              {valid?.length === 0 && <Empty>{`No tienes ninguna tarifa activa. ${isAdmin ? 'Si tú también vas a reservar, asígnate una en Gestión, «Socios».' : gym.online_payments ? 'Contrata una aquí o habla con el gimnasio.' : 'Habla con el gimnasio para contratar una.'}`}</Empty>}
+              {valid?.length === 0 && <Empty>{`No tienes ninguna tarifa activa. ${isAdmin ? 'Si tú también vas a reservar, asígnate una en Gestión, «Socios».' : gym.online_payments ? 'Contrata una aquí o habla con tu centro.' : 'Habla con tu centro para contratar una.'}`}</Empty>}
               {valid?.map((m) => <MembershipCard key={m.id} membership={m}><PayMembership membership={m} /></MembershipCard>)}
               <Subscriptions profile={profile.id} />
               {memberships.data && <BuyPlan profile={profile.id} memberships={memberships.data} />}
