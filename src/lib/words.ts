@@ -34,13 +34,13 @@ const wod = {
 const words: Record<GymKind, Words> = {
   box: {
     ...wod, place: 'box', scored: true, member: 'Atleta',
-    activities: ['WOD', 'Halterofilia', 'Gimnásticos', 'Hybrid', 'Open Box'],
+    activities: ['WOD', 'Halterofilia', 'Gimnásticos', 'Hyrox', 'Open Box'],
     modalities: modalitiesOf.box,
   },
   gym: {
     place: 'gimnasio', scored: true, member: 'Socio/a',
     workout: 'Entreno', new: 'Nuevo entreno', edit: 'Editar entreno', gone: 'Este entreno ya no existe.', published: 'Entreno publicado', remove: '¿Borrar este entreno?',
-    activities: ['Funcional', 'Hybrid', 'Parte superior', 'Parte inferior', 'Open Gym'],
+    activities: ['Funcional', 'Hyrox', 'Parte superior', 'Parte inferior', 'Open Gym'],
     modalities: modalitiesOf.gym,
   },
   studio: {

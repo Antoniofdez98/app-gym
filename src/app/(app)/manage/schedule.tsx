@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Trash } from '@/components/icons';
-import { ClassTypePicker, CoachPicker } from '@/components/pickers';
+import { CoachPicker, nextColor, useActivity } from '@/components/pickers';
 import { Toggles } from '@/components/toggles';
 import {
   Button, Columns, confirm, Disclosure, Empty, ErrorNotice, Field, IconButton, List, Notice, Option, QueryState, Row, Screen, Section, Segments, styles, toast, Txt,
@@ -66,11 +66,10 @@ export default function Schedule() {
         )}
         aside={types.data && templates.data && (
           <View style={{ gap: 12 }}>
-            {/* Al empezar, primero las actividades: sin ellas no hay nada que poner en el horario. */}
+            {/* Al empezar, primero las actividades: se eligen varias de una vez. */}
             {templates.data.length === 0 && <Activities key="activities" startOpen={types.data.length === 0} />}
-            {types.data.length > 0 && (
-              <AddTemplates key={`add-${weekday}`} weekday={weekday} only={types.data.length === 1 ? types.data[0].id : null} startOpen={templates.data.length === 0} />
-            )}
+            <AddTemplates key={`add-${weekday}-${types.data.length > 0}`} weekday={weekday}
+              startOpen={types.data.length > 0 && templates.data.length === 0} />
             {templates.data.length > 0 && <Activities key="activities" startOpen={false} />}
           </View>
         )} />
@@ -98,8 +97,7 @@ function Activities({ startOpen }: { startOpen: boolean }) {
   const other = !missing.length || picked.includes(OTHER);
   const own = other ? name.trim() : '';
   const names = [...missing.filter((a) => picked.includes(a)), ...(own ? [own] : [])];
-  const free = plateColors.filter((c) => !used.some((t) => t.color === c));
-  const colorAt = (index: number) => free[index] ?? plateColors[(used.length + index) % plateColors.length];
+  const colorAt = (index: number) => nextColor(used, index);
   return (
     <Disclosure title="Actividades" detail={types.data?.map((t) => t.name).join(', ')} startOpen={startOpen}>
         <QueryState query={types} />
@@ -148,17 +146,14 @@ function Activities({ startOpen }: { startOpen: boolean }) {
   );
 }
 
-function AddTemplates({ weekday, only, startOpen }: {
-  weekday: number; /** Si solo hay una actividad, ya viene elegida. */ only: string | null; startOpen: boolean;
-}) {
-  const [picked, setType] = useState<string | null>(null);
+function AddTemplates({ weekday, startOpen }: { weekday: number; startOpen: boolean }) {
+  const { activity, picker, saved } = useActivity();
   const [coach, setCoach] = useState<string | null>(null);
   const [days, setDays] = useState<number[]>([weekday]);
   const [times, setTimes] = useState('');
   const [duration, setDuration] = useState('60');
   const [capacity, setCapacity] = useState('12');
   const gym = useGym();
-  const type = picked ?? only;
   const add = useAction(api.addTemplates);
 
   const hours = times.split(/[,\s]+/).filter(Boolean).map(parseTime);
@@ -167,7 +162,7 @@ function AddTemplates({ weekday, only, startOpen }: {
 
   return (
     <Disclosure title="Añadir clases" detail="Varios días y horas a la vez" startOpen={startOpen}>
-        <ClassTypePicker value={type} onChange={setType} />
+        {picker}
         <Toggles label="Días" value={days} onChange={setDays}
           options={WEEK.map((value) => ({ value, label: weekdayName(value).slice(0, 3), spoken: weekdayName(value) }))} />
         <Field label="Horas de inicio" value={times} onChangeText={setTimes} placeholder="7:00, 9:30, 18:00"
@@ -180,14 +175,17 @@ function AddTemplates({ weekday, only, startOpen }: {
         <ErrorNotice error={add.error} />
         <Button title="Añadir al horario" busy={add.isPending}
           needs={{
-            'la actividad': !!type, 'algún día': days.length > 0, 'las horas': hours.length > 0 && !hours.includes(null),
+            'la actividad': !!activity, 'algún día': days.length > 0, 'las horas': hours.length > 0 && !hours.includes(null),
             'la duración': !!minutes, 'las plazas': !!places,
           }}
           onPress={() => add.mutate(
-            days.flatMap((weekday) => [...new Set(hours)].map((start_time) => ({
-              gym_id: gym.id, class_type_id: type!, coach_id: coach, weekday, start_time: start_time!, duration_min: minutes!, capacity: places!,
-            }))),
-            { onSuccess: () => { setTimes(''); toast('Clases añadidas al horario'); } },
+            {
+              activity: activity!,
+              rows: days.flatMap((weekday) => [...new Set(hours)].map((start_time) => ({
+                gym_id: gym.id, coach_id: coach, weekday, start_time: start_time!, duration_min: minutes!, capacity: places!,
+              }))),
+            },
+            { onSuccess: () => { saved(); setTimes(''); toast('Clases añadidas al horario'); } },
           )} />
     </Disclosure>
   );
