@@ -96,7 +96,7 @@ test('quien administra ve quién deja de venir y apunta que le ha escrito', asyn
 test('quien espera el alta llega a la pantalla de espera', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'pendiente@demo.test');
-  await expect(page.getByText('Falta que el gimnasio te dé de alta')).toBeVisible();
+  await expect(page.getByText('Falta que el centro te dé de alta')).toBeVisible();
 });
 
 test('la invitación de un box: cuenta nueva, correo y administración', async ({ page, browser }) => {
