@@ -17,6 +17,8 @@ async function signIn(page: Page, email: string, password = 'demo1234') {
   await field(page, 'Correo').fill(email);
   await field(page, 'Contraseña').fill(password);
   await button(page, 'Entrar').click();
+  // Están en dos centros: antes de entrar eligen en cuál.
+  if (/^(atleta|coach)@/.test(email)) await button(page, /^Box Demo/).click();
 }
 
 /** El enlace del último correo a esa dirección con ese asunto. */
@@ -97,6 +99,31 @@ test('quien espera el alta llega a la pantalla de espera', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'pendiente@demo.test');
   await expect(page.getByText('Falta que el centro te dé de alta')).toBeVisible();
+});
+
+test('quien está en varios centros elige al entrar en cuál', async ({ page }) => {
+  await page.goto('/');
+  await field(page, 'Correo').fill('atleta@demo.test');
+  await field(page, 'Contraseña').fill('demo1234');
+  await button(page, 'Entrar').click();
+  await expect(page.getByRole('heading', { name: '¿En qué centro entras?' })).toBeVisible();
+  await button(page, /^Norte Training/).click();
+  await page.getByRole('tab', { name: /Perfil/ }).click();
+  const norte = page.getByRole('radio', { name: 'Norte Training' }).filter({ visible: true });
+  await expect(norte).toBeChecked();
+  // Recargar no vuelve a preguntar.
+  await page.reload();
+  await expect(norte).toBeChecked();
+  // Desde el logo también se cambia.
+  await page.getByRole('tab', { name: /Clases/ }).click();
+  await button(page, 'Cambiar de centro. Estás en Norte Training').click();
+  await page.getByRole('radiogroup', { name: 'Cambiar de centro' }).getByRole('radio', { name: /^Box Demo/ }).click();
+  await expect(button(page, 'Cambiar de centro. Estás en Box Demo')).toBeVisible();
+  // Abrir la app otra vez sí, y al elegir se llega a la pantalla que se pedía.
+  const again = await page.context().newPage();
+  await again.goto('/profile');
+  await button(again, /^Box Demo/).click();
+  await expect(again.getByRole('radio', { name: 'Box Demo' }).filter({ visible: true })).toBeChecked();
 });
 
 test('la invitación de un box: cuenta nueva, correo y administración', async ({ page, browser }) => {

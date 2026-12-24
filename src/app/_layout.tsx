@@ -50,10 +50,10 @@ export default function RootLayout() {
   );
 }
 
-/** Pinta la app con el color del gimnasio en uso. */
+/** Pinta la app con el color del gimnasio en uso; mientras se elige, con el de la marca. */
 function GymColor({ children }: { children: ReactNode }) {
-  const { profile } = useAuth();
-  return <BrandContext value={profile?.gyms.brand_color ?? null}>{children}</BrandContext>;
+  const { profile, choosing } = useAuth();
+  return <BrandContext value={(!choosing && profile?.gyms.brand_color) || null}>{children}</BrandContext>;
 }
 
 function Navigator() {
@@ -120,12 +120,12 @@ function Navigator() {
 /** Al tocar un aviso, pasa al gimnasio del que viene y abre su pantalla. */
 function useOpenPush(ready: boolean) {
   const { link, clear } = useTappedPush();
-  const { profile, profiles, active, selectGym } = useAuth();
+  const { profile, profiles, active, choosing, selectGym } = useAuth();
   const url = link?.url;
   const gym = link?.gym;
   useEffect(() => {
     if (!url || !gym || !profile) return;
-    if (profile.gym_id !== gym) {
+    if (profile.gym_id !== gym || choosing) {
       // El cambio de gimnasio vuelve a pasar por aquí, ya con su ficha.
       if (!profiles.some((p) => p.gym_id === gym)) { clear(); return; }
       // Lo que hubiera abierto era del otro gimnasio.
@@ -135,5 +135,5 @@ function useOpenPush(ready: boolean) {
       clear();
       router.navigate(url as Href);
     }
-  }, [url, gym, profile, profiles, active, ready, selectGym, clear]);
+  }, [url, gym, profile, profiles, active, choosing, ready, selectGym, clear]);
 }

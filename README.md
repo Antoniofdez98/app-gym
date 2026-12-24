@@ -17,7 +17,7 @@ App para gestionar boxes, gimnasios y estudios de barre y pilates: reservas de c
 | Cronómetro | | Avisos a todos los socios |
 | | | Poner el logo y el color del gimnasio |
 
-Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
+Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta: al abrir la app elige en cuál entra, y dentro cambia de uno a otro en Perfil, «Estás en», o tocando el logo del centro en Clases (en el ordenador, en el menú). Si solo puede entrar en uno, no se le pregunta.
 
 - **Tipo de centro** (box, gimnasio o estudio): se elige al darlo de alta y se cambia en Ajustes. Decide los nombres («WOD», «Entreno» o «Sesión»), las actividades ya hechas del horario, además de «Otra» para escribir cualquiera (también al crear una clase), y los tipos de entrenamiento que Planning ofrece primero. En un estudio no hay ranking ni marcas.
 - **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los centros», con el correo de quien lo administrará, y le envía el enlace de invitación que aparece. El enlace sirve una vez, durante 7 días y solo con ese correo; se puede retirar o cambiar por otro. Quien lleva la plataforma no ve los datos de los socios, salvo que se invite como administrador de un gimnasio; esa invitación queda a la vista del gimnasio en Ajustes, «Cambios de administración».

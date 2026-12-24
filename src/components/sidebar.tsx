@@ -6,6 +6,7 @@ import { useWords } from '@/lib/words';
 import { useColors } from '@/theme';
 
 import { GymLogo, Mark } from './brand';
+import { GymMenu } from './gym-switcher';
 import { Activity, ArrowLeft, CalendarDays, ClipboardList, Clock, CreditCard, Dumbbell, FileText, MapIcon, Megaphone, NotebookPen, RefreshCw, Settings, Tag, User, UserMinus, Users } from './icons';
 import { Avatar, Txt } from './ui';
 
@@ -43,10 +44,10 @@ export function Sidebar() {
   return (
     <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
-        <View style={[styles.brand, !!gym.logo_at && { flexDirection: 'column', alignItems: 'flex-start' }]}>
+        <GymMenu style={[styles.brand, !!gym.logo_at && { flexDirection: 'column', alignItems: 'flex-start' }]}>
           <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><Mark height={22} bars="#FFFFFF" /></View>} />
-          <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={!gym.logo_at && { flex: 1 }}>{gym.name}</Txt>
-        </View>
+          <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={!gym.logo_at && { flexShrink: 1 }}>{gym.name}</Txt>
+        </GymMenu>
         {MAIN.map((item) => <Entry key={item.label} {...item} label={item.href === '/wods' ? workout : item.label} />)}
         {isStaff && <Entry href="/manage" label="Gestión" icon={ClipboardList} under={['/manage/new-class']} />}
         {isAdmin && ADMIN.map((item) => <Entry key={item.label} {...item} inner />)}

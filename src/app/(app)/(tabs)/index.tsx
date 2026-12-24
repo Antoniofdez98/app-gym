@@ -6,11 +6,12 @@ import { Announcements } from '@/components/announcements';
 import { GymLogo } from '@/components/brand';
 import { ClassRow, NextClass } from '@/components/class-row';
 import { ConsistencySection } from '@/components/consistency';
+import { GymMenu } from '@/components/gym-switcher';
 import { InstallOffer } from '@/components/install';
 import { usage, UsageBar } from '@/components/membership-card';
 import { PushOffer } from '@/components/notifications';
 import { SetupGuide } from '@/components/setup-guide';
-import { Button, Columns, Empty, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
+import { Avatar, Button, Columns, Empty, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { addDays, compactDate, dayNumber, longDay, monthName, shortWeekday, today, type Day } from '@/lib/format';
 import { useDaySessions, useMemberships, useMySessions, type GymSession } from '@/lib/queries';
@@ -24,14 +25,19 @@ const isNext = (s: GymSession) =>
 export default function Classes() {
   const { view = 'all' } = useLocalSearchParams<{ view?: Mode }>();
   const gym = useGym();
-  const { isAdmin } = useAuth();
+  const { isAdmin, profiles } = useAuth();
   const now = today(gym.timezone);
   const mine = useMySessions(addDays(now, -30));
   const next = mine.data?.find(isNext);
   const wide = useWide();
 
   return (
-    <Screen title="Clases" action={!wide && <GymLogo gym={gym} height={44} />} columns onRefresh={mine.refetch}>
+    <Screen title="Clases" action={!wide && (
+      <GymMenu>
+        {/* Sin logo, las iniciales: algo hay que tocar para cambiar de centro. */}
+        <GymLogo gym={gym} height={44} fallback={profiles.length > 1 && <Avatar name={gym.name} size={44} />} />
+      </GymMenu>
+    )} columns onRefresh={mine.refetch}>
       <Columns asideFirst
         main={(
           <>
