@@ -78,6 +78,15 @@ export function clockText(seconds: number): string {
   return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
+/**
+ * El tamaño de letra con el que los números llenan el hueco, o null si aún no se ha medido:
+ * en Android, un texto de tamaño 0 cierra la app.
+ */
+export function digitsSize(digits: string, width: number, max: number): number | null {
+  const size = Math.min(width / (digits.length * 0.6), max);
+  return size > 0 ? size : null;
+}
+
 export const DEFAULTS: { [M in TimerMode]: Extract<TimerConfig, { mode: M }> } = {
   amrap: { mode: 'amrap', seconds: 12 * 60 },
   forTime: { mode: 'forTime', cap: null },
