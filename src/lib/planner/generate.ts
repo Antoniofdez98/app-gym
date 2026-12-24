@@ -46,6 +46,9 @@ export const blockLabel: Record<BlockKind, string> = {
   warmup: 'Calentamiento', skill: 'Técnica', strength: 'Fuerza', accessory: 'Accesorios', wod: 'WOD',
   arms: 'Brazos y espalda', legs: 'Piernas', glutes: 'Glúteo', core: 'Core', cooldown: 'Vuelta a la calma',
 };
+/** «WOD» solo se dice en CrossFit: en lo demás es la parte principal. */
+export const blockName = (kind: BlockKind, modality: Modality) =>
+  kind === 'wod' && modality !== 'crossfit' ? 'Parte principal' : blockLabel[kind];
 export const formatLabel: Record<WodFormat, string> = {
   any: 'Sorpréndeme', amrap: 'AMRAP', emom: 'EMOM', forTime: 'Por tiempo', intervals: 'Intervalos',
 };
@@ -315,7 +318,7 @@ function buildWod(context: Context, minutes: number): Block {
   // En Hyrox se corre entre estaciones, salvo en los formatos marcados por el reloj.
   const race = options.modality === 'hyrox' && (format === 'forTime' || format === 'amrap');
   const runMeters = minutes >= 25 ? 800 : 400;
-  const base = { kind: 'wod' as const, title: `${blockLabel.wod} · ${formatLabel[format]}`, format };
+  const base = { kind: 'wod' as const, title: `${blockName('wod', options.modality)} · ${formatLabel[format]}`, format };
 
   const choose = (count: number, fits: (e: Exercise) => boolean = () => true) => {
     const running = race ? pick(context, { kind: 'wod', count: 1, filter: (e) => e.name === 'Carrera' }) : [];

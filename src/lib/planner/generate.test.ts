@@ -121,6 +121,14 @@ test('barre y pilates llevan solo sus ejercicios, y los demás ninguno de los su
   }
 });
 
+test('«WOD» solo se dice en CrossFit', () => {
+  for (const modality of ['crossfit', 'hyrox', 'functional', 'calisthenics'] as const) {
+    const options = { ...presets[modality], modality, format: 'amrap' as const, focus: ['full' as const], days: 1, minutes: 60, level: 2 as const };
+    const title = generatePlan(options, 1)[0].blocks.find((block) => block.kind === 'wod')?.title;
+    assert.equal(title, modality === 'crossfit' ? 'WOD · AMRAP' : 'Parte principal · AMRAP');
+  }
+});
+
 test('en barre y pilates no hay WOD ni puntuación, y el enfoque se lleva más tiempo', () => {
   const main = { upper: 'arms', posterior: 'glutes', core: 'core' } as const;
   for (const modality of studioModalities) {
