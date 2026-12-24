@@ -403,7 +403,7 @@ test('la administración renueva las tarifas que acaban', async ({ page }) => {
 test('una atleta apunta el resultado del WOD, lo cambia y lo borra', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'atleta@demo.test');
-  await expect(day(page, 'Mañana')).toBeVisible();
+  await expect(week(page)).toBeVisible();
   await page.goto('/wod/00000000-0000-4000-d000-000000000001');
   await field(page, 'Minutos').fill('8');
   await field(page, 'Segundos').fill('75');
