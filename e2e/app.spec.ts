@@ -199,6 +199,45 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await expect(button(guest, 'Enviar por WhatsApp')).toBeVisible();
 });
 
+test('quien administra invita a una persona, que entra sin que la acepten', async ({ page, browser }) => {
+  const email = `leo${unique()}@demo.test`;
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(week(page)).toBeVisible();
+  await page.goto('/manage/members');
+  await button(page, /^Invitar a una persona/).click();
+  await field(page, 'Correo de la persona').fill(email);
+  await page.getByRole('radiogroup', { name: 'Tarifa al entrar' }).getByRole('radio').nth(1).click();
+  await button(page, 'Crear enlace').click();
+  const link = (await page.getByText(/^http.*\/invite\//).first().innerText()).trim();
+  await expect(button(page, 'Enviar por correo')).toBeVisible();
+  await expect(button(page, `Retirar la invitación a ${email}`)).toBeVisible();
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(link);
+  await expect(guest.getByRole('heading', { name: 'Únete a Box Demo' })).toBeVisible();
+  await button(guest, 'Crear mi cuenta').click();
+  await field(guest, 'Nombre y apellidos').fill('Leo Invitado');
+  await field(guest, 'Contraseña').fill('una-clave-larga');
+  await button(guest, 'Crear cuenta').click();
+  await guest.goto(await mailLink(guest, email, 'Confirma tu cuenta'));
+  await button(guest, 'Continuar').click();
+  await field(guest, 'Contraseña').fill('una-clave-larga');
+  await button(guest, 'Guardar contraseña').click();
+  await expect(week(guest)).toBeVisible();
+  await openTomorrow(guest);
+  await guest.getByRole('button', { name: /^Reservar: / }).first().click();
+  await expect(guest.getByRole('button', { name: /^Cancelar: / }).first()).toBeVisible();
+  // El enlace ya no sirve, y la invitación deja de salir como pendiente.
+  await guest.goto(link);
+  await expect(guest.getByText(/ya se ha usado o ha caducado/)).toBeVisible();
+  await page.reload();
+  await button(page, /^Invitar a una persona/).click();
+  await field(page, 'Buscar por nombre o correo').fill(email);
+  await expect(page.getByText('Leo Invitado')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: `Retirar la invitación a ${email}` })).toHaveCount(0);
+});
+
 test('contraseña olvidada, desde otro dispositivo y con otra cuenta abierta', async ({ page, browser }) => {
   const email = 'socio9@demo.test';
   await page.goto('/forgot');

@@ -20,6 +20,7 @@ const messages: Record<string, string> = {
   invalid_timezone: 'La zona horaria no existe. Ejemplo: Europe/Madrid.',
   gym_not_found: 'No hay ningún centro con ese código. Revísalo con quien te lo ha dado.',
   already_member: 'Ya tienes una ficha en ese centro.',
+  already_in_gym: 'Esa persona ya tiene ficha en tu centro. Búscala en Socios: puede estar por aceptar o bloqueada.',
   invite_not_found: 'Esta invitación ya se ha usado o ha caducado. Pide otra.',
   invite_other_email: 'Esta invitación es para otro correo. Entra con esa cuenta.',
   password_needed: 'Por seguridad, cierra la sesión y entra con tu contraseña para aceptar. Si no la sabes, pide una nueva.',

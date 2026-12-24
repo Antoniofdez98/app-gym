@@ -7,7 +7,7 @@ import { Button, ErrorNotice, QueryState, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { api, useAction, useInvite } from '@/lib/queries';
 
-/** Destino del enlace con el que alguien pasa a administrar un box. */
+/** Destino del enlace de un solo uso con el que alguien pasa a administrar un centro o a ser socio de él. */
 export default function InviteScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const { session, home, selectGym, refresh, signOut } = useAuth();
@@ -26,15 +26,17 @@ export default function InviteScreen() {
     return (
       <AuthForm title="Invitación">
         <QueryState query={invite} />
-        {invite.data === null && <Txt tone="muted">Este enlace ya se ha usado o ha caducado. Si aún no administras tu centro, pide otro.</Txt>}
+        {invite.data === null && <Txt tone="muted">Este enlace ya se ha usado o ha caducado. Si aún no puedes entrar en tu centro, pide otro.</Txt>}
         <Button title="Ir al inicio" kind="secondary" onPress={() => router.replace(session ? home : '/sign-in')} />
       </AuthForm>
     );
   }
 
-  const { gym_name, email } = invite.data;
+  const { gym_name, email, role } = invite.data;
+  const admin = role === 'admin';
   return (
-    <AuthForm title={`Administra ${gym_name}`} intro={`Esta invitación es para ${email}.`}>
+    <AuthForm title={admin ? `Administra ${gym_name}` : `Únete a ${gym_name}`}
+      intro={`Esta invitación es para ${email}.${admin ? '' : ' Entrarás directamente, sin esperar a que te acepten.'}`}>
       {session ? (
         <>
           <Txt tone="muted">{`Has entrado como ${session.user.email}.`}</Txt>
@@ -45,7 +47,7 @@ export default function InviteScreen() {
         </>
       ) : (
         <>
-          <Button title="Crear mi cuenta" onPress={() => router.push({ pathname: '/sign-up', params: { invite: token, email } })} />
+          <Button title="Crear mi cuenta" onPress={() => router.push({ pathname: '/sign-up', params: { invite: token, email, role } })} />
           <Txt variant="heading">¿Ya tienes cuenta?</Txt>
           <SignInForm initialEmail={email} />
           <Button title="He olvidado mi contraseña" kind="plain" onPress={() => router.push('/forgot')} />

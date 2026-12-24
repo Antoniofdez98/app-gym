@@ -327,6 +327,32 @@ isOneToOne: false
       referencedColumns: ["gym_id","id"]
     }
                   ]
+                },"member_invites": {
+                  Row: {
+                    "accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"gym_id": string,"id": string,"plan_id": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"gym_id": string,"id"?: string,"plan_id"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"gym_id"?: string,"id"?: string,"plan_id"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_invites_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_invites_gym_id_plan_id_fkey"
+      columns: ["gym_id","plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["gym_id","id"]
+    }
+                  ]
                 },"memberships": {
                   Row: {
                     "created_at": string,"credits": number | null,"ends_on": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"paid": boolean,"paid_with": string | null,"plan_id": string,"plan_name": string,"price_cents": number,"profile_id": string,"starts_on": string,"subscription_id": string | null,"weekly_limit": number | null
@@ -713,7 +739,7 @@ isOneToOne: false
                            },
 "get_invite":
 { Args: { "p_token": string }; Returns: {
-              "email": string,"gym_name": string
+              "email": string,"gym_name": string,"role": Database["public"]['Enums']["member_role"]
             }[]
                            },
 "get_memberships":
@@ -758,6 +784,9 @@ isOneToOne: false
 { Args: { "p_gym": string,"p_rows": Json }; Returns: {
               "blocked": number,"present": number,"waiting": number
             }[]
+                           },
+"invite_member":
+{ Args: { "p_email": string,"p_gym": string,"p_plan"?: string }; Returns: string
                            },
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean

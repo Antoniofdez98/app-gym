@@ -6,7 +6,7 @@ import { Button, ErrorNotice, Field, Notice, Txt } from '@/components/ui';
 import { supabase, webUrl } from '@/lib/supabase';
 
 export default function SignUp() {
-  const params = useLocalSearchParams<{ code?: string; invite?: string; email?: string }>();
+  const params = useLocalSearchParams<{ code?: string; invite?: string; email?: string; role?: string }>();
   const [code, setCode] = useState(params.code ?? '');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -40,6 +40,10 @@ export default function SignUp() {
     setBusy(false);
   }
 
+  const intro = !params.invite ? 'Tu centro la revisará antes de que puedas reservar.'
+    : params.role === 'athlete' ? 'Con tu invitación entrarás en el centro sin esperar a que te acepten.'
+      : 'Administrarás tu centro en cuanto confirmes el correo.';
+
   if (sent) {
     return (
       <AuthForm title="Revisa tu correo">
@@ -53,7 +57,7 @@ export default function SignUp() {
   }
 
   return (
-    <AuthForm code={params.code} title="Crea tu cuenta" intro={params.invite ? 'Administrarás tu centro en cuanto confirmes el correo.' : 'Tu centro la revisará antes de que puedas reservar.'}>
+    <AuthForm code={params.code} title="Crea tu cuenta" intro={intro}>
       {!params.invite && (
         <Field label="Código de tu centro" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
           hint="Te lo da tu box, gimnasio o estudio. Si vas a administrar uno, usa el enlace de tu invitación." />
