@@ -29,8 +29,8 @@ test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }
   await page.getByRole('radio', { name: 'Gimnasio' }).check();
   await expect(page.locator('#board h2')).toHaveText('Funcional: cuerpo entero');
   await page.getByRole('radio', { name: 'Parte inferior' }).check();
-  await page.getByRole('radio', { name: 'Hybrid' }).check();
-  await expect(page.locator('#board h2')).toHaveText('Hybrid (tipo Hyrox): parte inferior');
+  await page.getByRole('radio', { name: 'Hyrox' }).check();
+  await expect(page.locator('#board h2')).toHaveText('Hyrox: parte inferior');
 
   const gym = `Box ${Date.now()}`;
   await page.getByRole('button', { name: 'Enviar' }).click();

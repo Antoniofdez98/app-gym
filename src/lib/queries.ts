@@ -464,6 +464,20 @@ export function useAction<Args = void, Result = unknown>(action: (args: Args) =>
   return useMutation({ mutationFn: action, onSettled: () => queryClient.invalidateQueries() });
 }
 
+export type NewActivity = { gym_id: string; name: string; color: string };
+/** Una actividad que ya está, o una nueva que se crea al usarla. */
+export type Activity = { id: string } | NewActivity;
+
+/** La actividad con ese nombre. Si no está, la crea; si se retiró, vuelve. */
+async function activityId(activity: Activity) {
+  if ('id' in activity) return activity.id;
+  const all = (await supabase.from('class_types').select('id, name, active').eq('gym_id', activity.gym_id).throwOnError()).data;
+  const same = all.find((t) => t.name.toLowerCase() === activity.name.toLowerCase());
+  if (!same) return (await supabase.from('class_types').insert(activity).select('id').single().throwOnError()).data.id;
+  if (!same.active) await supabase.from('class_types').update({ active: true }).eq('id', same.id).throwOnError();
+  return same.id;
+}
+
 export const api = {
   book: async (p: { session: string; profile?: string }) =>
     (await supabase.rpc('book_class', { p_session: p.session, p_profile: p.profile }).throwOnError()).data,
@@ -474,14 +488,17 @@ export const api = {
   cancelSession: async (id: string) => supabase.rpc('cancel_session', { p_session: id }).throwOnError(),
   updateSession: async ({ id, ...values }: { id: string; capacity: number; coach_id: string | null }) =>
     supabase.from('class_sessions').update(values).eq('id', id).throwOnError(),
-  createSession: async (args: Functions['create_session']['Args']) =>
-    (await supabase.rpc('create_session', args).throwOnError()).data,
-  addTemplates: async (rows: TablesInsert<'class_templates'>[]) =>
-    supabase.from('class_templates').insert(rows).throwOnError(),
+  createSession: async ({ activity, ...args }: { activity: Activity } & Omit<Functions['create_session']['Args'], 'p_class_type'>) =>
+    (await supabase.rpc('create_session', { ...args, p_class_type: await activityId(activity) }).throwOnError()).data,
+  addTemplates: async ({ activity, rows }: { activity: Activity; rows: Omit<TablesInsert<'class_templates'>, 'class_type_id'>[] }) => {
+    const class_type_id = await activityId(activity);
+    return supabase.from('class_templates').insert(rows.map((row) => ({ ...row, class_type_id }))).throwOnError();
+  },
   removeTemplate: async (id: string) =>
     (await supabase.rpc('remove_template', { p_template: id }).throwOnError()).data,
-  addClassTypes: async (rows: { gym_id: string; name: string; color: string }[]) =>
-    supabase.from('class_types').insert(rows).throwOnError(),
+  addClassTypes: async (rows: NewActivity[]) => {
+    for (const row of rows) await activityId(row);
+  },
   archiveClassType: async (id: string) =>
     supabase.from('class_types').update({ active: false }).eq('id', id).throwOnError(),
   addPlan: async (row: TablesInsert<'plans'>) => supabase.from('plans').insert(row).throwOnError(),

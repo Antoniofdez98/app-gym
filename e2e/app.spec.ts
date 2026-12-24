@@ -138,6 +138,14 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(guest, 'Horas de inicio').fill('18:00');
   await button(guest, 'Añadir al horario').click();
   await expect(guest.getByText('Clases añadidas al horario')).toBeVisible();
+  // Al crear una clase también se escribe una actividad que no estaba.
+  await guest.goto('/manage/new-class');
+  await guest.getByRole('radio', { name: 'Otra', exact: true }).filter({ visible: true }).click();
+  await field(guest, 'Qué actividad es').fill('Danza');
+  await field(guest, 'Hora').fill('23:59');
+  await button(guest, 'Crear clase').click();
+  await expect(guest).toHaveURL(/\/class\//);
+  await expect(guest.getByText('Danza', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   // Un estudio no lleva WOD ni marcas.
   await guest.goto('/wods');
   await expect(guest.getByRole('heading', { name: 'Sesión' })).toBeVisible();

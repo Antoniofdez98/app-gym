@@ -40,7 +40,7 @@ export type PlanSession = { focus: Focus[]; blocks: Block[] };
 
 export const modalityLabel: Record<Modality, string> = {
   barre: 'Barre', mat: 'Pilates suelo', reformer: 'Pilates reformer',
-  crossfit: 'CrossFit', hyrox: 'Hybrid (tipo Hyrox)', functional: 'Funcional', gym: 'Gimnasio', calisthenics: 'Calistenia',
+  crossfit: 'CrossFit', hyrox: 'Hyrox', functional: 'Funcional', gym: 'Gimnasio', calisthenics: 'Calistenia',
 };
 export const blockLabel: Record<BlockKind, string> = {
   warmup: 'Calentamiento', skill: 'Técnica', strength: 'Fuerza', accessory: 'Accesorios', wod: 'WOD',
