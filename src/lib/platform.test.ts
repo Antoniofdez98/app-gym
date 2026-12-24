@@ -8,7 +8,7 @@ const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000).t
 const fine: PlatformStatus = {
   web: { at: before(5), ok: true, detail: 'HTTP 200' }, days: [], errors: [], jobs: [],
   push: { devices: 0, waiting: 0, retrying: 0 }, accounts: { total: 1, week: 0, unconfirmed: 0 },
-  database: { bytes: 15_000_000, migration: '1' },
+  backup: { at: before(600), bytes: 1_000_000 }, database: { bytes: 15_000_000, migration: '1' },
 };
 
 test('sin nada raro no hay problemas, tampoco si aún no se vigila la web', () => {
@@ -26,6 +26,11 @@ test('lo grave va antes, y una tarea que ya se ha recuperado no cuenta', () => {
   const error = { id: '1', message: 'x', screen: '/', platform: 'web' as const, version: '1', times: 3, first_at: before(9000), last_at: before(10) };
   assert.deepEqual(problems({ ...fine, errors: [error], jobs: [{ ...job, failing: true }] }, now).map((p) => p.tone), ['danger', 'warning']);
   assert.deepEqual(problems({ ...fine, errors: [{ ...error, last_at: before(2000) }], jobs: [{ ...job, failing: false }] }, now), []);
+});
+
+test('avisa si no hay copia de seguridad o se ha dejado de hacer', () => {
+  assert.equal(problems({ ...fine, backup: null }, now)[0].tone, 'warning');
+  assert.match(problems({ ...fine, backup: { at: before(3000), bytes: 1 } }, now)[0].text, /es de hace 2 días/);
 });
 
 test('avisa antes de llenar la base de datos', () => {

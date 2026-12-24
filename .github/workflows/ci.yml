@@ -36,6 +36,7 @@ jobs:
       - run: npm run test:db
       - run: npm run test:race
       - run: npm run test:payments
+      - run: npm run test:backup
       - run: npx supabase db reset
       - name: Compilar la web contra el servidor local
         run: |

@@ -186,6 +186,8 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    La página para vender la app a otros centros va en la misma web, en `/boxes`, y solo se publica si defines `LANDING_OWNER` y `LANDING_EMAIL`, de `.env.example`. Mira «Página para otros centros».
 
+   **Copias de seguridad.** El plan gratuito de Supabase no las hace. La Edge Function `backup` entrega todos los datos a una tarea diaria de GitHub Actions, que los cifra y los guarda en un repositorio **privado**. La tarea se identifica con el token que GitHub firma para cada ejecución, así que no hay contraseñas: basta con poner el número de ese repositorio en el secreto `BACKUP_REPOSITORY_ID` de las Edge Functions (sin él, la función no contesta a nadie) y desplegarla con `npx supabase functions deploy backup --no-verify-jwt`. El panel dice de cuándo es la última y avisa si pasan 36 horas. Para recuperar una, crea un proyecto con las mismas migraciones y sigue las instrucciones de `scripts/restore.sql`. No incluye los archivos de Storage, que la app no usa, ni las claves del servidor. `npm run test:backup` hace el viaje completo en local y vacía la base de datos: `npx supabase db reset` la devuelve.
+
 5. **Android e iOS.** Con una cuenta de Expo, más las de Google Play y Apple Developer. Las variables de `.env.example` se definen en EAS (`npx eas-cli env:create`).
 
    ```bash

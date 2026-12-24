@@ -36,9 +36,10 @@
     }
   },
 
-  // Comprueban ellas mismas quién llama: `payments`, con la sesión en cada función SQL, y
-  // `stripe-webhook`, con la firma de Stripe.
+  // Comprueban ellas mismas quién llama: `payments`, con la sesión en cada función SQL;
+  // `stripe-webhook`, con la firma de Stripe, y `backup`, con el token de GitHub.
   "functions": {
+    "backup": { "verify_jwt": false },
     "payments": { "verify_jwt": false },
     "stripe-webhook": { "verify_jwt": false }
   },

@@ -658,6 +658,12 @@ isOneToOne: false
 "assign_membership":
 { Args: { "p_paid": boolean,"p_paid_with"?: string,"p_plan": string,"p_profile": string,"p_starts_on": string }; Returns: string
                            },
+"backup_done":
+{ Args: { "p_bytes": number }; Returns: undefined
+                           },
+"backup_dump":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "book_class":
 { Args: { "p_profile"?: string,"p_session": string }; Returns: Database["public"]['Enums']["booking_status"]
                            },

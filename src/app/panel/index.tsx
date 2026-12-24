@@ -45,7 +45,7 @@ function Problems({ status }: { status: PlatformStatus }) {
 }
 
 function Service({ status, ms }: { status: PlatformStatus; ms: number }) {
-  const { web, push, accounts, database } = status;
+  const { web, push, accounts, backup, database } = status;
   return (
     <>
       <Section title="Servicio">
@@ -54,6 +54,7 @@ function Service({ status, ms }: { status: PlatformStatus; ms: number }) {
             right={web && <Tag tone={web.ok ? 'success' : 'danger'}>{web.ok ? 'Responde' : 'No responde'}</Tag>} />
           <Row title="Servidor" detail={`Ha contestado en ${ms} ms`} right={<Tag tone="success">Responde</Tag>} />
           <Row title="Base de datos" detail={`${megabytes(database.bytes)} de ${megabytes(DATABASE_LIMIT)} del plan gratuito`} />
+          <Row title="Copia de seguridad" detail={backup ? `La última, ${ago(backup.at)}` : 'Todavía ninguna'} />
           <Row title="Avisos al móvil" detail={`${plural(push.devices, 'móvil apuntado', 'móviles apuntados')}, ${plural(push.waiting, 'aviso', 'avisos')} por salir`} />
           <Row title="Cuentas" detail={[
             `${plural(accounts.total, 'cuenta', 'cuentas')}, ${accounts.week} de esta semana`,
