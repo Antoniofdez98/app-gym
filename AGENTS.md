@@ -45,6 +45,8 @@ Docs: https://docs.expo.dev/eas/index.md
 - Lee `README.md`. Interfaz, comentarios y documentación en español; identificadores en inglés.
 - Aforo, plazos y tarifas se deciden en funciones SQL (`supabase/migrations/`), nunca en la app. La app no escribe en `bookings`.
 - Hay muchos gimnasios. Toda tabla nueva lleva `gym_id` (o cuelga de una que lo lleva), RLS con `private.my_gyms(rol)` y una prueba de aislamiento en `supabase/tests/gyms.test.sql`. Toda consulta de lista filtra por `useGym().id` y lo incluye en su `queryKey`.
+- `gyms.kind` es el tipo de centro (`box`, `gym`, `studio`). Los textos que cambian con él salen de `useWords()` (`src/lib/words.ts`): dentro de un centro no escribas «box» ni «WOD» a mano; fuera de él, di «centro».
+- En el generador, barre y pilates (`studioModalities`) tienen sus propios ejercicios, bloques y material, y no se mezclan con los demás.
 - `profiles` es una persona en un gimnasio: `profiles.id` no es `auth.uid()`; la cuenta es `profiles.user_id`.
 - Los errores de negocio se lanzan en SQL con un código y se traducen en `src/lib/errors.ts`.
 - Los días viajan como `AAAA-MM-DD` en la zona horaria del gimnasio. No uses la hora del dispositivo.
