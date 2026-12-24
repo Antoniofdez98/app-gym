@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addDays, cancelLimit, compactDate, deadlineLabel, formatScore, listText, longDay, minutesUntil, money, monthDays, monthEnd, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
-  planClasses, shortDate, today, trainingDays,
+  addDays, cancelLimit, compactDate, deadlineLabel, formatScore, listText, longDay, minutesUntil, money, monthDays, monthEnd, monthName, moveMonth, openingText, parseDate, parseDuration, parseNumber, parseTime,
+  planClasses, shortDate, today, trainingDays, weekStart,
 } from './format.ts';
 
 test('el día de hoy es el del gimnasio, no el del dispositivo', () => {
@@ -97,4 +97,17 @@ test('el plazo para cancelar se dice en horas y con el día si no es el de la cl
   assert.equal(cancelLimit('03:00', 120), 'la 01:00');
   assert.equal(cancelLimit('07:00', 720), 'las 19:00 del día anterior');
   assert.equal(cancelLimit('07:00', 2880), 'las 07:00 de dos días antes');
+});
+
+test('la semana empieza en lunes', () => {
+  assert.equal(weekStart('2026-12-21'), '2026-12-21');
+  assert.equal(weekStart('2026-12-27'), '2026-12-21');
+  assert.equal(weekStart('2027-01-01'), '2026-12-28');
+});
+
+test('cuándo se abren las reservas', () => {
+  assert.equal(openingText('2026-12-27', '20:00', '2026-12-24'), 'el domingo 27 de diciembre a las 20:00');
+  assert.equal(openingText('2026-12-27', '20:00', '2026-12-27'), 'hoy a las 20:00');
+  assert.equal(openingText('2026-12-27', '01:00', '2026-12-26'), 'mañana a la 01:00');
+  assert.equal(openingText('2026-12-27', '00:00', '2026-12-24'), 'el domingo 27 de diciembre');
 });

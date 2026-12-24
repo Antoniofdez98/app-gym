@@ -263,14 +263,14 @@ isOneToOne: true
                   ]
                 },"gyms": {
                   Row: {
-                    "absence_days": number,"active": boolean,"booking_open_days": number,"brand_color": string | null,"cancel_deadline_minutes": number,"code": string,"created_at": string,"id": string,"kind": string,"logo_at": string | null,"logo_dark": boolean,"name": string,"online_payments": boolean,"timezone": string
+                    "absence_days": number,"active": boolean,"booking_open_days": number,"booking_open_time": string,"booking_open_weekday": number | null,"brand_color": string | null,"cancel_deadline_minutes": number,"code": string,"created_at": string,"id": string,"kind": string,"logo_at": string | null,"logo_dark": boolean,"name": string,"online_payments": boolean,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code": string,"created_at"?: string,"id"?: string,"kind"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name": string,"online_payments"?: boolean,"timezone"?: string
+                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"booking_open_time"?: string,"booking_open_weekday"?: number | null,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code": string,"created_at"?: string,"id"?: string,"kind"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name": string,"online_payments"?: boolean,"timezone"?: string
                   }
                   Update: {
-                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name"?: string,"online_payments"?: boolean,"timezone"?: string
+                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"booking_open_time"?: string,"booking_open_weekday"?: number | null,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name"?: string,"online_payments"?: boolean,"timezone"?: string
                   }
                   Relationships: [
                     
@@ -743,7 +743,7 @@ isOneToOne: false
                            },
 "get_sessions":
 { Args: { "p_from"?: string,"p_gym": string,"p_id"?: string,"p_mine"?: boolean,"p_to"?: string }; Returns: {
-              "bookable": boolean,"cancelled": boolean,"capacity": number,"class_name": string,"coach_id": string,"coach_name": string,"color": string,"day": string,"end_time": string,"id": string,"late_cancel": boolean,"my_booking_id": string,"my_position": number,"my_status": Database["public"]['Enums']["booking_status"],"occupied": number,"start_time": string,"started": boolean,"waitlisted": number
+              "bookable": boolean,"cancelled": boolean,"capacity": number,"class_name": string,"coach_id": string,"coach_name": string,"color": string,"day": string,"end_time": string,"id": string,"late_cancel": boolean,"my_booking_id": string,"my_position": number,"my_status": Database["public"]['Enums']["booking_status"],"occupied": number,"opens_day": string,"opens_time": string,"start_time": string,"started": boolean,"waitlisted": number
             }[]
                            },
 "gym_brand":

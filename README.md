@@ -27,7 +27,8 @@ Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tari
 
 Reglas de reserva (los plazos se cambian en Gestión, Ajustes):
 
-- Se puede reservar con 7 días de antelación.
+- Se puede reservar con 7 días de antelación. En vez de eso, el centro puede abrir las reservas una vez a la semana: el día y a la hora que elija, por ejemplo el domingo a las 20:00, se abre entera la semana siguiente, de lunes a domingo.
+- El personal puede apuntar a un socio antes de que se abran.
 - Con la clase llena se entra en lista de espera. Cuando alguien cancela, entra la primera persona.
 - Quedarse en lista de espera sin llegar a entrar no gasta la clase.
 - Cancelar con menos de 2 horas gasta la clase. Quien entró desde la lista de espera ya fuera de plazo puede salir sin gastarla.
