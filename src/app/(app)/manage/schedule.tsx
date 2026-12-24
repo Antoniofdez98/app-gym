@@ -15,6 +15,8 @@ import { plateColors, plateNames, useColors } from '@/theme';
 
 const WEEK = [1, 2, 3, 4, 5, 6, 7];
 const OTHER = 'otra';
+/** Las horas en punto que se ofrecen para marcar; cualquier otra se escribe. */
+const HOURS = Array.from({ length: 17 }, (_, index) => `${String(index + 6).padStart(2, '0')}:00`);
 
 export default function Schedule() {
   const gym = useGym();
@@ -150,42 +152,57 @@ function AddTemplates({ weekday, startOpen }: { weekday: number; startOpen: bool
   const { activity, picker, saved } = useActivity();
   const [coach, setCoach] = useState<string | null>(null);
   const [days, setDays] = useState<number[]>([weekday]);
-  const [times, setTimes] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [typed, setTyped] = useState('');
   const [duration, setDuration] = useState('60');
   const [capacity, setCapacity] = useState('12');
   const gym = useGym();
   const add = useAction(api.addTemplates);
 
-  const hours = times.split(/[,\s]+/).filter(Boolean).map(parseTime);
+  const written = typed.split(/[,\s]+/).filter(Boolean).map(parseTime);
+  const valid = written.filter((time) => time !== null);
+  const wrong = valid.length < written.length;
+  // Lo escrito cuenta aunque no se haya pulsado «Añadir hora».
+  const hours = [...new Set([...picked, ...valid])].sort();
+  const total = days.length * hours.length;
   const minutes = parseInteger(duration);
   const places = parseInteger(capacity);
+
+  const addTyped = () => {
+    if (!valid.length || wrong) return;
+    setPicked(hours);
+    setTyped('');
+  };
 
   return (
     <Disclosure title="Añadir clases" detail="Varios días y horas a la vez" startOpen={startOpen}>
         {picker}
         <Toggles label="Días" value={days} onChange={setDays}
           options={WEEK.map((value) => ({ value, label: weekdayName(value).slice(0, 3), spoken: weekdayName(value) }))} />
-        <Field label="Horas de inicio" value={times} onChangeText={setTimes} placeholder="7:00, 9:30, 18:00"
-          error={hours.includes(null) && 'Escríbelas así: 7:00, 18:30'} hint="Puedes poner varias separadas por comas." />
+        <Toggles label="Horas de inicio" hint="Marca todas las que quieras." value={picked} onChange={setPicked}
+          options={[...new Set([...HOURS, ...picked])].sort().map((value) => ({ value, label: value }))} />
+        <Field label="Otra hora" value={typed} onChangeText={setTyped} placeholder="9:30"
+          error={wrong && 'Escríbela así: 9:30'} hint="Para las que no son en punto." submitBehavior="submit" onSubmitEditing={addTyped} />
+        <Button small kind="secondary" title="Añadir hora" disabled={!valid.length || wrong} onPress={addTyped} />
         <View style={styles.fields}>
           <Field label="Duración (min)" value={duration} onChangeText={setDuration} inputMode="numeric" />
           <Field label="Plazas" value={capacity} onChangeText={setCapacity} inputMode="numeric" />
         </View>
         <CoachPicker value={coach} onChange={setCoach} />
         <ErrorNotice error={add.error} />
-        <Button title="Añadir al horario" busy={add.isPending}
+        <Button title={total > 1 ? `Añadir ${total} clases al horario` : 'Añadir al horario'} busy={add.isPending}
           needs={{
-            'la actividad': !!activity, 'algún día': days.length > 0, 'las horas': hours.length > 0 && !hours.includes(null),
+            'la actividad': !!activity, 'algún día': days.length > 0, 'las horas': hours.length > 0 && !wrong,
             'la duración': !!minutes, 'las plazas': !!places,
           }}
           onPress={() => add.mutate(
             {
               activity: activity!,
-              rows: days.flatMap((weekday) => [...new Set(hours)].map((start_time) => ({
-                gym_id: gym.id, coach_id: coach, weekday, start_time: start_time!, duration_min: minutes!, capacity: places!,
+              rows: days.flatMap((weekday) => hours.map((start_time) => ({
+                gym_id: gym.id, coach_id: coach, weekday, start_time, duration_min: minutes!, capacity: places!,
               }))),
             },
-            { onSuccess: () => { saved(); setTimes(''); toast('Clases añadidas al horario'); } },
+            { onSuccess: () => { saved(); setPicked([]); setTyped(''); toast('Clases añadidas al horario'); } },
           )} />
     </Disclosure>
   );
