@@ -119,9 +119,21 @@ export function money(cents: number): string {
   return `${euros} €`;
 }
 
-export function parseDuration(text: string): number | null {
-  const match = text.trim().match(/^(\d{1,3}):([0-5]\d)$/);
-  return (match && Number(match[1]) * 60 + Number(match[2])) || null; // 0:00 no es un tiempo
+/**
+ * Lo escrito al apuntar un resultado; null si falta algo o no vale. `second` son los segundos o las
+ * reps sueltas, y vacío cuenta como cero.
+ */
+export function readScore(type: ScoreType, first: string, second: string): { score: number; extra_reps: number } | null {
+  const orZero = (text: string) => (text.trim() ? parseInteger(text) : 0);
+  if (type === 'time') {
+    const [minutes, seconds] = [orZero(first), orZero(second)];
+    if (minutes === null || seconds === null || seconds > 59) return null;
+    const score = minutes * 60 + seconds;
+    return score ? { score, extra_reps: 0 } : null; // 0:00 no es un tiempo
+  }
+  const score = type === 'weight' ? parseNumber(first) : parseInteger(first);
+  const extra_reps = type === 'rounds_reps' ? orZero(second) : 0;
+  return score === null || extra_reps === null ? null : { score, extra_reps };
 }
 
 export function formatScore(type: ScoreType, score: number, extraReps: number): string {

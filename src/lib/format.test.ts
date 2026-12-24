@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addDays, cancelLimit, compactDate, deadlineLabel, formatScore, listText, longDay, minutesUntil, money, monthDays, monthEnd, monthName, moveMonth, parseDate, parseDuration, parseNumber, parseTime,
+  addDays, cancelLimit, compactDate, deadlineLabel, formatScore, listText, longDay, minutesUntil, money, monthDays, monthEnd, monthName, moveMonth, parseDate, parseNumber, parseTime, readScore,
   planClasses, shortDate, today, trainingDays,
 } from './format.ts';
 
@@ -67,9 +67,17 @@ test('números, dinero y resultados', () => {
   assert.equal(parseNumber('-3'), null);
   assert.equal(money(7500), '75 €');
   assert.equal(money(5990), '59,90 €');
-  assert.equal(parseDuration('8:05'), 485);
-  assert.equal(parseDuration('8:65'), null);
-  assert.equal(parseDuration('0:00'), null);
+  assert.deepEqual(readScore('time', '8', '5'), { score: 485, extra_reps: 0 });
+  assert.deepEqual(readScore('time', '8', ''), { score: 480, extra_reps: 0 });
+  assert.deepEqual(readScore('time', '', '50'), { score: 50, extra_reps: 0 });
+  assert.equal(readScore('time', '8', '65'), null);
+  assert.equal(readScore('time', '0', '00'), null);
+  assert.equal(readScore('time', '', ''), null);
+  assert.deepEqual(readScore('rounds_reps', '5', ''), { score: 5, extra_reps: 0 });
+  assert.deepEqual(readScore('rounds_reps', '0', '12'), { score: 0, extra_reps: 12 });
+  assert.equal(readScore('rounds_reps', '', '12'), null);
+  assert.deepEqual(readScore('weight', '82,5', ''), { score: 82.5, extra_reps: 0 });
+  assert.equal(readScore('reps', '12,5', ''), null);
   assert.equal(formatScore('time', 485, 0), '8:05');
   assert.equal(formatScore('rounds_reps', 18, 7), '18 + 7');
   assert.equal(formatScore('weight', 82.5, 0), '82,5 kg');

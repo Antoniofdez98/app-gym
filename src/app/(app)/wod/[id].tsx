@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { onPodium, Podium } from '@/components/podium';
 import { Button, Card, Choice, Columns, confirm, Empty, ErrorNotice, Field, List, QueryState, Screen, Section, styles, Tag, toast, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { formatScore, longDay, parseDuration, parseInteger, parseNumber, type ScoreType } from '@/lib/format';
+import { formatScore, longDay, readScore, type ScoreType } from '@/lib/format';
 import { api, useAction, useRanking, useWod } from '@/lib/queries';
 import { useWords } from '@/lib/words';
 
@@ -24,20 +24,22 @@ export default function Wod() {
       <QueryState query={wod} />
       {wod.data === null && <Empty>{gone}</Empty>}
       {wod.data && (
-        <Columns
+        <View style={{ gap: 8 }}>
+          <Txt variant="small" tone="muted">{longDay(wod.data.day)}</Txt>
+          <Txt variant="display">{wod.data.title}</Txt>
+        </View>
+      )}
+      {/* En el móvil, el resultado va antes que el texto: es a lo que se viene. */}
+      {wod.data && (
+        <Columns asideFirst
           main={(
-            <View style={{ gap: 8 }}>
-              <Txt variant="small" tone="muted">{longDay(wod.data.day)}</Txt>
-              <Txt variant="display">{wod.data.title}</Txt>
-              <Txt selectable style={{ fontSize: 18, lineHeight: 27, marginTop: 6 }}>{wod.data.description}</Txt>
-            </View>
+            <Section title="Entrenamiento">
+              <Txt selectable style={{ fontSize: 18, lineHeight: 27 }}>{wod.data.description}</Txt>
+            </Section>
           )}
           aside={wod.data.score_type !== 'none' && (
             <>
-              <Section title="Tu resultado">
-                {/* La clave reinicia el formulario al guardar o borrar. */}
-                <ResultForm key={mine ? 'saved' : 'new'} wod={id} type={wod.data.score_type} saved={mine} />
-              </Section>
+              <MyResult wod={id} type={wod.data.score_type} saved={mine} />
               <Section title="Ranking">
                 <QueryState query={ranking} empty="Nadie ha apuntado su resultado todavía." />
                 {podium.length > 0 && <Podium rows={podium} score={(row) => formatScore(wod.data!.score_type, row.score, row.extra_reps)} />}
@@ -63,37 +65,90 @@ export default function Wod() {
   );
 }
 
-function ResultForm({ wod, type, saved }: { wod: string; type: ScoreType; saved?: Result }) {
-  const [score, setScore] = useState(
-    !saved ? '' : type === 'time' ? formatScore('time', saved.score, 0) : String(saved.score).replace('.', ','));
-  const [extra, setExtra] = useState(saved ? String(saved.extra_reps) : '');
+function MyResult({ wod, type, saved }: { wod: string; type: ScoreType; saved?: Result }) {
+  const [editing, setEditing] = useState(false);
+  const remove = useAction(api.deleteResult);
+  if (!saved || editing) {
+    return (
+      <Section title={saved ? 'Cambia tu resultado' : 'Apunta tu resultado'}>
+        <ResultForm wod={wod} type={type} saved={saved} onClose={() => setEditing(false)} />
+      </Section>
+    );
+  }
+  return (
+    <Section title="Tu resultado">
+      <Card>
+        <View>
+          <Txt variant="display" accessibilityRole="text">{formatScore(type, saved.score, saved.extra_reps)}</Txt>
+          <Txt tone="muted">{saved.rx ? 'Tal cual (RX)' : 'Adaptado (escalado)'}</Txt>
+        </View>
+        {!!saved.notes && <Txt>{saved.notes}</Txt>}
+        <ErrorNotice error={remove.error} />
+        <View style={styles.wrap}>
+          <Button small kind="secondary" title="Cambiar" label="Cambiar tu resultado" onPress={() => setEditing(true)} />
+          <Button small kind="plain" title="Borrar" label="Borrar tu resultado" busy={remove.isPending}
+            onPress={() => confirm('¿Borrar tu resultado?', 'Desaparecerá también del ranking.', 'Borrar', () => remove.mutate(wod))} />
+        </View>
+      </Card>
+    </Section>
+  );
+}
+
+/** Qué se pregunta según cómo se puntúa el entrenamiento. */
+const ASK: Record<Exclude<ScoreType, 'none'>, { question: string; first: string; second?: string; hint?: string; missing: string }> = {
+  time: { question: '¿Cuánto has tardado?', first: 'Minutos', second: 'Segundos', missing: 'el tiempo' },
+  rounds_reps: {
+    question: '¿Hasta dónde has llegado?', first: 'Rondas completas', second: 'Reps sueltas',
+    hint: 'Reps sueltas: las que llevabas de la última ronda, si se quedó a medias.', missing: 'las rondas completas',
+  },
+  reps: { question: '¿Cuántas repeticiones has hecho?', first: 'Repeticiones en total', missing: 'las repeticiones' },
+  weight: { question: '¿Cuánto peso has levantado?', first: 'Kilos', hint: 'El peso más alto que hayas conseguido.', missing: 'el peso' },
+};
+
+function ResultForm({ wod, type, saved, onClose }: { wod: string; type: ScoreType; saved?: Result; onClose: () => void }) {
+  const isTime = type === 'time';
+  const [first, setFirst] = useState(
+    !saved ? '' : isTime ? String(Math.floor(saved.score / 60)) : String(saved.score).replace('.', ','));
+  const [second, setSecond] = useState(!saved ? '' : isTime ? String(Math.round(saved.score % 60)).padStart(2, '0') : String(saved.extra_reps));
   const [rx, setRx] = useState(saved?.rx ?? true);
   const [notes, setNotes] = useState(saved?.notes ?? '');
   const { profile } = useAuth();
   const save = useAction(api.saveResult);
-  const remove = useAction(api.deleteResult);
+  if (type === 'none') return null;
 
-  const value = type === 'time' ? parseDuration(score) : type === 'weight' ? parseNumber(score) : parseInteger(score);
-  const zero = type === 'time' && /^0+:00$/.test(score.trim());
-  const extraReps = type === 'rounds_reps' && extra.trim() ? parseInteger(extra) : 0;
-  const label = { time: 'Tiempo (min:seg)', rounds_reps: 'Rondas', reps: 'Repeticiones', weight: 'Peso (kg)', none: '' }[type];
+  const ask = ASK[type];
+  const result = readScore(type, first, second);
+  // Al llegar el resultado guardado este formulario se desmonta: por eso el aviso va con la promesa.
+  const submit = () => save.mutateAsync({ wod, profile: profile!.id, exists: !!saved, ...result!, rx, notes: notes.trim() || null })
+    .then(() => { toast('Resultado guardado'); onClose(); }, () => {});
 
   return (
-    <Card>
-      <View style={styles.fields}>
-        <Field label={label} value={score} error={zero && 'El tiempo no puede ser 0:00.'} onChangeText={setScore} placeholder={type === 'time' ? '8:45' : undefined}
-          inputMode={type === 'weight' ? 'decimal' : type === 'time' ? 'text' : 'numeric'} />
-        {type === 'rounds_reps' && <Field label="Reps extra" value={extra} onChangeText={setExtra} inputMode="numeric" />}
+    <Card style={{ gap: 20 }}>
+      <View style={{ gap: 10 }}>
+        <Txt variant="strong">{ask.question}</Txt>
+        <View style={styles.fields}>
+          <Field label={ask.first} value={first} onChangeText={setFirst} inputMode={type === 'weight' ? 'decimal' : 'numeric'}
+            maxLength={isTime ? 3 : 6} style={big} />
+          {ask.second && (
+            <Field label={ask.second} value={second} onChangeText={setSecond} inputMode="numeric" maxLength={isTime ? 2 : 4} style={big}
+              error={isTime && Number(second) > 59 && 'De 0 a 59'} />
+          )}
+        </View>
+        {ask.hint && <Txt variant="small" tone="muted">{ask.hint}</Txt>}
       </View>
-      <Choice label="Nivel" value={rx} onChange={setRx} options={[{ value: true, label: 'RX' }, { value: false, label: 'Escalado' }]} />
-      <Field label="Notas (solo las ves tú)" value={notes} onChangeText={setNotes} maxLength={500} />
-      <ErrorNotice error={save.error ?? remove.error} />
-      <Button title={saved ? 'Actualizar resultado' : 'Guardar resultado'} busy={save.isPending}
-        needs={{ [type === 'time' ? 'el tiempo, por ejemplo 8:45' : 'el resultado']: value !== null && !zero && extraReps !== null }}
-        onPress={() => save.mutate({ wod, profile: profile!.id, exists: !!saved, score: value!, extra_reps: extraReps!, rx, notes: notes.trim() || null },
-          { onSuccess: () => toast('Resultado guardado') })} />
-      {saved && <Button title="Borrar resultado" kind="plain" busy={remove.isPending} 
-        onPress={() => confirm('¿Borrar tu resultado?', 'Desaparecerá también del ranking.', 'Borrar', () => remove.mutate(wod))} />}
+      <View style={{ gap: 8 }}>
+        <Choice label="¿Cómo lo has hecho?" value={rx} onChange={setRx}
+          options={[{ value: true, label: 'Tal cual (RX)' }, { value: false, label: 'Adaptado (escalado)' }]} />
+        <Txt variant="small" tone="muted">
+          {rx ? 'Con los pesos y ejercicios que están escritos.' : 'Con menos peso o cambiando algún ejercicio.'}
+        </Txt>
+      </View>
+      <Field label="Notas (opcional, solo las ves tú)" value={notes} onChangeText={setNotes} maxLength={500} />
+      <ErrorNotice error={save.error} />
+      <Button title="Guardar resultado" busy={save.isPending} needs={{ [ask.missing]: !!result }} onPress={submit} />
+      {saved && <Button title="Cancelar" kind="plain" onPress={onClose} />}
     </Card>
   );
 }
+
+const big = { minHeight: 60, fontSize: 24 };

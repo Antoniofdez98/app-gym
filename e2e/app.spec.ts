@@ -366,6 +366,28 @@ test('la administración renueva las tarifas que acaban', async ({ page }) => {
   await expect(bruno).toHaveCount(0);
 });
 
+test('una atleta apunta el resultado del WOD, lo cambia y lo borra', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await expect(day(page, 'Mañana')).toBeVisible();
+  await page.goto('/wod/00000000-0000-4000-d000-000000000001');
+  await field(page, 'Minutos').fill('8');
+  await field(page, 'Segundos').fill('75');
+  await expect(page.getByText('De 0 a 59')).toBeVisible();
+  await field(page, 'Segundos').fill('5');
+  await button(page, 'Guardar resultado').click();
+  await expect(page.getByText('Resultado guardado')).toBeVisible();
+  await expect(page.getByText('8:05').first()).toBeVisible();
+  await button(page, 'Cambiar tu resultado').click();
+  await expect(field(page, 'Segundos')).toHaveValue('05');
+  await field(page, 'Minutos').fill('7');
+  await button(page, 'Guardar resultado').click();
+  await expect(page.getByText('7:05').first()).toBeVisible();
+  await button(page, 'Borrar tu resultado').click();
+  await button(page, 'Borrar').click(); // la confirmación
+  await expect(page.getByText('Apunta tu resultado')).toBeVisible();
+});
+
 test('una atleta apunta una marca y la borra', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'atleta@demo.test');
