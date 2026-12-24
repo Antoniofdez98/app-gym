@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(36);
+select plan(45);
 
 -- Administran 1 (box A) y 2 (box B); 3 entrena en A; 4 está bloqueado y 5 por aceptar en A; 6 y 7 solo tienen cuenta.
 truncate public.gyms, public.platform_admins cascade;
@@ -129,6 +129,51 @@ delete from auth.users where email = 'z@t.test';
 insert into member_invites (gym_id, email, token_hash) values (pg_temp.id(5, 2), 'z@t.test', private.hash('cerrado'));
 update gyms set active = false where id = pg_temp.id(5, 2);
 select is_empty($$select * from get_invite('cerrado')$$, 'el enlace de un centro cerrado no sirve');
+
+-- Con tarifa: empieza al entrar, y queda por pagar salvo que sea gratis.
+insert into plans (gym_id, id, name, kind, credits, valid_days, price_cents, active) values
+  (pg_temp.id(5, 1), pg_temp.id(4, 1), 'Prueba', 'pack', 1, 15, 0, true),
+  (pg_temp.id(5, 1), pg_temp.id(4, 2), 'Bono', 'pack', 10, 90, 8000, true),
+  (pg_temp.id(5, 1), pg_temp.id(4, 3), 'Retirada', 'pack', 10, 90, 8000, false),
+  (pg_temp.id(5, 2), pg_temp.id(4, 4), 'De B', 'pack', 10, 90, 8000, true);
+create function pg_temp.bought(p_email text) returns text language sql security definer as $$
+  select string_agg(concat_ws(' ', m.plan_name, m.credits, m.starts_on - (now() at time zone 'Europe/Madrid')::date,
+    case when m.paid then 'pagada' else 'debe' end), ', ')
+  from public.memberships m join public.profiles p on p.id = m.profile_id where p.email = p_email;
+$$;
+set local role authenticated;
+select pg_temp.login(1);
+select throws_ok($$select invite_member(pg_temp.id(5, 1), 'p1@t.test', pg_temp.id(4, 3))$$, 'plan_not_found', 'no se invita con una tarifa retirada');
+select throws_ok($$select invite_member(pg_temp.id(5, 1), 'p1@t.test', pg_temp.id(4, 4))$$, 'plan_not_found', 'ni con la de otro box');
+insert into link select 'p' || n, invite_member(pg_temp.id(5, 1), 'p' || n || '@t.test', pg_temp.id(4, case n when 1 then 1 else 2 end)) from generate_series(1, 5) n;
+select is((select count(*)::int from member_invites where plan_id is not null), 5, 'la administración ve con qué tarifa');
+reset role;
+update plans set active = false where id = pg_temp.id(4, 2);
+create function pg_temp.join_by(p_who text) returns void language sql as $$
+  insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+  values (gen_random_uuid(), p_who || '@t.test', now(), jsonb_build_object('invite', pg_temp.token(p_who)));
+$$;
+select pg_temp.join_by('p1');
+select is(pg_temp.bought('p1@t.test'), 'Prueba 1 0 pagada', 'la gratis queda pagada y empieza hoy');
+select pg_temp.join_by('p2');
+select is((select status::text from profiles where email = 'p2@t.test') || coalesce(pg_temp.bought('p2@t.test'), ''), 'active', 'si la han retirado, entra sin tarifa');
+update plans set active = true where id = pg_temp.id(4, 2);
+select pg_temp.join_by('p3');
+select is(pg_temp.bought('p3@t.test'), 'Bono 10 0 debe', 'la de pago queda pendiente');
+-- Quien se registra con el código y a quien aceptan a mano también la recibe, si la invitación no ha caducado.
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+select gen_random_uuid(), e, now(), '{"gym_code":"box-a"}' from unnest(array['p4@t.test', 'p5@t.test']) e;
+update member_invites set expires_at = now() where email = 'p5@t.test';
+set local role authenticated;
+select pg_temp.login(1);
+select update_member((select id from profiles where email = e), 'athlete', 'active') from unnest(array['p4@t.test', 'p5@t.test']) e;
+select is(pg_temp.bought('p4@t.test'), 'Bono 10 0 debe', 'aceptada a mano, recibe la tarifa de su invitación');
+select is(pg_temp.bought('p5@t.test'), null, 'pero no la de una caducada');
+reset role;
+insert into member_invites (gym_id, email, token_hash, plan_id) values (pg_temp.id(5, 1), 'p6@t.test', 'x', pg_temp.id(4, 1));
+delete from memberships where plan_id = pg_temp.id(4, 1);
+delete from plans where id = pg_temp.id(4, 1);
+select is((select count(*)::int from member_invites where email = 'p6@t.test' and plan_id is null), 1, 'borrar la tarifa no borra la invitación');
 select is((select count(*)::int from cron.job where jobname = 'clean-member-invites'), 1, 'hay una limpieza programada');
 
 select * from finish();

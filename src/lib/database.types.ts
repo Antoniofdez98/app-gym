@@ -329,14 +329,14 @@ isOneToOne: false
                   ]
                 },"member_invites": {
                   Row: {
-                    "accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"gym_id": string,"id": string,"token_hash": string
+                    "accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"gym_id": string,"id": string,"plan_id": string | null,"token_hash": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"gym_id": string,"id"?: string,"token_hash": string
+                    "accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"gym_id": string,"id"?: string,"plan_id"?: string | null,"token_hash": string
                   }
                   Update: {
-                    "accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"gym_id"?: string,"id"?: string,"token_hash"?: string
+                    "accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"gym_id"?: string,"id"?: string,"plan_id"?: string | null,"token_hash"?: string
                   }
                   Relationships: [
                     {
@@ -345,6 +345,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "gyms"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_invites_gym_id_plan_id_fkey"
+      columns: ["gym_id","plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["gym_id","id"]
     }
                   ]
                 },"memberships": {
@@ -780,7 +786,7 @@ isOneToOne: false
             }[]
                            },
 "invite_member":
-{ Args: { "p_email": string,"p_gym": string }; Returns: string
+{ Args: { "p_email": string,"p_gym": string,"p_plan"?: string }; Returns: string
                            },
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean

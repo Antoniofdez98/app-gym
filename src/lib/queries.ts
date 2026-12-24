@@ -260,7 +260,7 @@ export const useMemberInvites = () => {
   return useQuery({
     queryKey: ['member_invites', gym],
     queryFn: async () =>
-      (await supabase.from('member_invites').select('id, email, expires_at').eq('gym_id', gym).order('created_at', { ascending: false }).throwOnError()).data,
+      (await supabase.from('member_invites').select('id, email, expires_at, plan_id, plans (name)').eq('gym_id', gym).order('created_at', { ascending: false }).throwOnError()).data,
   });
 };
 

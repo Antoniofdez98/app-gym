@@ -2,6 +2,7 @@
 --
 --   * La administración escribe un correo y recibe un enlace de un solo uso. Quien lo abre y entra
 --     con ese correo queda dentro, sin que nadie la acepte. El enlace del gimnasio sigue igual.
+--   * Puede llevar una tarifa, que empieza el día que entra: así reserva desde el primer momento.
 --   * Va aparte de `gym_invites`, que es de quien lleva la plataforma: ella no ve a quién se invita aquí.
 --   * No se le dice al gimnasio si alguien tiene cuenta en otro.
 
@@ -15,12 +16,14 @@ create table public.member_invites (
   created_at timestamptz not null default now(),
   -- Cuenta que se creó desde el enlace y aún no ha confirmado el correo.
   accepted_by uuid references auth.users (id) on delete set null,
-  unique (gym_id, email)
+  plan_id uuid,
+  unique (gym_id, email),
+  foreign key (gym_id, plan_id) references public.plans (gym_id, id) on delete set null (plan_id)
 );
 create index on public.member_invites (accepted_by);
 
 -- Devuelve el final del enlace. Repetirla con el mismo correo crea otro y anula el anterior.
-create function public.invite_member(p_gym uuid, p_email text) returns text
+create function public.invite_member(p_gym uuid, p_email text, p_plan uuid default null) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   v_token text := encode(extensions.gen_random_bytes(24), 'hex');
@@ -31,8 +34,12 @@ begin
   if exists (select 1 from public.profiles where gym_id = p_gym and lower(email) = v_email) then
     raise exception 'already_in_gym';
   end if;
-  insert into public.member_invites (gym_id, email, token_hash) values (p_gym, v_email, private.hash(v_token))
-  on conflict (gym_id, email) do update set token_hash = excluded.token_hash,
+  if p_plan is not null and not exists (select 1 from public.plans where id = p_plan and gym_id = p_gym and active) then
+    raise exception 'plan_not_found';
+  end if;
+  insert into public.member_invites (gym_id, email, token_hash, plan_id)
+  values (p_gym, v_email, private.hash(v_token), p_plan)
+  on conflict (gym_id, email) do update set token_hash = excluded.token_hash, plan_id = excluded.plan_id,
     expires_at = excluded.expires_at, created_at = excluded.created_at, accepted_by = null;
   return v_token;
 end;
@@ -44,14 +51,30 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform private.create_profile(p_user, p_gym, 'athlete', 'active');
   update public.profiles set status = 'active' where user_id = p_user and gym_id = p_gym and status = 'pending';
+  -- Si está bloqueada, la invitación se gasta igual.
+  delete from public.member_invites i using auth.users u
+  where u.id = p_user and i.gym_id = p_gym and i.email = lower(u.email);
 end;
 $$;
 
--- La invitación se gasta en cuanto la persona está dentro, sea por el enlace o porque la aceptaron.
+-- La invitación se gasta en cuanto la persona está dentro, sea por el enlace o porque la aceptaron, y
+-- es entonces cuando se le pone la tarifa. Queda por pagar, salvo que sea gratis.
+-- Los disparadores van por orden alfabético: este va antes de `profiles_use_import`, así que la tarifa
+-- de la invitación manda sobre la importada.
 create function private.spend_member_invite() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  v_invite public.member_invites;
+  v_plan public.plans;
+  v_today date := (now() at time zone private.tz(new.gym_id))::date;
 begin
-  delete from public.member_invites where gym_id = new.gym_id and email = lower(new.email);
+  delete from public.member_invites where gym_id = new.gym_id and email = lower(new.email) returning * into v_invite;
+  if v_invite.expires_at > now() then
+    select * into v_plan from public.plans where id = v_invite.plan_id and active;
+    if found and not exists (select 1 from public.memberships where profile_id = new.id and ends_on >= v_today) then
+      perform private.add_membership(new.id, v_plan.id, v_today, v_plan.price_cents = 0, null);
+    end if;
+  end if;
   return null;
 end;
 $$;
@@ -86,9 +109,8 @@ begin
       perform private.make_admin(new.id, v_gym);
     end loop;
     for v_gym in
-      delete from public.member_invites
+      select gym_id from public.member_invites
       where accepted_by = new.id and email = lower(new.email) and expires_at > now()
-      returning gym_id
     loop
       perform private.admit_member(new.id, v_gym);
     end loop;
@@ -142,7 +164,6 @@ begin
     delete from public.gym_invites where gym_id = v_gym and email = v_invited;
     perform private.make_admin(auth.uid(), v_gym);
   else
-    delete from public.member_invites where gym_id = v_gym and email = v_invited;
     perform private.admit_member(auth.uid(), v_gym);
   end if;
   return v_gym;
@@ -155,13 +176,13 @@ select cron.schedule('clean-member-invites', '40 3 * * *',
 
 revoke all on public.member_invites from anon, authenticated;
 alter table public.member_invites enable row level security;
-grant select (id, gym_id, email, expires_at, created_at), delete on public.member_invites to authenticated;
+grant select (id, gym_id, email, plan_id, expires_at, created_at), delete on public.member_invites to authenticated;
 create policy "leer" on public.member_invites for select to authenticated
   using (gym_id in (select private.my_gyms('admin')));
 create policy "borrar" on public.member_invites for delete to authenticated
   using (gym_id in (select private.my_gyms('admin')));
 
 revoke all on function private.admit_member(uuid, uuid), private.spend_member_invite() from public;
-revoke all on function public.invite_member(uuid, text), public.get_invite(text) from public, anon, authenticated;
-grant execute on function public.invite_member(uuid, text) to authenticated;
+revoke all on function public.invite_member(uuid, text, uuid), public.get_invite(text) from public, anon, authenticated;
+grant execute on function public.invite_member(uuid, text, uuid) to authenticated;
 grant execute on function public.get_invite(text) to anon, authenticated;
