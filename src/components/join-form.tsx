@@ -15,8 +15,8 @@ export function JoinForm({ initialCode = '', onJoined }: { initialCode?: string;
   });
   return (
     <>
-      <Field label="Código del box" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
-        hint="Te lo da tu gimnasio." />
+      <Field label="Código del centro" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
+        hint="Te lo da tu box, gimnasio o estudio." />
       <ErrorNotice error={join.error} />
       <Button title="Unirme" busy={join.isPending} disabled={!code.trim()}
         onPress={() => join.mutate(code, { onSuccess: onJoined })} />

@@ -169,14 +169,14 @@ isOneToOne: false
                   ]
                 },"contact_requests": {
                   Row: {
-                    "answered_at": string | null,"created_at": string,"email": string,"gym_name": string,"id": string,"members": string | null,"message": string | null,"name": string,"phone": string | null
+                    "answered_at": string | null,"created_at": string,"email": string,"gym_name": string,"id": string,"kind": string | null,"members": string | null,"message": string | null,"name": string,"phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"created_at"?: string,"email": string,"gym_name": string,"id"?: string,"members"?: string | null,"message"?: string | null,"name": string,"phone"?: string | null
+                    "answered_at"?: string | null,"created_at"?: string,"email": string,"gym_name": string,"id"?: string,"kind"?: string | null,"members"?: string | null,"message"?: string | null,"name": string,"phone"?: string | null
                   }
                   Update: {
-                    "answered_at"?: string | null,"created_at"?: string,"email"?: string,"gym_name"?: string,"id"?: string,"members"?: string | null,"message"?: string | null,"name"?: string,"phone"?: string | null
+                    "answered_at"?: string | null,"created_at"?: string,"email"?: string,"gym_name"?: string,"id"?: string,"kind"?: string | null,"members"?: string | null,"message"?: string | null,"name"?: string,"phone"?: string | null
                   }
                   Relationships: [
                     
@@ -263,14 +263,14 @@ isOneToOne: true
                   ]
                 },"gyms": {
                   Row: {
-                    "absence_days": number,"active": boolean,"booking_open_days": number,"brand_color": string | null,"cancel_deadline_minutes": number,"code": string,"created_at": string,"id": string,"logo_at": string | null,"logo_dark": boolean,"name": string,"online_payments": boolean,"timezone": string
+                    "absence_days": number,"active": boolean,"booking_open_days": number,"brand_color": string | null,"cancel_deadline_minutes": number,"code": string,"created_at": string,"id": string,"kind": string,"logo_at": string | null,"logo_dark": boolean,"name": string,"online_payments": boolean,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code": string,"created_at"?: string,"id"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name": string,"online_payments"?: boolean,"timezone"?: string
+                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code": string,"created_at"?: string,"id"?: string,"kind"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name": string,"online_payments"?: boolean,"timezone"?: string
                   }
                   Update: {
-                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code"?: string,"created_at"?: string,"id"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name"?: string,"online_payments"?: boolean,"timezone"?: string
+                    "absence_days"?: number,"active"?: boolean,"booking_open_days"?: number,"brand_color"?: string | null,"cancel_deadline_minutes"?: number,"code"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"logo_at"?: string | null,"logo_dark"?: boolean,"name"?: string,"online_payments"?: boolean,"timezone"?: string
                   }
                   Relationships: [
                     
@@ -677,7 +677,7 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: undefined
                            },
 "create_gym":
-{ Args: { "p_admin_email": string,"p_code": string,"p_name": string }; Returns: string
+{ Args: { "p_admin_email": string,"p_code": string,"p_kind"?: string,"p_name": string }; Returns: string
                            },
 "create_session":
 { Args: { "p_capacity": number,"p_class_type": string,"p_coach"?: string,"p_day": string,"p_duration": number,"p_time": string }; Returns: string
@@ -807,7 +807,7 @@ isOneToOne: false
 { Args: { "p_message": string,"p_platform": string,"p_screen": string,"p_version": string }; Returns: undefined
                            },
 "request_contact":
-{ Args: { "p_email": string,"p_gym_name": string,"p_members"?: string,"p_message"?: string,"p_name": string,"p_phone"?: string }; Returns: undefined
+{ Args: { "p_email": string,"p_gym_name": string,"p_kind"?: string,"p_members"?: string,"p_message"?: string,"p_name": string,"p_phone"?: string }; Returns: undefined
                            },
 "revoke_gym_invite":
 { Args: { "p_email": string,"p_gym": string }; Returns: undefined

@@ -24,7 +24,7 @@ insert into platform_admins values (pg_temp.id(1, 1));
 
 set local role anon;
 select set_config('request.headers', '{"x-forwarded-for": "203.0.113.7"}', true);
-select lives_ok($$select request_contact(' Eva ', 'Box Norte', ' EVA@Box.test ', '', 'De 50 a 150', null)$$, 'se escribe sin cuenta');
+select lives_ok($$select request_contact(' Eva ', 'Box Norte', ' EVA@Box.test ', '', 'De 50 a 150', null, 'Gimnasio')$$, 'se escribe sin cuenta');
 select throws_ok($$select request_contact('Eva', '  ', 'eva@box.test')$$, '23514', null, 'hace falta el nombre del box');
 select throws_ok($$select request_contact('Eva', 'Box', 'eva')$$, '23514', null, 'y un correo que lo parezca');
 select throws_ok($$select request_contact('Eva', 'Box', 'e@b.test', null, null, repeat('x', 1001))$$, '23514', null, 'el mensaje tiene un máximo');
@@ -38,8 +38,8 @@ set local role authenticated;
 select pg_temp.login(2);
 select is_empty('select * from contact_requests', 'quien administra un gimnasio no las ve');
 select pg_temp.login(1);
-select results_eq($$select name, email, phone, members from contact_requests where gym_name = 'Box Norte'$$,
-  $$values ('Eva', 'eva@box.test', null::text, 'De 50 a 150')$$, 'la plataforma las ve, limpias');
+select results_eq($$select name, email, phone, members, kind from contact_requests where gym_name = 'Box Norte'$$,
+  $$values ('Eva', 'eva@box.test', null::text, 'De 50 a 150', 'Gimnasio')$$, 'la plataforma las ve, limpias');
 select lives_ok('update contact_requests set answered_at = now()', 'y las marca como respondidas');
 select throws_ok($$update contact_requests set email = 'x@x.test'$$, '42501', null, 'sin cambiar lo que pone');
 select throws_ok($$insert into contact_requests (name, gym_name, email) values ('a', 'b', 'c@d.test')$$, '42501', null, 'ni inventarlas');

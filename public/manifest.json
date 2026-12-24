@@ -3,7 +3,7 @@
   "name": "Barzen",
   "short_name": "Barzen",
   "lang": "es",
-  "description": "Reserva tus clases, mira el WOD y sigue tus marcas.",
+  "description": "Reserva tus clases, mira el entrenamiento y sigue tu constancia.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#16233F",

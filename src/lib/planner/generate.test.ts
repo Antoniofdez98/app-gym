@@ -3,11 +3,13 @@ import { test } from 'node:test';
 
 import { exercises, type Gear, type Level, type Modality } from './exercises.ts';
 import {
-  blockOrder, focusLabel, focusMuscles, gearLabel, generatePlan, modalityLabel, presets, rerollBlock, sessionMinutes,
-  swapItem, toWod, type Focus, type PlanOptions, type PlanSession, type WodFormat,
+  blockOrder, blocksFor, focusesFor, focusLabel, focusMuscles, gearLabel, generatePlan, modalityLabel, presets, rerollBlock, sessionMinutes,
+  studioModalities, swapItem, toWod, type Focus, type PlanOptions, type PlanSession, type WodFormat,
 } from './generate.ts';
 
 const modalities = Object.keys(modalityLabel) as Modality[];
+/** Las que llevan WOD y fuerza; barre y pilates tienen sus propias pruebas. */
+const training = modalities.filter((m) => !studioModalities.includes(m));
 const focuses = Object.keys(focusLabel) as Focus[];
 const levels: Level[] = [1, 2, 3];
 const allGear = Object.keys(gearLabel) as Gear[];
@@ -26,7 +28,7 @@ test('cualquier combinación da una sesión completa, a la medida y sin repetir 
   let seed = 0;
   for (const modality of modalities) for (const focus of focuses) for (const level of levels) {
     for (const gear of [[], presets[modality].gear, allGear]) for (const minutes of [30, 60, 90]) {
-      for (const blocks of [presets[modality].blocks, blockOrder]) {
+      for (const blocks of [presets[modality].blocks, blocksFor(modality)]) {
         const options: PlanOptions = { ...base, modality, focus: [focus], level, gear, minutes, blocks };
         const [session] = generatePlan(options, ++seed);
         const label = JSON.stringify(options);
@@ -34,7 +36,7 @@ test('cualquier combinación da una sesión completa, a la medida y sin repetir 
         const all = names(session);
         assert.equal(new Set(all).size, all.length, label);
         assert.ok(session.blocks.every((b) => b.items.length > 0), label);
-        assert.ok(sessionMinutes(session) <= minutes + (blocks === blockOrder && minutes === 30 ? 5 : 0), `${sessionMinutes(session)} ${label}`);
+        assert.ok(sessionMinutes(session) <= minutes + (!studioModalities.includes(modality) && blocks !== presets[modality].blocks && minutes === 30 ? 5 : 0), `${sessionMinutes(session)} ${label}`);
         for (const name of all) {
           const e = byName.get(name)!;
           assert.ok(!e.gear || gear.includes(e.gear), `${name} ${label}`);
@@ -49,7 +51,7 @@ test('cualquier combinación da una sesión completa, a la medida y sin repetir 
 });
 
 test('la fuerza trabaja lo que se pide si hay material', () => {
-  for (const modality of modalities) for (const focus of focuses.filter((f) => f !== 'cardio')) for (const level of levels) {
+  for (const modality of training) for (const focus of focuses.filter((f) => f !== 'cardio')) for (const level of levels) {
     for (let seed = 0; seed < 10; seed++) {
       const [session] = generatePlan({ ...base, modality, focus: [focus], level }, seed);
       for (const { name } of session.blocks.find((b) => b.kind === 'strength')!.items) {
@@ -62,7 +64,7 @@ test('la fuerza trabaja lo que se pide si hay material', () => {
 test('los formatos del WOD cuadran con el reloj y con la forma de puntuar', () => {
   const scores: Record<Exclude<WodFormat, 'any'>, string> = { amrap: 'rounds_reps', forTime: 'time', emom: 'none', intervals: 'reps' };
   for (const [format, score] of Object.entries(scores) as [keyof typeof scores, string][]) {
-    for (const modality of modalities) for (let minutes = 30; minutes <= 90; minutes += 5) {
+    for (const modality of training) for (let minutes = 30; minutes <= 90; minutes += 5) {
       const options: PlanOptions = { ...base, modality, format, minutes };
       const [session] = generatePlan(options, minutes);
       const wod = session.blocks.find((b) => b.kind === 'wod')!;
@@ -92,7 +94,7 @@ test('la misma semilla da lo mismo y otra da algo distinto', () => {
 
 test('cambiar un ejercicio o un bloque no toca el resto', () => {
   for (const modality of modalities) for (let seed = 0; seed < 20; seed++) {
-    const options: PlanOptions = { ...base, modality, days: 2, blocks: blockOrder };
+    const options: PlanOptions = { ...base, modality, days: 2, blocks: blocksFor(modality) };
     const plan = generatePlan(options, seed);
     plan[0].blocks.forEach((block, b) => {
       const swapped = swapItem(options, plan, 0, b, 0, seed);
@@ -106,5 +108,31 @@ test('cambiar un ejercicio o un bloque no toca el resto', () => {
         assert.equal(next[1], plan[1]);
       }
     });
+  }
+});
+
+test('barre y pilates llevan solo sus ejercicios, y los demás ninguno de los suyos', () => {
+  for (const modality of modalities) for (const level of levels) for (let seed = 0; seed < 30; seed++) {
+    const [session] = generatePlan({ ...base, ...presets[modality], modality, level, gear: allGear }, seed);
+    for (const name of names(session)) {
+      const own = byName.get(name)!.modalities;
+      assert.ok(studioModalities.includes(modality) ? own.includes(modality) : own.some((m) => training.includes(m)), `${modality}: ${name}`);
+    }
+  }
+});
+
+test('en barre y pilates no hay WOD ni puntuación, y el enfoque se lleva más tiempo', () => {
+  const main = { upper: 'arms', posterior: 'glutes', core: 'core' } as const;
+  for (const modality of studioModalities) {
+    const options: PlanOptions = { ...base, ...presets[modality], modality, minutes: 55 };
+    const minutesOf = (focus: Focus, kind: string) =>
+      generatePlan({ ...options, focus: [focus] }, 3)[0].blocks.find((b) => b.kind === kind)!.minutes;
+    for (const [focus, kind] of Object.entries(main) as [keyof typeof main, string][]) {
+      assert.ok(focusesFor(modality).includes(focus));
+      assert.ok(minutesOf(focus, kind) > minutesOf('full', kind), `${modality} ${focus}`);
+    }
+    const wod = toWod(options, generatePlan(options, 3)[0]);
+    assert.equal(wod.score_type, 'none');
+    assert.ok(!/WOD|AMRAP|EMOM|RM/.test(wod.description), wod.description);
   }
 });

@@ -103,11 +103,12 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   const email = `ana${unique()}@demo.test`;
   await page.goto('/');
   await signIn(page, 'plataforma@demo.test');
-  await button(page, 'Gestionar los boxes').click();
-  await button(page, /^Nuevo box/).click();
+  await button(page, 'Gestionar los centros').click();
+  await button(page, /^Nuevo centro/).click();
   await field(page, 'Nombre').fill(`Box ${unique()}`);
+  await page.getByRole('radio', { name: 'Estudio de barre o pilates' }).filter({ visible: true }).click();
   await field(page, 'Correo de quien lo administrará').fill(email);
-  await button(page, 'Crear box').click();
+  await button(page, 'Crear centro').click();
   const link = (await page.getByText(/^http.*\/invite\//).first().innerText()).trim();
   await expect(button(page, 'Copiar enlace')).toBeVisible();
 
@@ -127,11 +128,20 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   // El box está vacío: la guía dice por dónde empezar y va marcando lo hecho.
   await expect(guest.getByText('0 de 4 pasos hechos', { exact: false })).toBeVisible();
   await guest.getByRole('link', { name: /Crea tus actividades/ }).click();
-  await field(guest, 'Nueva actividad').fill('WOD');
-  await button(guest, 'Añadir actividad').click();
-  await field(guest, 'Horas de inicio').fill('18:00'); // con una sola actividad ya viene elegida
+  // Las de un estudio, ya hechas, y «Otra» para la que no esté.
+  const activity = (name: string) => guest.getByRole('checkbox', { name, exact: true }).filter({ visible: true });
+  await activity('Barre').click();
+  await activity('Otra').click();
+  await field(guest, 'Nombre de la actividad').fill('Yoga aéreo');
+  await button(guest, 'Añadir 2 actividades').click();
+  await guest.getByRole('radio', { name: 'Yoga aéreo' }).filter({ visible: true }).click();
+  await field(guest, 'Horas de inicio').fill('18:00');
   await button(guest, 'Añadir al horario').click();
   await expect(guest.getByText('Clases añadidas al horario')).toBeVisible();
+  // Un estudio no lleva WOD ni marcas.
+  await guest.goto('/wods');
+  await expect(guest.getByRole('heading', { name: 'Sesión' })).toBeVisible();
+  await expect(guest.getByText('Mis marcas')).toHaveCount(0);
   await guest.goto('/manage');
   await expect(guest.getByText('2 de 4 pasos hechos', { exact: false })).toBeVisible();
   await guest.getByRole('link', { name: /Invita a tus socios/ }).click();
@@ -413,8 +423,8 @@ test('quien lleva la plataforma ve el estado y el uso, sin datos de los socios',
   await expect(page.getByRole('heading', { name: 'Roadmap' })).toBeVisible();
   await page.getByRole('link', { name: 'Documentación' }).click();
   await expect(page.getByRole('heading', { name: 'Documentación' })).toBeVisible();
-  await page.getByRole('link', { name: 'Boxes' }).click();
-  await expect(button(page, /^Nuevo box/)).toBeVisible();
+  await page.getByRole('link', { name: 'Centros' }).click();
+  await expect(button(page, /^Nuevo centro/)).toBeVisible();
 });
 
 test('quien no lleva la plataforma no entra en el panel', async ({ page }) => {

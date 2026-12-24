@@ -48,7 +48,7 @@ function BoardView() {
       </View>
       {asked && <QueryState query={query} />}
       {(!asked || (!query.isPending && !query.error)) && !shown && (
-        <Empty>No hay ningún entrenamiento que mostrar. Abre la pizarra desde un WOD o un planning.</Empty>
+        <Empty>No hay ningún entrenamiento que mostrar. Abre la pizarra desde un entrenamiento o un planning.</Empty>
       )}
       {shown && timing && <TimerPanel text={shown.description} strip onClose={() => setTiming(false)} />}
       {/* La clave vuelve a ajustar el tamaño si cambia la pantalla o el texto. */}

@@ -8,21 +8,31 @@ import { useAuth, useGym } from '@/lib/auth';
 import { longDay, plural, today } from '@/lib/format';
 import type { Level, Modality } from '@/lib/planner/exercises';
 import {
-  blockLabel, blockOrder, focusLabel, focusText, formatLabel, gearLabel, generatePlan, levelLabel, modalityLabel, presets,
+  blockLabel, blocksFor, focusesFor, focusLabel, focusText, formatLabel, gearFor, gearLabel, generatePlan, levelLabel, modalityLabel, presets,
   type Focus, type PlanOptions,
 } from '@/lib/planner/generate';
 import { api, useAction, useWorkoutPlans } from '@/lib/queries';
+import { useWords } from '@/lib/words';
 
 const choices = <T extends string>(labels: Record<T, string>) =>
   (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
 
-const initial: PlanOptions = {
-  modality: 'crossfit', ...presets.crossfit, format: 'any', focus: ['full'], days: 1, minutes: 60, level: 2,
-};
+const initial = (modality: Modality): PlanOptions => ({
+  modality, ...presets[modality], format: 'any', focus: ['full'], days: 1, minutes: 60, level: 2,
+});
 
+/** La clave reinicia las opciones al cambiar de centro: cada uno ofrece las suyas. */
 export default function Planning() {
+  const { id, kind } = useGym();
+  return <PlanningForm key={`${id}${kind}`} />;
+}
+
+function PlanningForm() {
   const { profile } = useAuth();
-  const [options, setOptions] = useState(initial);
+  const own = useWords().modalities;
+  const [options, setOptions] = useState(() => initial(own[0]));
+  /** Las del centro bastan casi siempre; el resto sale con «Otros». */
+  const [others, setOthers] = useState(false);
   const add = useAction(api.addWorkoutPlan);
   const plans = useWorkoutPlans();
   const wide = useWide();
@@ -42,9 +52,14 @@ export default function Planning() {
 
   const essentials = (
     <View style={styles.form}>
-      <Choice label="Tipo de entrenamiento" value={modality} options={choices(modalityLabel)}
-        onChange={(value: Modality) => set({ modality: value, ...presets[value] })} />
-      <Toggles label="En qué te quieres enfocar" value={focus} options={choices(focusLabel)} onChange={pickFocus}
+      <Choice<Modality | null> label="Tipo de entrenamiento" value={modality}
+        options={[...own, ...(others ? (Object.keys(modalityLabel) as Modality[]).filter((m) => !own.includes(m)) : [])]
+          .map((value): { value: Modality | null; label: string } => ({ value, label: modalityLabel[value] }))
+          .concat(others ? [] : [{ value: null, label: 'Otros' }])}
+        onChange={(value) => (value === null ? setOthers(true) : set({
+          modality: value, ...presets[value], focus: focus.every((f) => focusesFor(value).includes(f)) ? focus : ['full'],
+        }))} />
+      <Toggles label="En qué te quieres enfocar" value={focus} options={focusesFor(modality).map((value) => ({ value, label: focusLabel[value] }))} onChange={pickFocus}
         hint={days > 1 ? 'Si marcas varios, se reparten entre los días.' : 'Puedes combinar varios.'} />
       <Choice label="Días" value={days} onChange={(value) => set({ days: value })}
         options={[1, 2, 3, 4, 5, 6].map((value) => ({ value, label: String(value) }))} />
@@ -65,14 +80,17 @@ export default function Planning() {
           <>
             {essentials}
             {/* Vienen ya elegidos según el tipo: casi nadie necesita tocarlos. */}
-            <Disclosure title="Bloques, formato y material" detail={blocks.map((block) => blockLabel[block]).join(', ')}>
+            <Disclosure title={blocks.includes('wod') ? 'Bloques, formato y material' : 'Bloques y material'} detail={blocks.map((block) => blockLabel[block]).join(', ')}>
               <Toggles label="Qué quieres que lleve" value={blocks} onChange={(value) => set({ blocks: value })}
-                options={blockOrder.map((value) => ({ value, label: blockLabel[value] }))} />
+                options={blocksFor(modality).map((value) => ({ value, label: blockLabel[value] }))} />
               {blocks.includes('wod') && (
                 <Choice label="Formato del WOD" value={format} options={choices(formatLabel)} onChange={(value) => set({ format: value })} />
               )}
-              <Toggles label="Material que hay" value={gear} options={choices(gearLabel)} onChange={(value) => set({ gear: value })}
-                hint={gear.length ? undefined : 'Sin nada marcado, todo será con el peso del cuerpo.'} />
+              {gearFor(modality).length > 0 && (
+                <Toggles label="Material que hay" value={gear} onChange={(value) => set({ gear: value })}
+                  options={gearFor(modality).map((value) => ({ value, label: gearLabel[value] }))}
+                  hint={gear.length ? undefined : 'Sin nada marcado, todo será con el peso del cuerpo.'} />
+              )}
             </Disclosure>
             <ErrorNotice error={add.error} />
             {wide && button}

@@ -47,7 +47,7 @@ function Done({ waiting, present, blocked }: Result) {
       {[
         waiting > 0 && `${plural(waiting, 'persona entrará', 'personas entrarán')} en cuanto se ${waiting === 1 ? 'registre' : 'registren'} con su correo. Avísales desde esta pantalla.`,
         present > 0 && `${plural(present, 'ya estaba', 'ya estaban')} en la app: el alta queda aceptada y, si no había tarifa, se ha puesto la del archivo.`,
-        blocked > 0 && `${plural(blocked, 'está bloqueada', 'están bloqueadas')} en tu box y no se ha${blocked === 1 ? '' : 'n'} cambiado.`,
+        blocked > 0 && `${plural(blocked, 'está bloqueada', 'están bloqueadas')} en tu centro y no se ha${blocked === 1 ? '' : 'n'} cambiado.`,
       ].filter(Boolean).join(' ')}
     </Notice>
   );
@@ -70,7 +70,7 @@ function Source({ onRead }: { onRead: (table: Table) => void }) {
   return (
     <>
       <Card>
-        <Txt>Trae a tus socios de WodBuster o de otro programa. Descarga allí la lista de atletas en Excel o CSV y elígela aquí.</Txt>
+        <Txt>Trae a tus socios de WodBuster o de otro programa. Descarga allí la lista de socios en Excel o CSV y elígela aquí.</Txt>
         <Txt tone="muted">Hace falta el correo de cada persona. También se aprovechan el nombre, el teléfono, la tarifa, hasta cuándo está pagada y las clases que quedan. Podrás revisarlo todo antes de importar.</Txt>
         <ErrorNotice error={error} />
         <Button title="Elegir archivo" onPress={() => read(async () => {
@@ -128,7 +128,7 @@ function Review({ sheet, onCancel, onDone }: { sheet: Sheet; onCancel: () => voi
       {filePlans.length > 0 && (
         <Section title="Tarifas">
           <Txt tone="muted">
-            Elige a qué tarifa de tu box corresponde cada una. ¿Falta alguna?{' '}
+            Elige a qué tarifa de tu centro corresponde cada una. ¿Falta alguna?{' '}
             <Link href="/manage/plans" style={{ textDecorationLine: 'underline' }}>Créala en Tarifas</Link> y vuelve: esto seguirá aquí.
           </Txt>
           <QueryState query={plans} />

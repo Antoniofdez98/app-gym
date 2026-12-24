@@ -12,17 +12,17 @@ import { useWaitingRequests } from '@/lib/queries';
 
 function message(status: string | undefined, open: boolean | undefined) {
   if (!status) {
-    return { title: 'Únete a tu box', intro: 'Escribe el código que te ha dado tu gimnasio.' };
+    return { title: 'Únete a tu centro', intro: 'Escribe el código que te han dado.' };
   }
-  if (!open) return { title: 'Este box está cerrado', intro: 'Ya no usa la app. Habla con el gimnasio si crees que es un error.' };
-  if (status === 'blocked') return { title: 'Tu cuenta está bloqueada', intro: 'Habla con el gimnasio para recuperar el acceso.' };
+  if (!open) return { title: 'Este centro está cerrado', intro: 'Ya no usa la app. Habla con el centro si crees que es un error.' };
+  if (status === 'blocked') return { title: 'Tu cuenta está bloqueada', intro: 'Habla con el centro para recuperar el acceso.' };
   return {
-    title: 'Falta que el gimnasio te dé de alta',
+    title: 'Falta que el centro te dé de alta',
     intro: 'Ya tienen tu solicitud. En cuanto la acepten podrás ver las clases y reservar.',
   };
 }
 
-/** Con sesión pero sin un box donde entrar: sin ficha, pendiente, bloqueada o con el box cerrado. */
+/** Con sesión pero sin un centro donde entrar: sin ficha, pendiente, bloqueada o con el centro cerrado. */
 export default function Pending() {
   const { profile, isPlatformAdmin, refresh, signOut } = useAuth();
   const requests = useWaitingRequests(isPlatformAdmin);
@@ -42,14 +42,14 @@ export default function Pending() {
     <AuthForm {...message(profile?.status, profile?.gyms.active)}>
       <GymSwitcher />
       {isPlatformAdmin && <Button title="Panel de la app" onPress={() => router.push('/panel')} />}
-      {isPlatformAdmin && <Button title="Gestionar los boxes" kind="secondary" onPress={() => router.push('/platform')} />}
+      {isPlatformAdmin && <Button title="Gestionar los centros" kind="secondary" onPress={() => router.push('/platform')} />}
       {requests && <Txt variant="small" tone="muted">{`Tienes ${requests}.`}</Txt>}
       {profile ? (
         <>
           {profile.status === 'pending' && profile.gyms.active && <PushOffer>Te avisamos en este móvil cuando te acepten.</PushOffer>}
           <Button title="Comprobar de nuevo" onPress={check} busy={busy} />
-          {still && <Notice tone="warning">Aún no te han aceptado. Puedes avisar al gimnasio.</Notice>}
-          <Button title="Unirme a otro box" kind="secondary" onPress={() => router.push('/join')} />
+          {still && <Notice tone="warning">Aún no te han aceptado. Puedes avisar al centro.</Notice>}
+          <Button title="Unirme a otro centro" kind="secondary" onPress={() => router.push('/join')} />
         </>
       ) : <JoinForm />}
       <Button title="Cerrar sesión" kind="plain" onPress={signOut} />

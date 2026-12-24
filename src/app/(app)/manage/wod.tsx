@@ -10,17 +10,19 @@ import { useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
 import { scoreTypeLabel, today, type ScoreType } from '@/lib/format';
 import { api, useAction, useWod } from '@/lib/queries';
+import { useWords } from '@/lib/words';
 
 export default function WodEditor() {
   const { id, day } = useLocalSearchParams<{ id?: string; day?: string }>();
   const now = today(useGym().timezone);
   const wod = useWod(id);
+  const { workout, gone } = useWords();
   if (!id) return <Form day={day ?? now} />;
   if (wod.data) return <Form day={wod.data.day} saved={wod.data} />;
   return (
-    <Screen sub page="WOD">
+    <Screen sub page={workout}>
       <QueryState query={wod} />
-      {wod.data === null && <Empty>Este WOD ya no existe.</Empty>}
+      {wod.data === null && <Empty>{gone}</Empty>}
     </Screen>
   );
 }
@@ -28,10 +30,11 @@ export default function WodEditor() {
 const close = () => (router.canGoBack() ? router.back() : router.replace('/wods'));
 
 function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> }) {
+  const words = useWords();
   const [day, setDay] = useState(initialDay);
   const [title, setTitle] = useState(saved?.title ?? '');
   const [description, setDescription] = useState(saved?.description ?? '');
-  const [scoreType, setScoreType] = useState<ScoreType>(saved?.score_type ?? 'time');
+  const [scoreType, setScoreType] = useState<ScoreType>(saved?.score_type ?? (words.scored ? 'time' : 'none'));
   const [classType, setClassType] = useState(saved?.class_type_id ?? null);
   const [published, setPublished] = useState(saved?.published ?? true);
   const gym = useGym();
@@ -43,30 +46,32 @@ function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> 
   });
 
   return (
-    <Screen sub title={saved ? 'Editar WOD' : 'Nuevo WOD'} footer={(
-      <Button title={published ? 'Publicar WOD' : 'Guardar borrador'} busy={save.isPending}
+    <Screen sub title={saved ? words.edit : words.new} footer={(
+      <Button title={published ? 'Publicar' : 'Guardar borrador'} busy={save.isPending}
         needs={{ 'el título': !!title.trim(), 'el entrenamiento': !!description.trim() }}
         onPress={() => save.mutate({
           id: saved?.id, gym_id: gym.id, day, title: title.trim(), description: description.trim(),
           score_type: scoreType, class_type_id: classType, published,
-        }, { onSuccess: () => { toast(published ? 'WOD publicado' : 'Borrador guardado'); close(); } })} />
+        }, { onSuccess: () => { toast(published ? words.published : 'Borrador guardado'); close(); } })} />
     )}>
       <View style={styles.form}>
         <DateField label="Día" value={day} onChange={setDay} />
-        <Field label="Título" value={title} onChangeText={setTitle} maxLength={80} placeholder="Fran" />
+        <Field label="Título" value={title} onChangeText={setTitle} maxLength={80} placeholder={words.scored ? 'Fran' : 'Barre: piernas y glúteo'} />
         <Field label="Entrenamiento" value={description} onChangeText={setDescription} multiline maxLength={4000}
-          placeholder={'21-15-9 por tiempo:\n\nThrusters 43/30 kg\nDominadas'} />
-        <Choice label="Cómo se puntúa" value={scoreType} onChange={setScoreType}
-          options={(Object.keys(scoreTypeLabel) as ScoreType[]).map((value) => ({ value, label: scoreTypeLabel[value] }))} />
+          placeholder={words.scored ? '21-15-9 por tiempo:\n\nThrusters 43/30 kg\nDominadas' : 'Plié en primera posición: 16 reps y 20 pulsos\nSilla en la barra: 40 s'} />
+        {(words.scored || scoreType !== 'none') && (
+          <Choice label="Cómo se puntúa" value={scoreType} onChange={setScoreType}
+            options={(Object.keys(scoreTypeLabel) as ScoreType[]).map((value) => ({ value, label: scoreTypeLabel[value] }))} />
+        )}
         <ClassTypePicker value={classType} onChange={setClassType} anyLabel="Todas" />
         <Choice label="Quién lo ve" value={published} onChange={setPublished}
-          options={[{ value: true, label: 'Todo el box' }, { value: false, label: 'Borrador, solo personal' }]} />
+          options={[{ value: true, label: `Todo el ${words.place}` }, { value: false, label: 'Borrador, solo personal' }]} />
       </View>
       <ErrorNotice error={save.error ?? remove.error} />
       {saved && (
         <View style={{ alignItems: 'flex-start' }}>
-          <Button small icon={Trash} title="Borrar WOD" kind="danger" busy={remove.isPending}
-            onPress={() => confirm('¿Borrar este WOD?', 'También se borrarán los resultados apuntados.', 'Borrar',
+          <Button small icon={Trash} title="Borrar" kind="danger" busy={remove.isPending}
+            onPress={() => confirm(words.remove, 'También se borrarán los resultados apuntados.', 'Borrar',
               () => remove.mutate(saved.id))} />
         </View>
       )}

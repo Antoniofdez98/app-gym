@@ -13,6 +13,7 @@ import type { Tables } from '@/lib/database.types';
 import { addDays, compactDate, money, monthEnd, plural, shortDate, today } from '@/lib/format';
 import { billing } from '@/lib/payments';
 import { api, useAction, useAttendance, useMember, useMemberships, usePlans, type Membership, type PaidWith } from '@/lib/queries';
+import { useWords } from '@/lib/words';
 
 export default function Member() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,6 +29,7 @@ export default function Member() {
 
 function Detail({ member }: { member: Tables<'profiles'> }) {
   const { profile } = useAuth();
+  const words = useWords();
   const update = useAction(api.updateMember);
   const memberships = useMemberships(member.id);
   const change = (values: Partial<Pick<Tables<'profiles'>, 'role' | 'status'>>, done: string) =>
@@ -55,10 +57,10 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
       <ErrorNotice error={update.error} />
       {pending && (
         <Card>
-          <Txt>Ha pedido entrar en el box. Hasta que lo aceptes no ve las clases.</Txt>
+          <Txt>Ha pedido entrar. Hasta que lo aceptes no ve las clases.</Txt>
           <Button title="Aceptar alta" busy={update.isPending} onPress={() => change({ status: 'active' }, memberships.data?.some((m) => m.current) ? 'Alta aceptada' : 'Alta aceptada. Ahora asígnale una tarifa')} />
           <Button title="Rechazar" kind="secondary" busy={update.isPending} onPress={() => confirm(`¿Rechazar a ${member.full_name}?`,
-            'No podrá usar la app con este box. Después podrás aceptarle desde «Bloqueados».', 'Rechazar', () => change({ status: 'blocked' }, 'Alta rechazada'))} />
+            'No podrá usar la app en tu centro. Después podrás aceptarle desde «Bloqueados».', 'Rechazar', () => change({ status: 'blocked' }, 'Alta rechazada'))} />
         </Card>
       )}
       <Columns
@@ -79,10 +81,10 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
               <AssignPlan key={memberships.data.length} member={member.id} lastDay={memberships.data[0]?.ends_on} />
             )}
             {member.id !== profile?.id && !pending && (
-              <Disclosure title="Rol y acceso" detail={{ athlete: 'Atleta', coach: 'Entrenador/a', admin: 'Administración' }[member.role]
+              <Disclosure title="Rol y acceso" detail={{ athlete: words.member, coach: 'Entrenador/a', admin: 'Administración' }[member.role]
                 + (member.status === 'blocked' ? ', bloqueado' : '')} startOpen={member.status === 'blocked'}>
                 <Choice label="Rol" value={member.role} onChange={(role) => change({ role }, 'Rol cambiado')} options={[
-                  { value: 'athlete', label: 'Atleta' }, { value: 'coach', label: 'Entrenador/a' }, { value: 'admin', label: 'Administración' },
+                  { value: 'athlete', label: words.member }, { value: 'coach', label: 'Entrenador/a' }, { value: 'admin', label: 'Administración' },
                 ]} />
                 {member.status === 'active' ? (
                   <Button title="Bloquear acceso" kind="danger" busy={update.isPending}
@@ -165,7 +167,7 @@ function AssignPlan({ member, lastDay }: { member: string; lastDay?: string }) {
         <QueryState query={plans} />
         {plans.data?.length === 0 && (
           <>
-            <Txt tone="muted">Todavía no hay ninguna tarifa en el box.</Txt>
+            <Txt tone="muted">Todavía no hay ninguna tarifa creada.</Txt>
             <Button small title="Crear una tarifa" onPress={() => router.push('/manage/plans')} />
           </>
         )}

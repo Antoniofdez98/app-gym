@@ -9,11 +9,15 @@ import { Button, Card, Empty, IconButton, QueryState, Screen, Segments, styles, 
 import { useAuth, useGym } from '@/lib/auth';
 import { addDays, formatScore, longDay, scoreTypeLabel, today, type Day } from '@/lib/format';
 import { useWods } from '@/lib/queries';
+import { useWords } from '@/lib/words';
 
 type Mode = 'wod' | 'records';
 
 export default function Wods() {
-  const { view = 'wod' } = useLocalSearchParams<{ view?: Mode }>();
+  const params = useLocalSearchParams<{ view?: Mode }>();
+  const words = useWords();
+  // Las marcas son de fuerza y de benchmarks: en un estudio no salen.
+  const view = (words.scored && params.view) || 'wod';
   const { isStaff } = useAuth();
   const now = today(useGym().timezone);
   const [picked, setDay] = useState<Day | null>(null);
@@ -21,15 +25,17 @@ export default function Wods() {
   const queryClient = useQueryClient();
   const add = () => router.push({ pathname: '/manage/wod', params: { day } });
   return (
-    <Screen title="WOD" onRefresh={() => queryClient.invalidateQueries()}
+    <Screen title={words.workout} onRefresh={() => queryClient.invalidateQueries()}
       action={(
         <View style={[styles.row, { gap: 4 }]}>
           <IconButton icon={Timer} label="Cronómetro" onPress={() => router.push('/timer')} />
-          {isStaff && view === 'wod' && <Button small icon={Plus} title="Añadir" label="Añadir WOD" onPress={add} />}
+          {isStaff && view === 'wod' && <Button small icon={Plus} title="Añadir" label={words.new} onPress={add} />}
         </View>
       )}>
-      <Segments label="Qué ver" value={view} onChange={(value) => router.setParams({ view: value })}
-        options={[{ value: 'wod', label: 'WOD del día' }, { value: 'records', label: 'Mis marcas' }]} />
+      {words.scored && (
+        <Segments label="Qué ver" value={view} onChange={(value) => router.setParams({ view: value })}
+          options={[{ value: 'wod', label: `${words.workout} del día` }, { value: 'records', label: 'Mis marcas' }]} />
+      )}
       {view === 'records' ? <MyRecords /> : <DayWods day={day} now={now} setDay={setDay} add={add} />}
     </Screen>
   );
@@ -37,6 +43,7 @@ export default function Wods() {
 
 function DayWods({ day, now, setDay, add }: { day: Day; now: Day; setDay: (day: Day | null) => void; add: () => void }) {
   const { isStaff } = useAuth();
+  const words = useWords();
   const wods = useWods(day);
 
   return (
@@ -51,8 +58,8 @@ function DayWods({ day, now, setDay, add }: { day: Day; now: Day; setDay: (day: 
       </View>
       <QueryState query={wods} />
       {wods.data?.length === 0 && (
-        <Empty action={isStaff ? <Button small title="Añadir WOD" onPress={add} /> : undefined}>
-          {day > now ? 'Todavía no se ha publicado el WOD de este día.' : 'No hay WOD para este día.'}
+        <Empty action={isStaff ? <Button small title={words.new} onPress={add} /> : undefined}>
+          {day > now ? 'Todavía no se ha publicado nada para este día.' : 'No hay nada publicado para este día.'}
         </Empty>
       )}
       {wods.data?.map((wod) => {
@@ -65,7 +72,7 @@ function DayWods({ day, now, setDay, add }: { day: Day; now: Day; setDay: (day: 
                 {!wod.published && <Tag tone="warning">Borrador</Tag>}
               </View>
               <Txt variant="small" tone="muted">
-                {[wod.class_types?.name, scoreTypeLabel[wod.score_type]].filter(Boolean).join(', ')}
+                {[wod.class_types?.name, (words.scored || wod.score_type !== 'none') && scoreTypeLabel[wod.score_type]].filter(Boolean).join(', ')}
               </Txt>
             </View>
             <Txt selectable style={{ fontSize: 18, lineHeight: 27 }}>{wod.description}</Txt>

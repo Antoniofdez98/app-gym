@@ -44,7 +44,7 @@ function Account({ connected, ready }: { connected: boolean; ready: boolean }) {
     <Card>
       <Txt>
         {connected ? 'Falta terminar el alta en Stripe, o Stripe está revisando los datos. Hasta entonces no se puede cobrar.'
-          : 'Tus socios pueden pagar su tarifa en la app, y las mensualidades se cobran solas. Es opcional: puedes seguir cobrando en el box y activar la tarifa tú.'}
+          : 'Tus socios pueden pagar su tarifa en la app, y las mensualidades se cobran solas. Es opcional: puedes seguir cobrando en mano y activar la tarifa tú.'}
       </Txt>
       {!connected && <Txt tone="muted">Los cobros los hace Stripe, en una cuenta a tu nombre. Te pedirá los datos del negocio y tu cuenta del banco, y te descuenta su comisión de cada pago.</Txt>}
       <ErrorNotice error={connect.error} />

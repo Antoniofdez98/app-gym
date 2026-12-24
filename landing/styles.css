@@ -76,6 +76,8 @@ header nav { margin-left: auto; }
 .try { display: grid; gap: 36px 56px; background: #1d2c50; }
 #generator { display: grid; gap: 18px; justify-items: start; }
 fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.group { display: contents; }
+.group[hidden] { display: none; }
 legend { padding: 0; margin-bottom: 8px; font-size: 15px; color: var(--muted); }
 .chip { position: relative; }
 .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -111,6 +113,10 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; color: var(--muted); }
   .features .tv { padding-top: 40px; } .features .tv > div { padding: 0 40px 40px 32px; }
 }
 #funciones > h3 { margin-top: 56px; font-size: 30px; }
+.lead { margin-top: 16px; font-size: 19px; color: var(--muted); }
+#tipos .roles { margin-top: 32px; }
+#tipos .note { margin-top: 24px; }
+#tipos + #funciones { padding-top: 0; }
 .roles { display: grid; gap: 28px 40px; margin-top: 20px; }
 .roles > div { border-top: 3px solid var(--ink); padding-top: 14px; }
 .roles h4 { font-size: 20px; }

@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(99);
+select plan(102);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -85,7 +85,9 @@ select throws_ok($$insert into class_templates (gym_id, class_type_id, weekday, 
   values (pg_temp.id(5, 2), pg_temp.id(3, 1), 1, '10:00', 60, 5)$$, '23503', null, 'no mezcla una actividad de A en su horario');
 select throws_ok($$update class_sessions set coach_id = pg_temp.id(2, 1) where id = pg_temp.id(6, 2)$$, '23503', null, 'ni a un entrenador de A');
 select throws_ok($$insert into wod_results (wod_id, profile_id, score) values (pg_temp.id(7, 1), pg_temp.id(2, 2), 1)$$, '42501', null, 'no puntúa en un WOD de A');
-update gyms set name = 'Mío' where id = pg_temp.id(5, 1);
+update gyms set name = 'Mío', kind = 'studio' where id = pg_temp.id(5, 1);
+select lives_ok($$update gyms set kind = 'studio' where id = pg_temp.id(5, 2)$$, 'elige el tipo de su centro');
+select throws_ok($$update gyms set kind = 'otro' where id = pg_temp.id(5, 2)$$, '23514', null, 'pero solo uno de los que hay');
 select throws_ok($$update gyms set active = true where id = pg_temp.id(5, 2)$$, '42501', null, 'no decide si su gimnasio está abierto');
 select is_empty($$select * from get_absences(pg_temp.id(5, 1))$$, 'ni quién deja de venir a A');
 select is((select last_visit from get_attendance(pg_temp.id(2, 3))), null, 'ni cuándo vino un socio de A');
@@ -118,8 +120,9 @@ select is((select name from list_gyms() where code = 'box-a'), 'A', 'el nombre d
 select is_empty('select * from profiles', 'pero no los datos de sus socios');
 -- El enlace solo lo devuelve la función; aquí se guarda para usarlo después.
 create temp table link (gym text, token text);
-insert into link values ('c', create_gym('C', 'box-c', 'Nueva@T.test')), ('d', create_gym('D', 'box-d', 'u3@t.test')),
+insert into link values ('c', create_gym('C', 'box-c', 'Nueva@T.test')), ('d', create_gym('D', 'box-d', 'u3@t.test', 'studio')),
   ('e', create_gym('E', 'box-e', 'errata@t.test'));
+select throws_ok($$select create_gym('F', 'box-f', 'x@t.test', 'otro')$$, '23514', null, 'el tipo de centro tiene que existir');
 select revoke_gym_invite(id, 'Errata@t.test') from list_gyms() where code = 'box-e';
 select is_empty($$select * from get_invite((select token from link where gym = 'e'))$$, 'una invitación retirada deja de servir');
 select is((select gym_name || ' ' || email from get_invite((select token from link where gym = 'c'))), 'C nueva@t.test', 'el enlace dice a qué invita');
