@@ -136,7 +136,7 @@ function Threshold() {
       <Choice label="Días sin venir" value={days} onChange={(value) => save.mutate({ id: gym.id, days: value })}
         options={options.map((value) => ({ value, label: String(value), spoken: `${value} días` }))} />
       <Txt variant="small" tone="muted">
-        Los días en que el box está cerrado no cuentan. También sale quien viene la mitad que antes o menos, y no sale quien ya tiene otra clase reservada.
+        Los días en que está cerrado no cuentan. También sale quien viene la mitad que antes o menos, y no sale quien ya tiene otra clase reservada.
       </Txt>
       <ErrorNotice error={save.error} />
     </Disclosure>

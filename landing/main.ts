@@ -1,4 +1,5 @@
 import type { Modality } from '../src/lib/planner/exercises.ts';
+import type { Focus } from '../src/lib/planner/generate.ts';
 import { boardHtml } from './board.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -7,9 +8,18 @@ const get = <T extends HTMLElement>(id: string) => document.getElementById(id) a
 const generator = get<HTMLFormElement>('generator');
 const draw = () => {
   const chosen = new FormData(generator);
-  get('board').innerHTML = boardHtml(chosen.get('modality') as Modality, Number(chosen.get('minutes')), Math.floor(Math.random() * 2 ** 32));
+  get('board').innerHTML = boardHtml(chosen.get('modality') as Modality, chosen.get('focus') as Focus, Number(chosen.get('minutes')), Math.floor(Math.random() * 2 ** 32));
 };
-generator.addEventListener('change', draw);
+/** Enseña las clases del centro elegido y marca la primera. */
+const showCenter = (center: string) => generator.querySelectorAll<HTMLElement>('[data-center]').forEach((group) => {
+  group.hidden = group.dataset.center !== center;
+  if (!group.hidden) group.querySelector('input')!.checked = true;
+});
+generator.addEventListener('change', (event) => {
+  const input = event.target as HTMLInputElement;
+  if (input.name === 'center') showCenter(input.value);
+  draw();
+});
 generator.addEventListener('submit', (event) => {
   event.preventDefault();
   draw();
@@ -23,7 +33,7 @@ const say = (text: string, kind: 'good' | 'bad' | '' = '') => {
   status.className = `wide ${kind}`;
 };
 const errors: Record<string, string> = {
-  'c-name': 'Escribe tu nombre.', 'c-gym': 'Escribe el nombre de tu box.', 'c-email': 'Revisa el correo: no parece correcto.',
+  'c-name': 'Escribe tu nombre.', 'c-gym': 'Escribe el nombre de tu centro.', 'c-email': 'Revisa el correo: no parece correcto.',
 };
 
 form.addEventListener('submit', async (event) => {

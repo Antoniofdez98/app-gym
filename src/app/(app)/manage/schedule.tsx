@@ -10,9 +10,11 @@ import {
 import { useGym } from '@/lib/auth';
 import { isoWeekday, parseInteger, parseTime, plural, today, weekdayName } from '@/lib/format';
 import { api, useAction, useClassTypes, useTemplates } from '@/lib/queries';
+import { useWords } from '@/lib/words';
 import { plateColors, plateNames, useColors } from '@/theme';
 
 const WEEK = [1, 2, 3, 4, 5, 6, 7];
+const OTHER = 'otra';
 
 export default function Schedule() {
   const gym = useGym();
@@ -80,17 +82,27 @@ const Dot = ({ color }: { color: string }) => (
   <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color }} />
 );
 
+/** Unas pocas ya hechas, según el tipo de centro, y «Otra» para lo que no esté. */
 function Activities({ startOpen }: { startOpen: boolean }) {
   const colors = useColors();
   const types = useClassTypes();
   const gym = useGym();
-  const add = useAction(api.addClassType);
+  const { activities } = useWords();
+  const add = useAction(api.addClassTypes);
   const archive = useAction(api.archiveClassType);
+  const [picked, setPicked] = useState<string[]>([]);
   const [name, setName] = useState('');
-  const [color, setColor] = useState(plateColors[1]);
+  const [color, setColor] = useState<string | null>(null); // null: el siguiente que no se use
+  const used = types.data ?? [];
+  const missing = activities.filter((a) => !used.some((t) => t.name.toLowerCase() === a.toLowerCase()));
+  const other = !missing.length || picked.includes(OTHER);
+  const own = other ? name.trim() : '';
+  const names = [...missing.filter((a) => picked.includes(a)), ...(own ? [own] : [])];
+  const free = plateColors.filter((c) => !used.some((t) => t.color === c));
+  const colorAt = (index: number) => free[index] ?? plateColors[(used.length + index) % plateColors.length];
   return (
     <Disclosure title="Actividades" detail={types.data?.map((t) => t.name).join(', ')} startOpen={startOpen}>
-        <QueryState query={types} empty="Crea la primera, por ejemplo «WOD» u «Open Box»." />
+        <QueryState query={types} />
         {types.data?.map((t) => (
           <View key={t.id} style={styles.between}>
             <Dot color={t.color} />
@@ -99,17 +111,39 @@ function Activities({ startOpen }: { startOpen: boolean }) {
               'No se podrá usar en clases nuevas. Las que ya están en el horario siguen.', 'Retirar', () => archive.mutate(t.id))} />
           </View>
         ))}
-        <Field label="Nueva actividad" value={name} onChangeText={setName} maxLength={40} />
-        <Txt variant="small">Color, para distinguirla en el horario</Txt>
-        <View style={[styles.wrap, { gap: 12 }]} accessibilityRole="radiogroup" accessibilityLabel="Color">
-          {plateColors.map((c, index) => (
-            <Option key={c} role="radio" label={plateNames[index]} checked={c === color} onPress={() => setColor(c)}
-              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c, borderWidth: 4, borderColor: c === color ? colors.text : c }} />
-          ))}
-        </View>
+        {missing.length > 0 && (
+          <Toggles label="Elige las que das" value={picked} onChange={setPicked}
+            options={[...missing.map((value) => ({ value, label: value })), { value: OTHER, label: 'Otra' }]} />
+        )}
+        {other && (
+          <>
+            <Field label="Nombre de la actividad" value={name} onChangeText={setName} maxLength={40} hint="La que quieras: así la verán tus socios." />
+            <Txt variant="small">Color, para distinguirla en el horario</Txt>
+            <View style={[styles.wrap, { gap: 12 }]} accessibilityRole="radiogroup" accessibilityLabel="Color">
+              {plateColors.map((c, index) => {
+                const checked = c === (color ?? colorAt(own ? names.length - 1 : names.length));
+                return (
+                  <Option key={c} role="radio" label={plateNames[index]} checked={checked} onPress={() => setColor(c)}
+                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c, borderWidth: 4, borderColor: checked ? colors.text : c }} />
+                );
+              })}
+            </View>
+          </>
+        )}
         <ErrorNotice error={add.error ?? archive.error} />
-        <Button kind="secondary" title="Añadir actividad" busy={add.isPending} needs={{ 'el nombre': !!name.trim() }}
-          onPress={() => add.mutate({ gym_id: gym.id, name: name.trim(), color }, { onSuccess: () => { setName(''); toast('Actividad añadida'); } })} />
+        <Button kind="secondary" title={names.length > 1 ? `Añadir ${names.length} actividades` : 'Añadir actividad'} busy={add.isPending}
+          needs={{ 'elegir alguna': names.length > 0 || other, 'el nombre': !other || !!own }}
+          onPress={() => add.mutate(
+            names.map((each, index) => ({ gym_id: gym.id, name: each, color: (each === own && color) || colorAt(index) })),
+            {
+              onSuccess: () => {
+                setPicked([]);
+                setName('');
+                setColor(null);
+                toast(names.length > 1 ? 'Actividades añadidas' : 'Actividad añadida');
+              },
+            },
+          )} />
     </Disclosure>
   );
 }

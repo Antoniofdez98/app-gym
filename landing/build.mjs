@@ -41,7 +41,7 @@ for (const source of ['landing/main.ts', 'landing/board.ts', 'src/lib/planner/ge
 }
 // Node necesita saber que son módulos.
 writeFileSync(join(files, 'package.json'), '{"type":"module"}');
-const { boardHtml, modalities } = await import(pathToFileURL(join(files, 'board.js')));
+const { boardHtml, centers, focuses } = await import(pathToFileURL(join(files, 'board.js')));
 rmSync(join(files, 'package.json'));
 
 const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -61,9 +61,14 @@ const values = {
   owner: value('LANDING_OWNER', 'Nombre del responsable (pendiente)'),
   'owner-details': value('LANDING_OWNER_DETAILS', 'NIF y dirección: pendientes de publicar').replace(/\.$/, ''),
   'email-link': `<a href="mailto:${email}">${email}</a>`,
-  modalities: chips('modality', modalities, 'crossfit'),
+  centers: chips('center', centers.map(({ key, label }) => [key, label]), 'studio'),
+  // Solo se ven las del centro elegido.
+  modalities: centers.map(({ key, modalities }) => `<div class="group" data-center="${key}"${key === 'studio' ? '' : ' hidden'}>
+        ${chips('modality', modalities, key === 'studio' ? 'barre' : '')}
+        </div>`).join('\n        '),
+  focuses: chips('focus', focuses, 'full'),
   minutes: chips('minutes', ['45', '60', '75'].map((n) => [n, `${n} min`]), '60'),
-  board: boardHtml('crossfit', 60, 12),
+  board: boardHtml('barre', 'full', 60, 12),
 };
 const html = readFileSync(join(root, 'landing/index.html'), 'utf8').replace(/\{\{([\w-]+)(?::([\w-]+))?\}\}/g, (all, name, argument) => {
   if (name === 'h') return String(height(argument));

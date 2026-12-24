@@ -7,10 +7,12 @@ import { Button, Card, Choice, Columns, Disclosure, ErrorNotice, Field, List, Qu
 import { useGym } from '@/lib/auth';
 import { deadlineLabel, longDay, parseInteger, today } from '@/lib/format';
 import { api, useAction, useAdminLog } from '@/lib/queries';
+import { kindLabel, type GymKind } from '@/lib/words';
 
 export default function Settings() {
   const gym = useGym();
   const [name, setName] = useState(gym.name);
+  const [kind, setKind] = useState(gym.kind as GymKind);
   const [timezone, setTimezone] = useState(gym.timezone);
   const [openDays, setOpenDays] = useState(String(gym.booking_open_days));
   const [deadline, setDeadline] = useState(gym.cancel_deadline_minutes);
@@ -31,7 +33,12 @@ export default function Settings() {
           <>
       <Section title="Datos y reservas">
         <View style={styles.form}>
-        <Field label="Nombre del gimnasio" value={name} onChangeText={setName} maxLength={60} />
+        <Field label="Nombre del centro" value={name} onChangeText={setName} maxLength={60} />
+        <View style={{ gap: 6 }}>
+          <Choice label="Tipo de centro" value={kind} onChange={setKind}
+            options={(Object.keys(kindLabel) as GymKind[]).map((value) => ({ value, label: kindLabel[value] }))} />
+          <Txt variant="small" tone="muted">Cambia los nombres y lo que se propone al crear clases. En un estudio no hay ranking ni marcas.</Txt>
+        </View>
         <Field label="Días de antelación para reservar" value={openDays} onChangeText={setOpenDays} inputMode="numeric"
           hint="Con 7, el lunes se abre la reserva del lunes siguiente." />
         <View style={{ gap: 6 }}>
@@ -48,7 +55,7 @@ export default function Settings() {
         <Button title="Guardar ajustes" busy={save.isPending}
           needs={{ 'el nombre': !!name.trim(), 'los días de antelación': !!days }}
           onPress={() => save.mutate({
-            id: gym.id, name: name.trim(), timezone: timezone.trim(), booking_open_days: days!, cancel_deadline_minutes: deadline,
+            id: gym.id, name: name.trim(), kind, timezone: timezone.trim(), booking_open_days: days!, cancel_deadline_minutes: deadline,
           }, { onSuccess: () => toast('Ajustes guardados') })} />
         </View>
       </Section>
@@ -62,8 +69,8 @@ export default function Settings() {
 const actions: Record<string, string> = {
   invited: 'Invitación para administrar',
   invite_revoked: 'Invitación retirada',
-  admin_added: 'Administra el box',
-  admin_removed: 'Ya no administra el box',
+  admin_added: 'Administra el centro',
+  admin_removed: 'Ya no administra el centro',
 };
 
 /** Para que el box sepa quién puede ver sus datos, también si lo ha añadido la plataforma. */

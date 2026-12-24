@@ -28,7 +28,7 @@ export function InviteLink({ email, token }: { email: string; token: string }) {
         {'\n'}
         <Txt variant="small">Sirve una vez, durante 7 días y solo con ese correo. Cópialo ahora: no se vuelve a mostrar.</Txt>
       </Notice>
-      <SendLink link={link} message="Ya puedes administrar tu box en la app. Crea tu cuenta con este enlace:" />
+      <SendLink link={link} message="Ya puedes administrar tu centro en la app. Crea tu cuenta con este enlace:" />
     </View>
   );
 }

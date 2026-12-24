@@ -9,18 +9,20 @@ import { isSnoozed } from '@/lib/absences';
 import { useAuth, useGym } from '@/lib/auth';
 import { listText, longDay, plural, today } from '@/lib/format';
 import { useAbsences, usePendingTasks } from '@/lib/queries';
+import { useWords } from '@/lib/words';
 import { useColors } from '@/theme';
 
 export default function Manage() {
   const { isAdmin } = useAuth();
+  const words = useWords();
   return (
     <Screen title="Gestión" columns>
       <Columns asideFirst
         main={(
           <>
-            <Section title="Clases y WOD">
+            <Section title="Clases y entrenamientos">
               <List>
-                <Row href="/manage/wod" left={<Glyph icon={Dumbbell} />} title="Añadir WOD" />
+                <Row href="/manage/wod" left={<Glyph icon={Dumbbell} />} title={words.new} />
                 <Row href="/manage/new-class" left={<Glyph icon={CalendarPlus} />} title="Crear una clase suelta" detail="Fuera del horario semanal" />
                 <Row href="/planning" left={<Glyph icon={NotebookPen} />} title="Generar un planning" detail="Para publicarlo o ponerlo en la pizarra" />
               </List>
@@ -35,7 +37,7 @@ export default function Manage() {
                     <Row href="/manage/news" left={<Glyph icon={Megaphone} />} title="Avisos a los socios" detail="Un festivo, un cambio, un evento" />
                   </List>
                 </Section>
-                <Section title="Configurar el box">
+                <Section title={`Configurar el ${words.place}`}>
                   <List>
                     <Row href="/manage/schedule" left={<Glyph icon={Clock} />} title="Horario semanal" detail="Actividades y clases que se repiten" />
                     <Row href="/manage/plans" left={<Glyph icon={Tag} />} title="Tarifas" detail="Mensualidades y bonos" />

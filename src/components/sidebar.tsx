@@ -2,6 +2,7 @@ import { Link, usePathname, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAuth, useGym } from '@/lib/auth';
+import { useWords } from '@/lib/words';
 import { useColors } from '@/theme';
 
 import { GymLogo, Mark } from './brand';
@@ -19,7 +20,7 @@ const MAIN: Item[] = [
 export const PLATFORM: Item[] = [
   { href: '/panel', label: 'Estado', icon: Activity },
   { href: '/panel/roadmap', label: 'Roadmap', icon: MapIcon },
-  { href: '/platform', label: 'Boxes', icon: Dumbbell },
+  { href: '/platform', label: 'Centros', icon: Dumbbell },
   { href: '/panel/docs', label: 'Documentación', icon: FileText, under: ['/panel/docs/'] },
 ];
 const ADMIN: Item[] = [
@@ -38,6 +39,7 @@ export function Sidebar() {
   const colors = useColors();
   const gym = useGym();
   const { profile, isStaff, isAdmin } = useAuth();
+  const { workout } = useWords();
   return (
     <View accessibilityRole={'navigation' as never} style={[styles.bar, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 4 }}>
@@ -45,7 +47,7 @@ export function Sidebar() {
           <GymLogo gym={gym} height={48} maxWidth={196} fallback={<View style={styles.mark}><Mark height={22} bars="#FFFFFF" /></View>} />
           <Txt variant="heading" accessibilityRole="text" numberOfLines={2} style={!gym.logo_at && { flex: 1 }}>{gym.name}</Txt>
         </View>
-        {MAIN.map((item) => <Entry key={item.label} {...item} />)}
+        {MAIN.map((item) => <Entry key={item.label} {...item} label={item.href === '/wods' ? workout : item.label} />)}
         {isStaff && <Entry href="/manage" label="Gestión" icon={ClipboardList} under={['/manage/new-class']} />}
         {isAdmin && ADMIN.map((item) => <Entry key={item.label} {...item} inner />)}
         <View style={{ flex: 1, minHeight: 24 }} />

@@ -55,7 +55,7 @@ function Plan({ now }: { now: Day }) {
   const memberships = useMemberships(profile!.id);
   const current = memberships.data?.filter((m) => m.current);
   if (!current || (!current.length && isStaff)) return null;
-  if (!current.length) return <Empty>No tienes ninguna tarifa activa. Habla con el gimnasio para poder reservar.</Empty>;
+  if (!current.length) return <Empty>No tienes ninguna tarifa activa. Habla con tu centro para poder reservar.</Empty>;
   return (
     <View style={{ gap: 16 }}>
       {current.map((m) => (

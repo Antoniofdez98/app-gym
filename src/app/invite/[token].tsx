@@ -26,7 +26,7 @@ export default function InviteScreen() {
     return (
       <AuthForm title="Invitación">
         <QueryState query={invite} />
-        {invite.data === null && <Txt tone="muted">Este enlace ya se ha usado o ha caducado. Si aún no administras tu box, pide otro.</Txt>}
+        {invite.data === null && <Txt tone="muted">Este enlace ya se ha usado o ha caducado. Si aún no administras tu centro, pide otro.</Txt>}
         <Button title="Ir al inicio" kind="secondary" onPress={() => router.replace(session ? home : '/sign-in')} />
       </AuthForm>
     );

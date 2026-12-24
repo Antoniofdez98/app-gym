@@ -7,6 +7,7 @@ import { Button, Card, Choice, Columns, confirm, Empty, ErrorNotice, Field, List
 import { useAuth } from '@/lib/auth';
 import { formatScore, longDay, parseDuration, parseInteger, parseNumber, type ScoreType } from '@/lib/format';
 import { api, useAction, useRanking, useWod } from '@/lib/queries';
+import { useWords } from '@/lib/words';
 
 type Result = { score: number; extra_reps: number; rx: boolean; notes: string | null };
 
@@ -15,12 +16,13 @@ export default function Wod() {
   const wod = useWod(id);
   const ranking = useRanking(id);
   const mine = wod.data?.wod_results[0];
+  const { workout, gone } = useWords();
   const podium = onPodium(ranking.data ?? []);
 
   return (
-    <Screen sub page={wod.data?.title ?? 'WOD'} columns onRefresh={() => Promise.all([wod.refetch(), ranking.refetch()])}>
+    <Screen sub page={wod.data?.title ?? workout} columns onRefresh={() => Promise.all([wod.refetch(), ranking.refetch()])}>
       <QueryState query={wod} />
-      {wod.data === null && <Empty>Este WOD ya no está disponible.</Empty>}
+      {wod.data === null && <Empty>{gone}</Empty>}
       {wod.data && (
         <Columns
           main={(

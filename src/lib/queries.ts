@@ -227,7 +227,7 @@ export const useGyms = () =>
     queryFn: async () => (await supabase.rpc('list_gyms').throwOnError()).data,
   });
 
-/** Lo que llega del formulario de la página para boxes. Solo lo lee quien lleva la plataforma. */
+/** Lo que llega del formulario de la página de venta. Solo lo lee quien lleva la plataforma. */
 export const useContactRequests = (enabled = true) =>
   useQuery({
     queryKey: ['contact_requests'],
@@ -480,8 +480,8 @@ export const api = {
     supabase.from('class_templates').insert(rows).throwOnError(),
   removeTemplate: async (id: string) =>
     (await supabase.rpc('remove_template', { p_template: id }).throwOnError()).data,
-  addClassType: async (row: { gym_id: string; name: string; color: string }) =>
-    supabase.from('class_types').insert(row).throwOnError(),
+  addClassTypes: async (rows: { gym_id: string; name: string; color: string }[]) =>
+    supabase.from('class_types').insert(rows).throwOnError(),
   archiveClassType: async (id: string) =>
     supabase.from('class_types').update({ active: false }).eq('id', id).throwOnError(),
   addPlan: async (row: TablesInsert<'plans'>) => supabase.from('plans').insert(row).throwOnError(),
@@ -520,7 +520,7 @@ export const api = {
     supabase.from('profiles').update(values).eq('id', id).throwOnError(),
   setNotificationsOff: async (p: { id: string; off: string[] }) =>
     supabase.from('profiles').update({ notifications_off: p.off }).eq('id', p.id).throwOnError(),
-  updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'cancel_deadline_minutes'>) =>
+  updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'cancel_deadline_minutes' | 'kind'>) =>
     supabase.from('gyms').update(values).eq('id', id).throwOnError(),
   setGymBrand: async (p: { gym: string; color: string | null; logo: string | null; logoDark: boolean }) =>
     supabase.rpc('set_gym_brand', {

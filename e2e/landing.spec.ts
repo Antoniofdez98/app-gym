@@ -24,14 +24,20 @@ test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }
   page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
 
   await page.goto('/boxes');
-  await page.getByRole('radio', { name: 'Hyrox' }).check();
-  await expect(page.locator('#board h2')).toHaveText('Hyrox: cuerpo entero');
+  await expect(page.locator('#board h2')).toHaveText('Barre: cuerpo entero');
+  await expect(page.getByRole('radio', { name: 'CrossFit' })).toBeHidden();
+  await page.getByRole('radio', { name: 'Gimnasio' }).check();
+  await expect(page.locator('#board h2')).toHaveText('Funcional: cuerpo entero');
+  await page.getByRole('radio', { name: 'Parte inferior' }).check();
+  await page.getByRole('radio', { name: 'Hybrid' }).check();
+  await expect(page.locator('#board h2')).toHaveText('Hybrid (tipo Hyrox): parte inferior');
 
   const gym = `Box ${Date.now()}`;
   await page.getByRole('button', { name: 'Enviar' }).click();
   await expect(page.getByRole('status')).toContainText('Escribe tu nombre.');
   await page.getByLabel('Tu nombre').fill('Eva');
-  await page.getByLabel('Nombre del box o gimnasio').fill(gym);
+  await page.getByLabel('Nombre del centro').fill(gym);
+  await page.getByLabel(/^Tipo de centro/).selectOption('Gimnasio');
   await page.getByLabel('Correo', { exact: true }).fill('eva@box.test');
   await page.getByLabel(/^Socios/).selectOption('De 50 a 150');
   await page.getByRole('button', { name: 'Enviar' }).click();
@@ -43,8 +49,9 @@ test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }
   await page.getByLabel('Contraseña', { exact: true }).filter({ visible: true }).fill('demo1234');
   await page.getByRole('button', { name: 'Entrar', exact: true }).filter({ visible: true }).click();
   await expect(page.getByText(/solicitud(es)? sin responder/)).toBeVisible();
-  await page.getByRole('button', { name: 'Gestionar los boxes' }).click();
+  await page.getByRole('button', { name: 'Gestionar los centros' }).click();
   await expect(page.getByText(gym)).toBeVisible();
+  await expect(page.getByText(/Gimnasio, De 50 a 150 socios/).first()).toBeVisible();
   await page.getByRole('button', { name: `Marcar como respondida: ${gym}` }).click();
   await expect(page.getByRole('button', { name: `Marcar como sin responder: ${gym}` })).toBeVisible();
 });

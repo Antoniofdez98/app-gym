@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Button, Card, Columns, confirm, Disclosure, ErrorNotice, Field, QueryState, Section, styles, Tag, Txt } from '@/components/ui';
+import { Button, Card, Choice, Columns, confirm, Disclosure, ErrorNotice, Field, QueryState, Section, styles, Tag, Txt } from '@/components/ui';
 import { PlatformFrame, PlatformScreen } from '@/components/platform-screen';
 import { InviteLink } from '@/components/share-code';
 import type { Tables } from '@/lib/database.types';
 import { compactDate, plural, today } from '@/lib/format';
 import { api, useAction, useContactRequests, useGyms, type GymRow } from '@/lib/queries';
+import { kindLabel, type GymKind } from '@/lib/words';
 
-/** Para quien lleva la plataforma: dar de alta boxes y a sus administradores. */
+/** Para quien lleva la plataforma: dar de alta centros y a sus administradores. */
 export default function PlatformBoxes() {
   return <PlatformFrame><Boxes /></PlatformFrame>;
 }
@@ -17,7 +18,7 @@ function Boxes() {
   const gyms = useGyms();
   const requests = useContactRequests();
   return (
-    <PlatformScreen title="Boxes" columns onRefresh={() => Promise.all([gyms.refetch(), requests.refetch()])}>
+    <PlatformScreen title="Centros" columns onRefresh={() => Promise.all([gyms.refetch(), requests.refetch()])}>
       <Columns asideFirst
         main={(
           <>
@@ -53,7 +54,7 @@ function RequestCard({ request: r }: { request: Tables<'contact_requests'> }) {
       <View>
         <Txt variant="small">{[r.name, r.email, r.phone].filter(Boolean).join(', ')}</Txt>
         <Txt variant="small" tone="muted">
-          {[compactDate(day(r.created_at), day(new Date().toISOString())), r.members && `${r.members} socios`].filter(Boolean).join(', ')}
+          {[compactDate(day(r.created_at), day(new Date().toISOString())), r.kind, r.members && `${r.members} socios`].filter(Boolean).join(', ')}
         </Txt>
       </View>
       {!!r.message && <Txt>{r.message}</Txt>}
@@ -84,23 +85,26 @@ const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim());
 function NewGym({ startOpen }: { startOpen: boolean }) {
   const [name, setName] = useState('');
   const [code, setCode] = useState<string | null>(null); // null: se deduce del nombre
+  const [kind, setKind] = useState<GymKind>('box');
   const [email, setEmail] = useState('');
   const create = useAction(api.createGym);
   const value = code ?? toCode(name);
   return (
-    <Disclosure title="Nuevo box" detail="Nombre, código y quién lo administrará" startOpen={startOpen}>
+    <Disclosure title="Nuevo centro" detail="Nombre, tipo, código y quién lo administrará" startOpen={startOpen}>
         <Field label="Nombre" value={name} onChangeText={setName} maxLength={60} />
+        <Choice label="Tipo de centro" value={kind} onChange={setKind}
+          options={(Object.keys(kindLabel) as GymKind[]).map((value) => ({ value, label: kindLabel[value] }))} />
         <Field label="Código" value={value} onChangeText={(text) => setCode(text.toLowerCase())} autoCapitalize="none"
           autoCorrect={false} maxLength={30} hint="Lo usarán los socios para unirse. Letras sin tilde, números y guiones, 3 como mínimo." />
         <Field label="Correo de quien lo administrará" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" />
         <ErrorNotice error={create.error} />
         {create.isSuccess && <InviteLink email={create.variables.p_admin_email.trim()} token={create.data} />}
-        <Button title="Crear box" busy={create.isPending}
+        <Button title="Crear centro" busy={create.isPending}
           needs={{
             'el nombre': !!name.trim(), 'un código válido': /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && value.length >= 3,
             'el correo': isEmail(email),
           }}
-          onPress={() => create.mutate({ p_name: name, p_code: value, p_admin_email: email }, {
+          onPress={() => create.mutate({ p_name: name, p_code: value, p_admin_email: email, p_kind: kind }, {
             onSuccess: () => { setName(''); setCode(null); setEmail(''); },
           })} />
     </Disclosure>
@@ -154,9 +158,9 @@ function GymCard({ gym }: { gym: GymRow }) {
       <View style={styles.wrap}>
         {!adding && <Button small kind="secondary" title="Añadir administrador/a" label={`Añadir administrador/a a ${gym.name}`} onPress={() => setAdding(true)} />}
         {gym.active ? (
-          <Button small kind="plain" title="Cerrar box" label={`Cerrar box ${gym.name}`} busy={toggle.isPending}
+          <Button small kind="plain" title="Cerrar centro" label={`Cerrar centro ${gym.name}`} busy={toggle.isPending}
             onPress={() => confirm(`¿Cerrar «${gym.name}»?`,
-              'Nadie de ese box podrá usar la app. Sus datos se conservan y puedes volver a abrirlo.', 'Cerrar box', () => setActive(false))} />
+              'Nadie de ese centro podrá usar la app. Sus datos se conservan y puedes volver a abrirlo.', 'Cerrar centro', () => setActive(false))} />
         ) : (
           <Button small kind="plain" title="Volver a abrir" label={`Volver a abrir ${gym.name}`} busy={toggle.isPending} onPress={() => setActive(true)} />
         )}

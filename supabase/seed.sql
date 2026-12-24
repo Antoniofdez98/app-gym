@@ -15,9 +15,9 @@ language sql as $$
     jsonb_build_object('sub', p_id::text, 'email', p_email), now(), now());
 $$;
 
-insert into public.gyms (id, name, code) values
-  ('00000000-0000-4000-9000-000000000001', 'Box Demo', 'box-demo'),
-  ('00000000-0000-4000-9000-000000000002', 'Norte Training', 'norte');
+insert into public.gyms (id, name, code, kind) values
+  ('00000000-0000-4000-9000-000000000001', 'Box Demo', 'box-demo', 'box'),
+  ('00000000-0000-4000-9000-000000000002', 'Norte Training', 'norte', 'gym');
 
 select pg_temp.demo_user('00000000-0000-4000-a000-000000000009', 'plataforma@demo.test', 'Pau Plataforma');
 insert into public.platform_admins values ('00000000-0000-4000-a000-000000000009');

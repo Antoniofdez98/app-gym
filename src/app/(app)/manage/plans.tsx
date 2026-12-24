@@ -61,7 +61,7 @@ function ClassesField({ value, onChange }: { value: string[] | null; onChange: (
       <Choice label="Actividades" value={value === null} onChange={(all) => onChange(all ? null : types.map((t) => t.id))}
         options={[{ value: true, label: 'Todas' }, { value: false, label: 'Solo algunas' }]} />
       {value && (
-        <Toggles label="Incluye" hint="Quita, por ejemplo, el open box si esta tarifa no lo lleva."
+        <Toggles label="Incluye" hint="Quita las que esta tarifa no lleve."
           options={types.map((t) => ({ value: t.id, label: t.name }))} value={value} onChange={onChange} />
       )}
     </>

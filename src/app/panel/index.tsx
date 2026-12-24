@@ -26,8 +26,8 @@ export default function Panel() {
         main={(
           <>
             {broken && <Errors status={status.data!.status} />}
-            <Section title="Uso por box">
-              <QueryState query={usage} empty="Todavía no hay ningún box dado de alta." />
+            <Section title="Uso por centro">
+              <QueryState query={usage} empty="Todavía no hay ningún centro dado de alta." />
               {usage.data?.map((g) => <Usage key={g.gym_id} gym={g} />)}
             </Section>
             {status.data && !broken && <Errors status={status.data.status} />}
@@ -159,7 +159,7 @@ function Usage({ gym }: { gym: GymUsage }) {
         {[
           gym.last_activity ? `Última reserva ${ago(gym.last_activity)}.` : 'Todavía no hay reservas.',
           gym.pending > 0 && `${plural(gym.pending, 'alta', 'altas')} por aceptar.`,
-          `${plural(gym.results, 'resultado', 'resultados')} de WOD en 7 días.`,
+          `${plural(gym.results, 'resultado', 'resultados')} de entrenamientos en 7 días.`,
         ].filter(Boolean).join(' ')}
       </Txt>
     </Card>

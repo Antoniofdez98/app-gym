@@ -1,9 +1,10 @@
 /** Catálogo de ejercicios del generador de plannings. */
 
-export type Modality = 'crossfit' | 'hyrox' | 'functional' | 'gym' | 'calisthenics';
+export type Modality = 'barre' | 'mat' | 'reformer' | 'crossfit' | 'hyrox' | 'functional' | 'gym' | 'calisthenics';
 export type Muscle = 'quads' | 'posterior' | 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'core' | 'cardio';
-export type Gear = 'barbell' | 'dumbbell' | 'kettlebell' | 'rig' | 'box' | 'cardio' | 'machines' | 'sled' | 'ball';
-export type BlockKind = 'warmup' | 'skill' | 'strength' | 'accessory' | 'wod' | 'core' | 'cooldown';
+export type Gear = 'barbell' | 'dumbbell' | 'kettlebell' | 'rig' | 'box' | 'cardio' | 'machines' | 'sled' | 'ball'
+  | 'light' | 'ring' | 'softball' | 'band';
+export type BlockKind = 'warmup' | 'skill' | 'strength' | 'accessory' | 'wod' | 'arms' | 'legs' | 'glutes' | 'core' | 'cooldown';
 export type Level = 1 | 2 | 3;
 
 export type Exercise = {
@@ -24,13 +25,17 @@ export type Exercise = {
   seconds: number;
   /** Peso del WOD en kg, hombre/mujer, para cada nivel. */
   loads?: [string, string, string];
+  /** Lo que acompaña a las repeticiones en barre y pilates: «por lado», «carga ligera»… */
+  cue?: string;
 };
 
 const MODALITIES: Record<string, Modality> = {
   C: 'crossfit', H: 'hyrox', F: 'functional', G: 'gym', K: 'calisthenics',
+  B: 'barre', P: 'mat', R: 'reformer',
 };
 const BLOCKS: Record<string, BlockKind> = {
   w: 'warmup', k: 'skill', s: 'strength', a: 'accessory', m: 'wod', c: 'core', t: 'cooldown',
+  b: 'arms', l: 'legs', g: 'glutes',
 };
 
 function row(
@@ -53,8 +58,17 @@ function row(
   };
 }
 
-// Modalidades: C crossfit, H hyrox, F funcional, G gimnasio, K calistenia.
-// Bloques: w calentamiento, k técnica, s fuerza, a accesorios, m WOD, c core, t vuelta a la calma.
+/** Un ejercicio de barre o pilates. Con «por lado» se tarda el doble. */
+function studio(
+  name: string, modalities: string, blocks: string, muscles: string, levels: string, amount: string, cue = '', gear: Gear | null = null,
+): Exercise {
+  const hold = amount.endsWith('s') ? parseInt(amount, 10) : 40;
+  return { ...row(name, modalities, blocks, muscles, gear, levels, amount, (hold + 10) * (cue.includes('por lado') ? 2 : 1)), cue };
+}
+
+// Modalidades: C crossfit, H hyrox, F funcional, G gimnasio, K calistenia, B barre, P pilates suelo, R pilates reformer.
+// Bloques: w calentamiento, k técnica, s fuerza, a accesorios, m WOD, c core, t vuelta a la calma;
+// en barre y pilates, además, b brazos y espalda, l piernas y g glúteo.
 // Niveles: de 1 (principiante) a 3 (avanzado), mínimo y máximo.
 export const exercises: Exercise[] = [
   // --- Pierna: cuádriceps
@@ -233,18 +247,166 @@ export const exercises: Exercise[] = [
   row('Sentadilla profunda mantenida', 'CFHKG', 'w', 'quads posterior', null, '13', '30s'),
   row('Balanceos de pierna', 'CHFKG', 'w', 'posterior quads', null, '13', '12'),
   row('Movilidad de muñeca', 'KC', 'w', 'biceps triceps shoulders', null, '13', '30s'),
-  row('Gato-vaca', 'CFHKG', 'wt', 'core back', null, '13', '10'),
+  row('Gato-vaca', 'CFHKGPB', 'wt', 'core back', null, '13', '10'),
 
   // --- Estiramientos
-  row('Estiramiento de cuádriceps', 'CFHKG', 't', 'quads cardio', null, '13', '40s'),
-  row('Estiramiento de flexor de cadera', 'CFHKG', 't', 'quads posterior', null, '13', '40s'),
-  row('Estiramiento de isquios', 'CFHKG', 't', 'posterior cardio', null, '13', '40s'),
-  row('Postura de la paloma', 'CFHKG', 't', 'posterior', null, '13', '40s'),
-  row('Estiramiento de gemelo', 'CFHKG', 't', 'cardio posterior', null, '13', '40s'),
-  row('Estiramiento de pecho en la pared', 'CFHKG', 't', 'chest shoulders biceps', null, '13', '40s'),
-  row('Estiramiento de hombro cruzado', 'CFHKG', 't', 'shoulders', null, '13', '40s'),
-  row('Estiramiento de tríceps', 'CFHKG', 't', 'triceps back', null, '13', '40s'),
-  row('Postura del niño', 'CFHKG', 't', 'back shoulders', null, '13', '60s'),
-  row('Cobra', 'CFHKG', 't', 'core', null, '13', '40s'),
-  row('Torsión tumbado', 'CFHKG', 't', 'core back', null, '13', '40s'),
+  row('Estiramiento de cuádriceps', 'CFHKGPBR', 't', 'quads cardio', null, '13', '40s'),
+  row('Estiramiento de flexor de cadera', 'CFHKGPBR', 't', 'quads posterior', null, '13', '40s'),
+  row('Estiramiento de isquios', 'CFHKGPBR', 't', 'posterior cardio', null, '13', '40s'),
+  row('Postura de la paloma', 'CFHKGPBR', 't', 'posterior', null, '13', '40s'),
+  row('Estiramiento de gemelo', 'CFHKGBR', 't', 'cardio posterior', null, '13', '40s'),
+  row('Estiramiento de pecho en la pared', 'CFHKGPBR', 't', 'chest shoulders biceps', null, '13', '40s'),
+  row('Estiramiento de hombro cruzado', 'CFHKGPBR', 't', 'shoulders', null, '13', '40s'),
+  row('Estiramiento de tríceps', 'CFHKGB', 't', 'triceps back', null, '13', '40s'),
+  row('Postura del niño', 'CFHKGPBR', 't', 'back shoulders', null, '13', '60s'),
+  row('Cobra', 'CFHKGPB', 't', 'core', null, '13', '40s'),
+  row('Torsión tumbado', 'CFHKGPBR', 't', 'core back', null, '13', '40s'),
+
+  // --- Barre y pilates: calentamiento
+  studio('Respiración lateral costal', 'P', 'w', 'core', '13', '8'),
+  studio('Inclinación pélvica', 'PB', 'w', 'core', '12', '10'),
+  studio('Puente articulado', 'PB', 'w', 'posterior core', '13', '8'),
+  studio('Rodar hacia abajo de pie', 'PBR', 'w', 'back posterior', '13', '5'),
+  studio('Círculos de brazos tumbado', 'P', 'w', 'shoulders', '13', '8'),
+  studio('Rotación de tronco sentado', 'P', 'w', 'core back', '13', '10'),
+  studio('Inclinación lateral de pie', 'BP', 'w', 'core back', '13', '8', 'por lado'),
+  studio('Marcha en el sitio moviendo los brazos', 'B', 'w', 'cardio shoulders', '13', '60s'),
+  studio('Pliés suaves en segunda posición', 'B', 'w', 'quads', '13', '12'),
+  studio('Elevaciones de rodilla en la barra', 'B', 'w', 'quads core', '13', '20'),
+  studio('Balanceo de pierna en la barra', 'B', 'w', 'posterior quads', '13', '10', 'por lado'),
+  studio('Trabajo de pies con los talones', 'R', 'w', 'posterior quads', '13', '10', 'carga media-alta'),
+  studio('Trabajo de pies con las puntas en V', 'R', 'w', 'quads', '13', '10', 'carga media-alta'),
+  studio('Trabajo de pies en paralelo', 'R', 'w', 'quads posterior', '13', '10', 'carga media-alta'),
+  studio('Trabajo de pies en segunda posición', 'R', 'w', 'quads posterior', '13', '10', 'carga media-alta'),
+  studio('Correr en el sitio en el reformer', 'R', 'w', 'quads cardio', '13', '30', 'carga media-alta'),
+
+  // --- Barre y pilates: brazos y espalda
+  studio('Natación (swimming)', 'PB', 'b', 'back posterior', '13', '40s'),
+  studio('Cisne (swan)', 'P', 'b', 'back', '23', '8'),
+  studio('Preparación del cisne', 'P', 'b', 'back', '12', '10'),
+  studio('Dardo (dart)', 'P', 'b', 'back', '13', '10'),
+  studio('Apertura en T boca abajo', 'PB', 'b', 'back shoulders', '13', '12'),
+  studio('Flexiones de pilates', 'P', 'b', 'chest triceps', '23', '8'),
+  studio('Flexiones con las rodillas apoyadas', 'PB', 'b', 'chest triceps', '12', '10'),
+  studio('Fondos de tríceps sentado', 'PB', 'b', 'triceps', '13', '12'),
+  studio('Plancha inversa', 'P', 'b', 'shoulders posterior', '23', '25s'),
+  studio('Apretar el aro delante del pecho', 'P', 'b', 'chest', '13', '16', '', 'ring'),
+  studio('Apretar el aro por encima de la cabeza', 'P', 'b', 'shoulders', '13', '12', '', 'ring'),
+  studio('Remo sentado con banda', 'PB', 'b', 'back biceps', '13', '14', '', 'band'),
+  studio('Bíceps con banda', 'PB', 'b', 'biceps', '13', '16', '', 'band'),
+  studio('Apertura de brazos con banda', 'PB', 'b', 'shoulders back', '13', '14', '', 'band'),
+  studio('Bíceps con pesas ligeras', 'B', 'b', 'biceps', '13', '16', 'y 20 pulsos', 'light'),
+  studio('Elevaciones laterales con pesas ligeras', 'B', 'b', 'shoulders', '13', '14', 'y 10 pulsos', 'light'),
+  studio('Press de hombro con pesas ligeras', 'B', 'b', 'shoulders triceps', '13', '16', '', 'light'),
+  studio('Patada de tríceps con pesas ligeras', 'B', 'b', 'triceps', '13', '16', 'y 20 pulsos', 'light'),
+  studio('Remo inclinado con pesas ligeras', 'B', 'b', 'back biceps', '13', '16', '', 'light'),
+  studio('Rotación externa con pesas ligeras', 'B', 'b', 'shoulders back', '13', '14', '', 'light'),
+  studio('Flexiones en la barra', 'B', 'b', 'chest triceps', '13', '12'),
+  studio('Pulsos con los brazos en cruz', 'B', 'b', 'shoulders', '13', '40s'),
+  studio('Flexiones de tríceps en la barra', 'B', 'b', 'triceps chest', '23', '10'),
+  studio('Brazos con correas, tumbado', 'R', 'b', 'back', '13', '10', 'carga ligera'),
+  studio('Círculos de brazos con correas', 'R', 'b', 'shoulders back', '13', '8', 'carga ligera'),
+  studio('Tríceps con correas, tumbado', 'R', 'b', 'triceps', '13', '10', 'carga ligera'),
+  studio('Remo sentado con correas', 'R', 'b', 'back biceps', '13', '10', 'carga ligera'),
+  studio('Bíceps sentado con correas', 'R', 'b', 'biceps', '13', '10', 'carga ligera'),
+  studio('Abrazar el árbol (hug a tree)', 'R', 'b', 'chest shoulders', '13', '10', 'carga ligera'),
+  studio('Saludo (salute)', 'R', 'b', 'shoulders triceps', '23', '8', 'carga ligera'),
+  studio('Tirar de las correas boca abajo', 'R', 'b', 'back', '23', '8', 'carga ligera'),
+  studio('Press de pecho de rodillas', 'R', 'b', 'chest triceps', '23', '8', 'carga ligera'),
+
+  // --- Barre y pilates: piernas
+  studio('Patada frontal tumbado de lado (side kick)', 'P', 'l', 'posterior quads', '13', '12', 'por lado'),
+  studio('Círculos con una pierna', 'P', 'l', 'quads core', '13', '8', 'por lado, en cada sentido'),
+  studio('Elevación de la pierna de abajo', 'PB', 'l', 'quads', '13', '15', 'por lado'),
+  studio('Bicicleta tumbado de lado', 'P', 'l', 'quads posterior', '23', '10', 'por lado'),
+  studio('Sentadilla con los brazos al frente', 'PB', 'l', 'quads', '13', '15'),
+  studio('Elevación de talones', 'P', 'l', 'quads', '13', '20'),
+  studio('Equilibrio a una pierna con extensión', 'P', 'l', 'quads core', '23', '8', 'por lado'),
+  studio('Cuadrupedia con las rodillas en el aire', 'P', 'l', 'quads core', '13', '30s'),
+  studio('Apretar el aro entre los muslos', 'P', 'l', 'quads', '13', '20', '', 'ring'),
+  studio('Prensa de pierna con banda', 'P', 'l', 'quads posterior', '13', '12', 'por lado', 'band'),
+  studio('Plié en primera posición', 'B', 'l', 'quads', '13', '16', 'y 20 pulsos'),
+  studio('Plié en segunda posición', 'B', 'l', 'quads posterior', '13', '16', 'y 20 pulsos'),
+  studio('Plié con los talones elevados', 'B', 'l', 'quads', '23', '16', 'y 20 pulsos'),
+  studio('Relevés en la barra', 'B', 'l', 'quads', '13', '20'),
+  studio('Silla en la barra', 'B', 'l', 'quads', '13', '40s'),
+  studio('Muslos en paralelo en la barra', 'B', 'l', 'quads', '13', '16', 'y 20 pulsos'),
+  studio('Zancada atrás en la barra', 'B', 'l', 'quads posterior', '13', '12', 'por lado'),
+  studio('Inclinación atrás de rodillas', 'B', 'l', 'quads', '23', '10'),
+  studio('Battement al frente en la barra', 'B', 'l', 'quads core', '23', '12', 'por lado'),
+  studio('Plié apretando la pelota entre los muslos', 'B', 'l', 'quads', '13', '16', 'y 20 pulsos', 'softball'),
+  studio('Prensa a una pierna', 'R', 'l', 'quads', '13', '10', 'por lado, carga media'),
+  studio('Ranas con los pies en las correas', 'R', 'l', 'quads posterior', '13', '10', 'carga media'),
+  studio('Círculos con los pies en las correas', 'R', 'l', 'quads posterior', '13', '8', 'carga media'),
+  studio('Zancada en el reformer (scooter)', 'R', 'l', 'quads posterior', '13', '12', 'por lado, carga media'),
+  studio('Elevación de talones en la barra de pies', 'R', 'l', 'quads', '13', '15', 'carga media-alta'),
+  studio('Sentadilla lateral en la plataforma', 'R', 'l', 'quads posterior', '12', '10', 'por lado, carga ligera'),
+  studio('Patinador de pie', 'R', 'l', 'quads posterior', '23', '10', 'por lado, carga ligera'),
+  studio('Aductores de pie en el carro', 'R', 'l', 'quads', '23', '10', 'por lado, carga ligera'),
+
+  // --- Barre y pilates: glúteo
+  studio('Puente de hombros', 'PB', 'g', 'posterior', '13', '12'),
+  studio('Puente con una pierna elevada', 'P', 'g', 'posterior', '23', '8', 'por lado'),
+  studio('Almeja', 'PB', 'g', 'posterior', '12', '15', 'por lado'),
+  studio('Elevación de pierna tumbado de lado', 'PB', 'g', 'posterior quads', '13', '15', 'por lado'),
+  studio('Patada de glúteo en cuadrupedia', 'PB', 'g', 'posterior', '13', '15', 'por lado'),
+  studio('Hidrante', 'PB', 'g', 'posterior', '13', '12', 'por lado'),
+  studio('Patada con una pierna boca abajo', 'P', 'g', 'posterior back', '13', '10', 'por lado'),
+  studio('Patada con dos piernas boca abajo', 'P', 'g', 'posterior back', '23', '6', 'por lado'),
+  studio('Elevación de piernas boca abajo', 'PB', 'g', 'posterior', '13', '15'),
+  studio('Almeja con banda', 'PB', 'g', 'posterior', '13', '15', 'por lado', 'band'),
+  studio('Puente apretando la pelota', 'PB', 'g', 'posterior', '13', '15', '', 'softball'),
+  studio('Arabesque en la barra', 'B', 'g', 'posterior', '13', '16', 'por lado y 20 pulsos'),
+  studio('Elevación lateral de pierna en la barra', 'B', 'g', 'posterior', '13', '16', 'por lado y 20 pulsos'),
+  studio('Extensión de cadera inclinado en la barra', 'B', 'g', 'posterior', '13', '16', 'por lado'),
+  studio('Attitude atrás en la barra', 'B', 'g', 'posterior', '23', '12', 'por lado y 20 pulsos'),
+  studio('Rond de jambe en la barra', 'B', 'g', 'posterior quads', '23', '10', 'por lado'),
+  studio('Glúteo con la pelota detrás de la rodilla', 'B', 'g', 'posterior', '13', '16', 'por lado', 'softball'),
+  studio('Extensión atrás con banda en la barra', 'B', 'g', 'posterior', '13', '14', 'por lado', 'band'),
+  studio('Puente en la barra de pies', 'R', 'g', 'posterior', '13', '10', 'carga media'),
+  studio('Puente a una pierna en el reformer', 'R', 'g', 'posterior', '23', '8', 'por lado, carga media'),
+  studio('Puente desplazando el carro', 'R', 'g', 'posterior', '23', '8', 'carga media'),
+  studio('Patada de glúteo de rodillas en el reformer', 'R', 'g', 'posterior', '13', '12', 'por lado, carga ligera'),
+  studio('Bajar y subir las piernas con correas', 'R', 'g', 'posterior', '13', '10', 'carga media'),
+  studio('Apertura lateral con correa, tumbado de lado', 'R', 'g', 'posterior', '13', '12', 'por lado, carga ligera'),
+  studio('Extensión de cadera de pie con correa', 'R', 'g', 'posterior', '13', '12', 'por lado, carga ligera'),
+
+  // --- Barre y pilates: abdomen y centro
+  studio('El cien (hundred)', 'P', 'c', 'core', '23', '60s'),
+  studio('Roll up', 'P', 'c', 'core', '23', '8'),
+  studio('Medio roll back', 'PB', 'c', 'core', '12', '10'),
+  studio('Estiramiento de una pierna (single leg stretch)', 'PB', 'c', 'core', '13', '16'),
+  studio('Estiramiento de dos piernas (double leg stretch)', 'P', 'c', 'core', '23', '10'),
+  studio('Criss-cross', 'PB', 'c', 'core', '23', '16'),
+  studio('Teaser', 'P', 'c', 'core', '33', '6'),
+  studio('Preparación del teaser', 'P', 'c', 'core', '12', '8'),
+  studio('Rodar como una pelota', 'P', 'c', 'core', '23', '8'),
+  studio('Toques de puntas tumbado', 'PB', 'c', 'core', '12', '16'),
+  studio('Elevación de cabeza y pecho', 'PB', 'c', 'core', '12', '12'),
+  studio('Bajar y subir las piernas', 'PB', 'c', 'core', '23', '10'),
+  studio('Plancha sobre los antebrazos', 'PB', 'c', 'core', '13', '40s'),
+  studio('Plancha lateral con la rodilla apoyada', 'PB', 'c', 'core', '12', '25s', 'por lado'),
+  studio('Curva en C sentado', 'B', 'c', 'core', '13', '30s'),
+  studio('Pulsos de abdomen en curva en C', 'B', 'c', 'core', '13', '20'),
+  studio('Elevación de pecho apretando el aro', 'P', 'c', 'core', '13', '12', '', 'ring'),
+  studio('Abdomen con la pelota en la zona lumbar', 'BP', 'c', 'core', '13', '15', '', 'softball'),
+  studio('Pasar la pelota de manos a pies', 'BP', 'c', 'core', '23', '10', '', 'softball'),
+  studio('El cien en el reformer', 'R', 'c', 'core', '23', '60s', 'carga media'),
+  studio('Coordinación (coordination)', 'R', 'c', 'core', '23', '8', 'carga media'),
+  studio('Elevación de pecho con correas', 'R', 'c', 'core', '13', '10', 'carga ligera'),
+  studio('Toques de puntas con los brazos en las correas', 'R', 'c', 'core', '12', '12', 'carga ligera'),
+  studio('Rodillas al pecho sobre el carro (knee stretch)', 'R', 'c', 'core quads', '13', '12', 'carga media'),
+  studio('Elefante', 'R', 'c', 'core posterior', '13', '10', 'carga media'),
+  studio('Plancha de rodillas en el reformer', 'R', 'c', 'core', '12', '8', 'carga media'),
+  studio('Plancha larga (long stretch)', 'R', 'c', 'core shoulders', '23', '8', 'carga media'),
+  studio('Espalda redonda sobre el cajón (short box)', 'R', 'c', 'core', '13', '8'),
+  studio('Giro sobre el cajón (short box)', 'R', 'c', 'core', '23', '8', 'por lado'),
+  studio('Pica en el reformer', 'R', 'c', 'core', '33', '8', 'carga ligera'),
+
+  // --- Barre y pilates: estiramientos
+  studio('Sirena (mermaid)', 'PB', 't', 'core back', '13', '40s', 'por lado'),
+  studio('Estiramiento de pierna en la barra', 'B', 't', 'posterior', '13', '40s', 'por lado'),
+  studio('Sirena en el reformer', 'R', 't', 'core back', '13', '40s', 'por lado, carga ligera'),
+  studio('Estiramiento de flexor de cadera en el reformer', 'R', 't', 'quads posterior', '13', '40s', 'por lado, carga ligera'),
+  studio('Estiramiento de isquios con correa', 'R', 't', 'posterior', '13', '40s', 'por lado'),
 ];

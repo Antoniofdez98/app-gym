@@ -1,6 +1,6 @@
 # Barzen
 
-App para gestionar boxes y gimnasios: reservas de clases con lista de espera, socios y tarifas, y WOD con ranking. Un solo código para web, Android e iOS.
+App para gestionar boxes, gimnasios y estudios de barre y pilates: reservas de clases con lista de espera, socios y tarifas, y las sesiones de cada día. Un solo código para web, Android e iOS.
 
 - **App:** [Expo](https://expo.dev) (React Native) con Expo Router, en `src/`.
 - **Servidor:** [Supabase](https://supabase.com) (Postgres y cuentas de usuario), en `supabase/`.
@@ -19,7 +19,8 @@ App para gestionar boxes y gimnasios: reservas de clases con lista de espera, so
 
 Una misma instalación sirve a muchos gimnasios. Cada uno tiene sus socios, tarifas, clases, WOD y ajustes, y no ve nada de los demás. Una persona puede estar en varios con la misma cuenta.
 
-- **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los boxes», con el correo de quien lo administrará, y le envía el enlace de invitación que aparece. El enlace sirve una vez, durante 7 días y solo con ese correo; se puede retirar o cambiar por otro. Quien lleva la plataforma no ve los datos de los socios, salvo que se invite como administrador de un gimnasio; esa invitación queda a la vista del gimnasio en Ajustes, «Cambios de administración».
+- **Tipo de centro** (box, gimnasio o estudio): se elige al darlo de alta y se cambia en Ajustes. Decide los nombres («WOD», «Entreno» o «Sesión»), las actividades ya hechas del horario, además de «Otra» para escribir cualquiera, y los tipos de entrenamiento que Planning ofrece primero. En un estudio no hay ranking ni marcas.
+- **Dar de alta un gimnasio:** quien lleva la plataforma lo crea en Perfil, «Gestionar los centros», con el correo de quien lo administrará, y le envía el enlace de invitación que aparece. El enlace sirve una vez, durante 7 días y solo con ese correo; se puede retirar o cambiar por otro. Quien lleva la plataforma no ve los datos de los socios, salvo que se invite como administrador de un gimnasio; esa invitación queda a la vista del gimnasio en Ajustes, «Cambios de administración».
 - **Unirse como socio:** con el código del gimnasio o su enlace, `https://tu-web/join/<código>`. El gimnasio acepta cada alta.
 - **Traer los socios de otro programa** (WodBuster o cualquiera): en Socios, «Importar», con un Excel (.xlsx), un CSV o la lista copiada y pegada. Las columnas se reconocen solas y se pueden corregir. No crea cuentas ni manda correos: cada persona se registra con ese mismo correo y, al entrar con el enlace del correo que recibe, pasa sin esperar y con la tarifa que tenía. Si la confirmación por correo está desactivada, hay que aceptar su alta. Lo que nadie usa se borra a los 90 días. Falta probarlo con un archivo real de WodBuster.
 - **Datos personales:** el correo y el teléfono de un socio solo los ven esa persona y la administración de su gimnasio. Los entrenadores ven el nombre.
@@ -111,13 +112,13 @@ En `/panel`, solo para quien lleva la plataforma:
 
 El panel está dentro de la propia web: si la web se cae, no se puede abrir, pero al volver enseña cuándo y cuánto falló.
 
-## Página para otros boxes
+## Página para otros centros
 
 `landing/` es la página que presenta la app a otros gimnasios, con el generador funcionando y un formulario de contacto. No es una pantalla de Expo Router: es HTML ya escrito, para que cargue rápido y la lean los buscadores y las vistas previas de los enlaces.
 
 - **Verla:** `npm run landing:preview` la deja en `dist-landing/`, con un responsable de ejemplo y sin enviar nada. Sírvela con `python3 -m http.server -d dist-landing` y abre `/boxes.html`.
 - **Publicarla:** `npm run build:web` la añade a `dist/` solo si están el responsable y el correo (`LANDING_…` en `.env.example`). Sin ellos, la web sale sin la página. Si faltan el NIF y la dirección, el aviso legal dice que están pendientes: la ley los exige, así que complétalos cuanto antes con `LANDING_OWNER_DETAILS`. Para cambiar cualquiera de estos datos basta con volver a compilar y desplegar.
-- **Solicitudes:** llegan a `contact_requests` y solo las ve quien lleva la plataforma, en Perfil, «Gestionar los boxes». La app no avisa por correo ni al móvil: Perfil muestra cuántas hay sin responder. Se borran al año, como dice el texto de privacidad. Si cambias el plazo o la región del servidor, cambia también ese texto.
+- **Solicitudes:** llegan a `contact_requests` y solo las ve quien lleva la plataforma, en Perfil, «Gestionar los centros». La app no avisa por correo ni al móvil: Perfil muestra cuántas hay sin responder. Se borran al año, como dice el texto de privacidad. Si cambias el plazo o la región del servidor, cambia también ese texto.
 - **Vista previa al enviar el enlace:** `landing/share.png`, y `public/share.png` para la app. Son de 1200 × 630.
 - **Imágenes (`landing/img/`):** son todas capturas de la app con datos inventados: rehazlas si la app cambia de aspecto. Los fondos son los colores y el disco de la marca, en `styles.css`.
 - **Lo que dice tiene que ser verdad:** las apps de las tiendas, los avisos y el cobro online salen como «en preparación», y no hay precio. Cámbialo en `landing/index.html` cuando deje de ser así.
@@ -183,7 +184,7 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
 4. **Web.** `npm run build:web` genera `dist/`, que sirve cualquier alojamiento estático. Tiene que devolver `index.html` en las rutas que no existan y mandar las cabeceras de seguridad. En Netlify y Cloudflare Pages ya lo hacen `public/_redirects` y `public/_headers`; en otro alojamiento hay que copiarlas a su configuración. Si tu Supabase usa un dominio propio, cámbialo en `_headers`. En EAS Hosting (`npx eas-cli deploy --prod`) las rutas funcionan, pero no se aplican esas cabeceras: sirve para probar, no para la versión definitiva. La política de contenido (CSP) sí vale en cualquier alojamiento, porque `scripts/finish-web.mjs` la copia dentro de cada página al compilar; las demás cabeceras, no. Con `EXPO_PUBLIC_WEB_URL` ese paso completa también la vista previa de los enlaces y escribe `sitemap.xml`. `asyncRoutes` está desactivado en `app.json` porque ese alojamiento no sirve los archivos con corchetes en el nombre. Necesita las variables de `.env.example`.
 
-   La página para vender la app a otros boxes va en la misma web, en `/boxes`, y solo se publica si defines `LANDING_OWNER` y `LANDING_EMAIL`, de `.env.example`. Mira «Página para otros boxes».
+   La página para vender la app a otros centros va en la misma web, en `/boxes`, y solo se publica si defines `LANDING_OWNER` y `LANDING_EMAIL`, de `.env.example`. Mira «Página para otros centros».
 
 5. **Android e iOS.** Con una cuenta de Expo, más las de Google Play y Apple Developer. Las variables de `.env.example` se definen en EAS (`npx eas-cli env:create`).
 

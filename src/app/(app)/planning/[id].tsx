@@ -6,7 +6,7 @@ import { PublishPlan } from '@/components/publish-plan';
 import { Button, Card, confirm, Empty, ErrorNotice, IconButton, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
-  focusText, levelLabel, modalityLabel, rerollBlock, sessionMinutes, swapItem, type Block, type PlanSession,
+  focusText, levelLabel, modalityLabel, rerollBlock, sessionMinutes, studioModalities, swapItem, type Block, type PlanSession,
 } from '@/lib/planner/generate';
 import { api, useAction, useWorkoutPlan, type WorkoutPlan } from '@/lib/queries';
 
@@ -39,7 +39,9 @@ function Plan({ plan }: { plan: WorkoutPlan }) {
       <View style={{ gap: 4 }}>
         <Txt variant="display">{`${modalityLabel[options.modality]}: ${focusText(options.focus).toLowerCase()}`}</Txt>
         <Txt variant="small" tone="muted">
-          {`Nivel ${levelLabel[options.level].toLowerCase()}. Los pesos son orientativos, hombre/mujer: ajústalos y pregunta en el box si tienes alguna molestia.`}
+          {`Nivel ${levelLabel[options.level].toLowerCase()}. ${studioModalities.includes(options.modality)
+            ? 'Adapta cada ejercicio a quien lo hace, sobre todo con embarazo, lesiones u osteoporosis.'
+            : 'Los pesos son orientativos, hombre/mujer: ajústalos y pregunta a tu entrenador o entrenadora si tienes alguna molestia.'}`}
         </Txt>
       </View>
       <ErrorNotice error={save.error ?? remove.error} />
@@ -56,7 +58,7 @@ function Plan({ plan }: { plan: WorkoutPlan }) {
       ))}
       {isStaff && plan.profile_id === profile?.id && <PublishPlan options={options} sessions={sessions} />}
       <Button kind="danger" title="Borrar planning" busy={remove.isPending}
-        onPress={() => confirm('¿Borrar este planning?', 'Lo que ya hayas publicado como WOD se queda.', 'Borrar',
+        onPress={() => confirm('¿Borrar este planning?', 'Lo que ya hayas publicado se queda.', 'Borrar',
           // Con mutateAsync porque esta parte se desmonta al borrarse, y `onSuccess` no llegaría a llamarse.
           () => remove.mutateAsync(id).then(close, () => {}))} />
     </>
