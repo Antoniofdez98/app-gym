@@ -8,7 +8,7 @@ import { useAuth, useGym } from '@/lib/auth';
 import { longDay, plural, today } from '@/lib/format';
 import type { Level, Modality } from '@/lib/planner/exercises';
 import {
-  blockLabel, blocksFor, focusesFor, focusLabel, focusText, formatLabel, gearFor, gearLabel, generatePlan, levelLabel, modalityLabel, presets,
+  blockName, blocksFor, focusesFor, focusLabel, focusText, formatLabel, gearFor, gearLabel, generatePlan, levelLabel, modalityLabel, presets,
   type Focus, type PlanOptions,
 } from '@/lib/planner/generate';
 import { api, useAction, useWorkoutPlans } from '@/lib/queries';
@@ -80,9 +80,9 @@ function PlanningForm() {
           <>
             {essentials}
             {/* Vienen ya elegidos según el tipo: casi nadie necesita tocarlos. */}
-            <Disclosure title={blocks.includes('wod') ? 'Bloques, formato y material' : 'Bloques y material'} detail={blocks.map((block) => blockLabel[block]).join(', ')}>
+            <Disclosure title={blocks.includes('wod') ? 'Bloques, formato y material' : 'Bloques y material'} detail={blocks.map((block) => blockName(block, modality)).join(', ')}>
               <Toggles label="Qué quieres que lleve" value={blocks} onChange={(value) => set({ blocks: value })}
-                options={blocksFor(modality).map((value) => ({ value, label: blockLabel[value] }))} />
+                options={blocksFor(modality).map((value) => ({ value, label: blockName(value, modality) }))} />
               {blocks.includes('wod') && (
                 <Choice label="Formato del WOD" value={format} options={choices(formatLabel)} onChange={(value) => set({ format: value })} />
               )}

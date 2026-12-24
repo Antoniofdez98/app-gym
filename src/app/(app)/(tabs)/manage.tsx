@@ -95,7 +95,7 @@ function Pending() {
           )}
           {short(ending).map((m) => (
             <Row key={`e${m.profile_id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.profile_id } }} left={<Badge tone="muted" />}
-              title={m.full_name} detail={`Su tarifa termina el ${longDay(m.ends_on, now).toLowerCase()}`} />
+              title={m.full_name} detail={`Su tarifa termina ${whenText(m.ends_on, now)}`} />
           ))}
         </List>
       )}
@@ -104,6 +104,12 @@ function Pending() {
       )}
     </Section>
   );
+}
+
+/** «hoy», «mañana» o «el lunes 28 de diciembre». */
+function whenText(day: string, now: string) {
+  const text = longDay(day, now).toLowerCase();
+  return text.includes(' ') ? `el ${text}` : text;
 }
 
 const names = (all: string[]) => (all.length > 3 ? `${all.slice(0, 3).join(', ')} y ${all.length - 3} más` : listText(all));
