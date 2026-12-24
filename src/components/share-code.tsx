@@ -5,19 +5,24 @@ import { webUrl } from '@/lib/supabase';
 
 import { Button, Notice, styles, toast, Txt } from './ui';
 
-/** Lo que se hace siempre con un enlace: copiarlo o mandarlo. */
-function SendLink({ link, message }: { link: string; message: string }) {
+/** Lo que se hace siempre con un enlace: copiarlo o mandarlo. Con `email`, también desde el correo de quien lo envía. */
+function SendLink({ link, message, email }: { link: string; message: string; email?: { to: string; subject: string } }) {
+  const text = encodeURIComponent(`${message} ${link}`);
   return (
     <View style={styles.wrap}>
       <Button small title="Copiar enlace" onPress={async () => { await setStringAsync(link); toast('Enlace copiado'); }} />
       <Button small kind="secondary" title="Enviar por WhatsApp"
-        onPress={() => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(`${message} ${link}`)}`)} />
+        onPress={() => Linking.openURL(`https://wa.me/?text=${text}`)} />
+      {email && (
+        <Button small kind="secondary" title="Enviar por correo"
+          onPress={() => Linking.openURL(`mailto:${encodeURIComponent(email.to)}?subject=${encodeURIComponent(email.subject)}&body=${text}`)} />
+      )}
     </View>
   );
 }
 
-/** Enlace para que alguien pase a administrar un gimnasio. Solo se puede ver al crearlo. */
-export function InviteLink({ email, token }: { email: string; token: string }) {
+/** Enlace de un solo uso para administrar un gimnasio o, con `gym`, para ser socio de él. Solo se puede ver al crearlo. */
+export function InviteLink({ email, token, gym }: { email: string; token: string; gym?: string }) {
   const link = `${webUrl ?? 'appgym:/'}/invite/${token}`;
   return (
     <View style={{ gap: 10 }}>
@@ -28,7 +33,9 @@ export function InviteLink({ email, token }: { email: string; token: string }) {
         {'\n'}
         <Txt variant="small">Sirve una vez, durante 7 días y solo con ese correo. Cópialo ahora: no se vuelve a mostrar.</Txt>
       </Notice>
-      <SendLink link={link} message="Ya puedes administrar tu centro en la app. Crea tu cuenta con este enlace:" />
+      {gym
+        ? <SendLink link={link} message={`Ya puedes reservar tus clases de ${gym}. Entra con este enlace, que es solo para ti:`} email={{ to: email, subject: gym }} />
+        : <SendLink link={link} message="Ya puedes administrar tu centro en la app. Crea tu cuenta con este enlace:" />}
     </View>
   );
 }

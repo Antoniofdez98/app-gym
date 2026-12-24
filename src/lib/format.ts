@@ -213,3 +213,5 @@ export function capitalize(text: string) {
 /** «a, b y c» (sin `Intl.ListFormat`, que no está en Android ni iOS). */
 export const listText = (items: string[]) =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`;
+
+export const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim());

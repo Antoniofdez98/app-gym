@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { InviteMember } from '@/components/invite-member';
 import { ShareCode } from '@/components/share-code';
 import { Avatar, Button, Choice, Disclosure, Empty, Field, List, QueryState, Row, Screen, Tag, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
@@ -24,7 +25,8 @@ export default function Members() {
   return (
     <Screen sub title="Socios" onRefresh={members.refetch}
       action={<Button small kind="secondary" title="Importar" label="Importar socios de otro programa" onPress={() => router.push('/manage/import')} />}>
-      <Disclosure key={String(alone)} title="Invitar a socios" detail="El enlace para que creen su cuenta" startOpen={alone}>
+      <InviteMember />
+      <Disclosure key={String(alone)} title="Invitar a socios" detail="Un enlace para todos. Tendrás que aceptar cada alta" startOpen={alone}>
         <ShareCode gym={gym} />
       </Disclosure>
       <View style={{ gap: 14 }}>

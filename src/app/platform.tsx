@@ -5,7 +5,7 @@ import { Button, Card, Choice, Columns, confirm, Disclosure, ErrorNotice, Field,
 import { PlatformFrame, PlatformScreen } from '@/components/platform-screen';
 import { InviteLink } from '@/components/share-code';
 import type { Tables } from '@/lib/database.types';
-import { compactDate, plural, today } from '@/lib/format';
+import { compactDate, isEmail, plural, today } from '@/lib/format';
 import { api, useAction, useContactRequests, useGyms, type GymRow } from '@/lib/queries';
 import { kindLabel, type GymKind } from '@/lib/words';
 
@@ -79,8 +79,6 @@ function RequestCard({ request: r }: { request: Tables<'contact_requests'> }) {
 /** «Box Ñandú 2» -> `box-nandu-2` */
 const toCode = (name: string) =>
   name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30).replace(/^-+|-+$/g, '');
-
-const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim());
 
 function NewGym({ startOpen }: { startOpen: boolean }) {
   const [name, setName] = useState('');

@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(102);
+select plan(104);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -39,6 +39,7 @@ values (pg_temp.id(9, 1), pg_temp.id(6, 1), pg_temp.id(2, 3), pg_temp.id(8, 1), 
 insert into workout_plans (id, profile_id, options, sessions) values
   (pg_temp.id(7, 5), pg_temp.id(2, 3), '{}', '[]'), (pg_temp.id(7, 6), pg_temp.id(2, 2), '{}', '[]');
 insert into member_imports (gym_id, email, full_name) values (pg_temp.id(5, 1), 'importada@t.test', 'Importada');
+insert into member_invites (gym_id, email, token_hash) values (pg_temp.id(5, 1), 'invitada@t.test', 'huella');
 insert into announcements (gym_id, id, title, visible_until) values (pg_temp.id(5, 1), pg_temp.id(7, 7), 'Festivo en A', current_date + 1);
 insert into personal_records (profile_id, exercise, score_type, score, day) values (pg_temp.id(2, 3), 'fran', 'time', 200, current_date);
 
@@ -61,6 +62,8 @@ select is((select count(*)::int from wods), 1, 'solo sus WOD');
 select is_empty('select * from memberships', 'ninguna tarifa contratada ajena');
 select is_empty('select * from bookings', 'ninguna reserva ajena');
 select is_empty('select * from member_imports', 'ningún socio importado por A');
+select is_empty('select id from member_invites', 'ninguna invitación de A');
+select throws_ok($$select invite_member(pg_temp.id(5, 1), 'x@t.test')$$, 'not_allowed', 'ni invita a nadie allí');
 select is_empty('select * from announcements', 'ningún aviso de A');
 select throws_ok($$select post_announcement(pg_temp.id(5, 1), 'X', '', current_date + 1)$$, 'not_allowed', 'ni publica allí');
 select throws_ok($$select remove_announcement(pg_temp.id(7, 7))$$, 'not_allowed', 'ni los borra');

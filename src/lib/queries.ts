@@ -254,6 +254,16 @@ export const useInvite = (token: string, userId?: string) =>
     queryFn: async () => (await supabase.rpc('get_invite', { p_token: token }).throwOnError()).data[0] ?? null,
   });
 
+/** Personas invitadas por su correo que aún no han entrado. */
+export const useMemberInvites = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['member_invites', gym],
+    queryFn: async () =>
+      (await supabase.from('member_invites').select('id, email, expires_at').eq('gym_id', gym).order('created_at', { ascending: false }).throwOnError()).data,
+  });
+};
+
 /** Cobros de cuentas ya borradas, sin datos de la persona. */
 export const usePastPayments = () => {
   const gym = useGym().id;
@@ -561,6 +571,9 @@ export const api = {
   addGymAdmin: async (args: Functions['add_gym_admin']['Args']) =>
     (await supabase.rpc('add_gym_admin', args).throwOnError()).data,
   revokeInvite: async (args: Functions['revoke_gym_invite']['Args']) => supabase.rpc('revoke_gym_invite', args).throwOnError(),
+  /** Devuelve el final del enlace, que no se puede volver a consultar. */
+  inviteMember: async (args: Functions['invite_member']['Args']) => (await supabase.rpc('invite_member', args).throwOnError()).data,
+  removeMemberInvite: async (id: string) => supabase.from('member_invites').delete().eq('id', id).throwOnError(),
   acceptInvite: async (token: string) => (await supabase.rpc('accept_invite', { p_token: token }).throwOnError()).data,
   clearError: async (id: string) => supabase.rpc('clear_error', { p_id: id }).throwOnError(),
   setGymActive: async (args: Functions['set_gym_active']['Args']) => supabase.rpc('set_gym_active', args).throwOnError(),
