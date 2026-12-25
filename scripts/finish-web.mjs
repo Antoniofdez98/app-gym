@@ -4,8 +4,8 @@
 //     (EAS Hosting) que no mandan esas cabeceras. Aquí el servidor va con su dirección exacta. `frame-ancestors`
 //     solo funciona como cabecera.
 //   * Completa las direcciones de las vistas previas de los enlaces, que tienen que ser absolutas.
-//   * Escribe `sitemap.xml`, si se publica la página para boxes.
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+//   * Escribe `sitemap.xml`, si se publican las páginas de `landing/`.
+import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { loadEnv } from './env.mjs';
@@ -20,7 +20,8 @@ const policy = readFileSync(join(root, 'public/_headers'), 'utf8').match(/Conten
   .replace(/connect-src [^;]+/, `connect-src 'self' ${server}`);
 
 const dist = (name) => join(root, 'dist', name);
-for (const name of ['index.html', 'boxes.html'].filter((file) => existsSync(dist(file)))) {
+const pages = readdirSync(dist('')).filter((file) => file.endsWith('.html'));
+for (const name of pages) {
   let html = readFileSync(dist(name), 'utf8')
     // Antes que nada que cargue algo: solo cuenta para lo que viene después.
     .replace(/<meta charset="utf-8"[^>]*>/, (charset) => `${charset}\n<meta http-equiv="Content-Security-Policy" content="${policy}">`);
@@ -31,8 +32,9 @@ for (const name of ['index.html', 'boxes.html'].filter((file) => existsSync(dist
   writeFileSync(dist(name), html);
 }
 if (web && existsSync(dist('boxes.html'))) {
+  const urls = pages.filter((name) => name !== 'index.html').map((name) => `<url><loc>${web}/${name.replace('.html', '')}</loc></url>`);
   writeFileSync(dist('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${web}/boxes</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>
 `);
   appendFileSync(dist('robots.txt'), `\nSitemap: ${web}/sitemap.xml\n`);
 }

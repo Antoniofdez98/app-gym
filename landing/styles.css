@@ -162,3 +162,11 @@ footer.band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32p
 footer p { color: var(--muted); }
 footer nav { margin-left: auto; }
 @media (max-width: 760px) { footer nav { margin-left: 0; } }
+
+/* Privacidad, ayuda y borrar la cuenta: texto para leer. */
+.text { padding-block: clamp(32px, 5vw, 64px); }
+.text h1 { font-size: clamp(32px, 4vw, 46px); margin-bottom: 16px; }
+.text h2 { font-size: 24px; max-width: none; margin: 40px 0 10px; }
+.text p, .text ul, .text ol { max-width: 68ch; margin: 0 0 12px; overflow-wrap: anywhere; }
+.text ul, .text ol { padding-left: 22px; }
+.text li { margin-bottom: 8px; }

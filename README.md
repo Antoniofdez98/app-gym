@@ -119,6 +119,7 @@ El panel está dentro de la propia web: si la web se cae, no se puede abrir, per
 `landing/` es la página que presenta la app a otros gimnasios, con el generador funcionando y un formulario de contacto. No es una pantalla de Expo Router: es HTML ya escrito, para que cargue rápido y la lean los buscadores y las vistas previas de los enlaces.
 
 - **Verla:** `npm run landing:preview` la deja en `dist-landing/`, con un responsable de ejemplo y sin enviar nada. Sírvela con `python3 -m http.server -d dist-landing` y abre `/boxes.html`.
+- **Las demás páginas públicas:** `landing/pages/` tiene la privacidad de la app, la ayuda y cómo borrar la cuenta. Se compilan y se publican a la vez que esta. **Si la app empieza a guardar otro dato o a usar otra empresa, cambia `privacidad.html`**, su fecha y las declaraciones de datos de las tiendas.
 - **Publicarla:** `npm run build:web` la añade a `dist/` solo si están el responsable y el correo (`LANDING_…` en `.env.example`). Sin ellos, la web sale sin la página. Si faltan el NIF y la dirección, el aviso legal dice que están pendientes: la ley los exige, así que complétalos cuanto antes con `LANDING_OWNER_DETAILS`. Para cambiar cualquiera de estos datos basta con volver a compilar y desplegar.
 - **Solicitudes:** llegan a `contact_requests` y solo las ve quien lleva la plataforma, en Perfil, «Gestionar los centros». La app no avisa por correo ni al móvil: Perfil muestra cuántas hay sin responder. Se borran al año, como dice el texto de privacidad. Si cambias el plazo o la región del servidor, cambia también ese texto.
 - **Vista previa al enviar el enlace:** `landing/share.png`, y `public/share.png` para la app. Son de 1200 × 630.
@@ -206,7 +207,9 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    Si un aviso falla, el motivo queda en los registros de Postgres, en líneas que empiezan por «avisos:».
 
-   El identificador `com.antoniofdez98.appgym` de `app.json` no se puede cambiar una vez publicada la app. Las tiendas piden también una política de privacidad.
+   El identificador `com.antoniofdez98.appgym` de `app.json` no se puede cambiar una vez publicada la app.
+
+   Lo que piden las tiendas está en la web: `/privacidad` (política de privacidad), `/ayuda` (dirección de soporte) y `/borrar-cuenta` (Google Play exige poder pedirlo sin la app). La app enlaza las dos primeras desde Perfil. En iPhone la app no se ofrece como app de iPad: añadirlo más adelante se puede (`supportsTablet`), quitarlo no. `eas submit` deja la versión de Android en la prueba interna; a producción se pasa desde Play Console.
 
 ## Comprobaciones
 

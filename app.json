@@ -8,7 +8,7 @@
     "scheme": "appgym",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.antoniofdez98.appgym",
       "config": {
         "usesNonExemptEncryption": false
@@ -25,6 +25,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "allowBackup": false,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "predictiveBackGestureEnabled": false,
       "package": "com.antoniofdez98.appgym"
     },

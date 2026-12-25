@@ -11,6 +11,7 @@ import { setAppearance, useAppearance, type AppearanceMode } from '@/lib/appeara
 import { useAuth, useGym, type Profile } from '@/lib/auth';
 import { today } from '@/lib/format';
 import { api, useAction, useMemberships, useWaitingRequests } from '@/lib/queries';
+import { webUrl } from '@/lib/supabase';
 
 const APPEARANCES: { value: AppearanceMode; label: string }[] = [
   { value: 'auto', label: 'Automática' }, { value: 'light', label: 'Clara' }, { value: 'dark', label: 'Oscura' },
@@ -74,6 +75,8 @@ function ProfileScreen({ profile }: { profile: Profile }) {
                 {isPlatformAdmin && <Row title="Gestionar los centros" detail={requests} href="/platform" />}
                 <Row title="Unirme a otro centro" href="/join" />
                 <Row title="Cambiar contraseña" href="/reset-password" />
+                <Row title="Ayuda" href={`${webUrl}/ayuda`} />
+                <Row title="Privacidad" href={`${webUrl}/privacidad`} />
               </List>
               <Button title="Cerrar sesión" kind="secondary" onPress={signOut} />
               <DeleteAccount />

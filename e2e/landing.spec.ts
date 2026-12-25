@@ -18,6 +18,21 @@ test('las páginas llevan la política de seguridad, la imagen para compartir y 
   await expect(page).toHaveTitle('Crea tu cuenta · Barzen');
 });
 
+test('las páginas que piden las tiendas se abren y dicen a quién escribir', async ({ page, request }) => {
+  for (const [path, title] of [['/privacidad', 'Privacidad de la app'], ['/ayuda', 'Ayuda'], ['/borrar-cuenta', 'Borrar tu cuenta de Barzen']]) {
+    expect(await (await request.get(path)).text()).toContain('http-equiv="Content-Security-Policy"');
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.locator('main').getByRole('link', { name: /@/ }).first()).toHaveAttribute('href', /^mailto:.+@/);
+    expect(await page.locator('body').innerText()).not.toContain('{{');
+  }
+  await page.goto('/sign-up');
+  // En otra pestaña, para no perder lo que ya se ha escrito.
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Cómo se usan tus datos' }).click();
+  await expect(await opened).toHaveURL(/\/privacidad$/);
+});
+
 test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
