@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.antoniofdez98.appgym",
+      "bundleIdentifier": "app.barzen",
       "config": {
         "usesNonExemptEncryption": false
       },

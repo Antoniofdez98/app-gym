@@ -209,7 +209,9 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    Si un aviso falla, el motivo queda en los registros de Postgres, en líneas que empiezan por «avisos:».
 
-   El identificador `com.antoniofdez98.appgym` de `app.json` no se puede cambiar una vez publicada la app.
+   El identificador de `app.json` no se puede cambiar una vez publicada la app. En iPhone es `app.barzen`; en Android sigue siendo `com.antoniofdez98.appgym` hasta tener su `google-services.json` para `app.barzen`: sin él, la compilación falla.
+
+   La primera versión de iPhone se compila desde un ordenador, con `npx testflight`: pide entrar con la cuenta de Apple y guarda la firma en Expo. El perfil `preview` compila la de iPhone para el simulador, sin cuenta de Apple.
 
    Lo que piden las tiendas está en la web: `/privacidad` (política de privacidad), `/ayuda` (dirección de soporte) y `/borrar-cuenta` (Google Play exige poder pedirlo sin la app). La app enlaza las dos primeras desde Perfil. En iPhone la app no se ofrece como app de iPad: añadirlo más adelante se puede (`supportsTablet`), quitarlo no. `eas submit` deja la versión de Android en la prueba interna; a producción se pasa desde Play Console.
 
