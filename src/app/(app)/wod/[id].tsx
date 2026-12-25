@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { onPodium, Podium } from '@/components/podium';
-import { Button, Card, Choice, Columns, confirm, Empty, ErrorNotice, Field, List, QueryState, Screen, Section, styles, Tag, toast, Txt } from '@/components/ui';
+import { Avatar, Button, Card, Choice, Columns, confirm, Empty, ErrorNotice, Field, List, QueryState, Screen, Section, styles, Tag, toast, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatScore, longDay, readScore, type ScoreType } from '@/lib/format';
 import { api, useAction, useRanking, useWod } from '@/lib/queries';
@@ -48,6 +48,7 @@ export default function Wod() {
                     {ranking.data.slice(podium.length).map((row, index) => (
                       <View key={index} style={[styles.item, { minHeight: 52 }]}>
                         <Txt variant="heading" accessibilityRole="text" tone={row.position <= 3 ? 'text' : 'muted'} style={{ width: 26 }}>{row.position}</Txt>
+                        <Avatar name={row.name} photo={row.photo} size={32} />
                         <Txt variant={row.is_me ? 'strong' : 'body'} tone={row.is_me ? 'primary' : 'text'} style={{ flex: 1 }}>
                           {row.is_me ? `${row.name} (tú)` : row.name}
                         </Txt>

@@ -317,6 +317,37 @@ test('la administración pone el logo y el color de su box', async ({ page, brow
   await expect(button(page, 'Elegir logo')).toBeVisible();
 });
 
+test('una atleta pone su foto, la ven en su centro y la administración la quita', async ({ page, browser }) => {
+  const photo = (p: Page) => p.locator('img[src^="data:image/jpeg"]').filter({ visible: true });
+  await page.goto('/');
+  await signIn(page, 'socio6@demo.test');
+  await expect(week(page)).toBeVisible();
+  await page.goto('/profile');
+  const choosing = page.waitForEvent('filechooser');
+  await button(page, /^(Poner|Cambiar) foto$/).click();
+  await (await choosing).setFiles('public/share.png'); // apaisada: se recorta
+  await expect(page.getByText('Foto guardada')).toBeVisible();
+  await expect(photo(page).first()).toBeVisible();
+
+  const admin = await (await browser.newContext()).newPage();
+  await admin.goto('/');
+  await signIn(admin, 'admin@demo.test');
+  await expect(week(admin)).toBeVisible();
+  await admin.goto('/manage/members');
+  await field(admin, 'Buscar por nombre o correo').fill('socio6@demo.test');
+  await expect(photo(admin)).toHaveCount(1);
+  await admin.getByRole('link', { name: /socio6@demo\.test|, hasta el / }).filter({ visible: true }).last().click();
+  await button(admin, /^Rol y acceso/).click();
+  await button(admin, 'Quitar su foto').click();
+  await button(admin, 'Quitar foto').click(); // la confirmación
+  await expect(admin.getByText('Foto quitada')).toBeVisible();
+  await admin.context().close();
+
+  await page.reload();
+  await expect(button(page, 'Poner foto')).toBeVisible();
+  await expect(photo(page)).toHaveCount(0);
+});
+
 test('cada persona elige qué avisos recibe', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'socio5@demo.test');

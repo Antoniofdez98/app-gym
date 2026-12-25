@@ -31,6 +31,7 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
   const { profile } = useAuth();
   const words = useWords();
   const update = useAction(api.updateMember);
+  const removePhoto = useAction(api.setPhoto);
   const memberships = useMemberships(member.id);
   const change = (values: Partial<Pick<Tables<'profiles'>, 'role' | 'status'>>, done: string) =>
     update.mutate({ p_profile: member.id, p_role: values.role ?? member.role, p_status: values.status ?? member.status },
@@ -43,7 +44,7 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
   return (
     <>
       <View style={[styles.row, { gap: 16 }]}>
-        <Avatar name={member.full_name} size={64} />
+        <Avatar name={member.full_name} photo={member.photo} size={64} />
         <View style={{ flex: 1 }}>
           <Txt variant="display" style={{ fontSize: 40, lineHeight: 41 }}>{member.full_name}</Txt>
           <Txt selectable tone="muted">{[member.email, member.phone].filter(Boolean).join(', ')}</Txt>
@@ -54,7 +55,7 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
           )}
         </View>
       </View>
-      <ErrorNotice error={update.error} />
+      <ErrorNotice error={update.error ?? removePhoto.error} />
       {pending && (
         <Card>
           <Txt>Ha pedido entrar. Hasta que lo aceptes no ve las clases.</Txt>
@@ -86,6 +87,11 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
                 <Choice label="Rol" value={member.role} onChange={(role) => change({ role }, 'Rol cambiado')} options={[
                   { value: 'athlete', label: words.member }, { value: 'coach', label: 'Entrenador/a' }, { value: 'admin', label: 'Administración' },
                 ]} />
+                {member.photo && (
+                  <Button title="Quitar su foto" kind="secondary" busy={removePhoto.isPending}
+                    onPress={() => confirm(`¿Quitar la foto de ${member.full_name}?`, 'Podrá poner otra cuando quiera.', 'Quitar foto',
+                      () => removePhoto.mutate({ profile: member.id, image: null }, { onSuccess: () => toast('Foto quitada') }))} />
+                )}
                 {member.status === 'active' ? (
                   <Button title="Bloquear acceso" kind="danger" busy={update.isPending}
                     onPress={() => confirm(`¿Bloquear a ${member.full_name}?`,

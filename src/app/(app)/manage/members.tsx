@@ -45,7 +45,7 @@ export default function Members() {
       {!!shown?.length && (
         <List>
           {shown.map((m) => (
-            <Row key={m.id} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }} left={<Avatar name={m.full_name} />}
+            <Row key={m.id} href={{ pathname: '/manage/member/[id]', params: { id: m.id } }} left={<Avatar name={m.full_name} photo={m.photo} />}
               title={m.full_name} detail={m.plan_ends_on ? `${m.plan_name}, hasta el ${compactDate(m.plan_ends_on, now)}` : m.email ?? undefined}
               right={(
                 <>

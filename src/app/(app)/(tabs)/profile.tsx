@@ -6,6 +6,7 @@ import { InstallHelp } from '@/components/install';
 import { MembershipCard } from '@/components/membership-card';
 import { PushSettings } from '@/components/notifications';
 import { BuyPlan, PaymentHistory, PayMembership, Subscriptions } from '@/components/payments';
+import { PhotoEditor } from '@/components/photo-editor';
 import { Button, Columns, Disclosure, Empty, ErrorNotice, Field, List, QueryState, Row, Screen, Section, Segments, toast, Txt } from '@/components/ui';
 import { setAppearance, useAppearance, type AppearanceMode } from '@/lib/appearance';
 import { useAuth, useGym, type Profile } from '@/lib/auth';
@@ -40,6 +41,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
       <Columns
         main={(
           <>
+            <PhotoEditor profile={profile} />
             <GymSwitcher />
             <Section title="Tu tarifa">
               <QueryState query={memberships} />

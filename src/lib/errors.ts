@@ -37,6 +37,7 @@ const messages: Record<string, string> = {
   subscription_active: 'Todavía tienes una cuota automática. Cancélala en Perfil y vuelve a intentarlo.',
   invalid_logo: 'Esa imagen no sirve como logo. Prueba con un PNG o un JPG.',
   logo_too_big: 'La imagen pesa demasiado. Prueba con una más sencilla, sin fotos de fondo.',
+  invalid_photo: 'Esa imagen no sirve como foto. Prueba con otra.',
   stripe_failed: 'Stripe no ha respondido bien. Vuelve a intentarlo en unos minutos.',
   import_too_big: 'Son demasiadas personas de una vez. Divide el archivo: caben 5.000.',
   invalid_until: 'Elige un día entre hoy y dentro de dos meses.',

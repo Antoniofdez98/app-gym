@@ -79,7 +79,7 @@ function Person({ absence: a }: { absence: Absence }) {
     <Card>
       <Link href={{ pathname: '/manage/member/[id]', params: { id: a.profile_id } }} asChild>
         <Pressable style={styles.row}>
-          <Avatar name={a.full_name} />
+          <Avatar name={a.full_name} photo={a.photo} />
           <View style={{ flex: 1 }}>
             <Txt variant="strong">{a.full_name}</Txt>
             <Txt variant="small" tone="muted">{detail}</Txt>

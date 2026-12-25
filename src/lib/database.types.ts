@@ -545,16 +545,36 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"profiles": {
+                },"profile_photos": {
                   Row: {
-                    "created_at": string,"email": string,"full_name": string,"gym_id": string,"id": string,"notifications_off": (string)[],"phone": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"user_id": string
+                    "id": string,"image": string,"profile_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"full_name": string,"gym_id": string,"id"?: string,"notifications_off"?: (string)[],"phone"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id": string
+                    "id"?: string,"image": string,"profile_id": string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"full_name"?: string,"gym_id"?: string,"id"?: string,"notifications_off"?: (string)[],"phone"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id"?: string
+                    "id"?: string,"image"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_photos_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"email": string,"full_name": string,"gym_id": string,"id": string,"notifications_off": (string)[],"phone": string | null,"photo": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"full_name": string,"gym_id": string,"id"?: string,"notifications_off"?: (string)[],"phone"?: string | null,"photo"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"gym_id"?: string,"id"?: string,"notifications_off"?: (string)[],"phone"?: string | null,"photo"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -719,7 +739,7 @@ isOneToOne: false
                            },
 "get_absences":
 { Args: { "p_gym": string }; Returns: {
-              "contacted_on": string,"days_away": number,"email": string,"full_name": string,"kind": string,"last_visit": string,"phone": string,"plan_ends_on": string,"profile_id": string,"recent_per_week": number,"snoozed_until": string,"usual_per_week": number
+              "contacted_on": string,"days_away": number,"email": string,"full_name": string,"kind": string,"last_visit": string,"phone": string,"photo": string,"plan_ends_on": string,"profile_id": string,"recent_per_week": number,"snoozed_until": string,"usual_per_week": number
             }[]
                            },
 "get_attendance":
@@ -729,7 +749,7 @@ isOneToOne: false
                            },
 "get_attendees":
 { Args: { "p_session": string }; Returns: {
-              "is_me": boolean,"name": string
+              "is_me": boolean,"name": string,"photo": string
             }[]
                            },
 "get_consistency":
@@ -752,9 +772,14 @@ isOneToOne: false
               "ends_on": string,"full_name": string,"kind": string,"profile_id": string
             }[]
                            },
+"get_photos":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "id": string,"image": string
+            }[]
+                           },
 "get_ranking":
 { Args: { "p_wod": string }; Returns: {
-              "extra_reps": number,"is_me": boolean,"name": string,"position": number,"rx": boolean,"score": number
+              "extra_reps": number,"is_me": boolean,"name": string,"photo": string,"position": number,"rx": boolean,"score": number
             }[]
                            },
 "get_renewals":
@@ -764,7 +789,7 @@ isOneToOne: false
                            },
 "get_roster":
 { Args: { "p_session": string }; Returns: {
-              "full_name": string,"id": string,"profile_id": string,"status": Database["public"]['Enums']["booking_status"]
+              "full_name": string,"id": string,"photo": string,"profile_id": string,"status": Database["public"]['Enums']["booking_status"]
             }[]
                            },
 "get_sessions":
@@ -849,7 +874,7 @@ isOneToOne: false
                            },
 "search_members":
 { Args: { "p_filter"?: string,"p_gym": string,"p_offset"?: number,"p_search"?: string }; Returns: {
-              "email": string,"full_name": string,"id": string,"phone": string,"plan_ends_on": string,"plan_name": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"total": number,"unpaid": boolean
+              "email": string,"full_name": string,"id": string,"phone": string,"photo": string,"plan_ends_on": string,"plan_name": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"total": number,"unpaid": boolean
             }[]
                            },
 "set_attendance":
@@ -863,6 +888,9 @@ isOneToOne: false
                            },
 "set_gym_brand":
 { Args: { "p_color": string,"p_gym": string,"p_logo": string,"p_logo_dark": boolean }; Returns: undefined
+                           },
+"set_photo":
+{ Args: { "p_image": string,"p_profile": string }; Returns: undefined
                            },
 "stripe_can_renew":
 { Args: { "p_account": string,"p_subscription": string }; Returns: boolean
