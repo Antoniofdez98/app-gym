@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(33);
+select plan(34);
 
 -- Dos gimnasios. 1 administra A, 2 y 3 son atletas de A y 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins, public.platform_docs, public.platform_roadmap, private.web_checks, private.app_errors, private.monitor cascade;
@@ -105,7 +105,12 @@ select is((select status from platform_roadmap), 'waiting', 'lee el roadmap');
 select throws_ok($$update platform_roadmap set status = 'done'$$, '42501', null, 'y tampoco lo cambia');
 
 select results_eq($$select name, members, new_members, training, classes_ahead, weeks from platform_usage()$$,
-  $$values ('A', 3, 3, 1, 1, array[0, 0, 0, 0, 0, 0, 2, 1]), ('B', 0, 0, 0, 0, array[0, 0, 0, 0, 0, 0, 0, 0])$$, 'el uso de cada gimnasio');
+  $$values ('A', 2, 2, 1, 1, array[0, 0, 0, 0, 0, 0, 2, 1]), ('B', 0, 0, 0, 0, array[0, 0, 0, 0, 0, 0, 0, 0])$$, 'el uso de cada gimnasio, sin contar a quien administra');
+reset role;
+update profiles set role = 'coach' where id = pg_temp.id(2, 2);
+update profiles set status = 'blocked' where id = pg_temp.id(2, 3);
+set local role authenticated;
+select is((select members from platform_usage() where name = 'A'), 0, 'tampoco cuentan entrenadores ni cuentas bloqueadas');
 
 -- Vigilar la web --------------------------------------------------------------
 reset role;
