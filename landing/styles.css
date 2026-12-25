@@ -50,7 +50,7 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 nav a { text-decoration: none; padding-block: 10px; }
 nav a:hover { text-decoration: underline; }
 header nav { margin-left: auto; }
-@media (max-width: 760px) { header nav { display: none; } header .button { margin-left: auto; } }
+@media (max-width: 1200px) { header nav { display: none; } header .button { margin-left: auto; } }
 
 /* Portada: el disco de la marca detrás de la pantalla de la app. */
 .hero { display: grid; gap: 40px; padding-block: clamp(28px, 4vw, 56px) 0; position: relative; overflow: hidden; isolation: isolate; }
@@ -128,6 +128,23 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; color: var(--muted); }
 #empezar li::before { content: counter(paso); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--spark); color: #16233f; font-weight: 800; font-size: 26px; grid-row: span 2; }
 #empezar li p { color: var(--muted); }
 @media (min-width: 860px) { .roles, #empezar ol { grid-template-columns: repeat(3, 1fr); } }
+
+.prices { display: grid; gap: 0 40px; margin: 32px 0 0; }
+.prices > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; border-top: 3px solid var(--ink); padding: 14px 0 20px; }
+.prices dt { font-weight: 700; font-size: 19px; }
+.prices dd { margin: 0; color: var(--muted); }
+.prices strong { color: var(--ink); font-weight: 800; font-size: 44px; line-height: 1.1; letter-spacing: -.025em; }
+.founders { display: grid; gap: 28px 40px; margin-top: 28px; padding: clamp(28px, 4vw, 48px) clamp(24px, 4vw, 48px); border-radius: 32px; }
+.founders > div:first-child { display: grid; gap: 14px; align-content: start; justify-items: start; }
+.founders h3 { font-size: 30px; }
+.founders p { color: var(--muted); }
+.founders .button { margin-top: 8px; background: var(--spark); color: #16233f; }
+.founders h4 { font-size: 20px; }
+.founders ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.founders li { padding: 9px 0; border-bottom: 1px solid var(--border); }
+@media (min-width: 600px) { .founders { grid-template-columns: 1fr 1fr; } .founders > div:first-child { grid-column: 1 / -1; } }
+@media (min-width: 860px) { .prices { grid-template-columns: repeat(3, 1fr); } .prices > div { display: block; } .prices dd { margin-top: 6px; } }
+@media (min-width: 1000px) { .founders { grid-template-columns: 5fr 4fr 4fr; } .founders > div:first-child { grid-column: auto; } }
 
 .faq { display: grid; gap: 0 56px; margin-top: 28px; }
 .faq details { border-top: 1px solid var(--border); padding-block: 6px 18px; }
