@@ -134,6 +134,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; color: var(--muted); }
 .prices dt { font-weight: 700; font-size: 19px; }
 .prices dd { margin: 0; color: var(--muted); }
 .prices strong { color: var(--ink); font-weight: 800; font-size: 44px; line-height: 1.1; letter-spacing: -.025em; }
+.prices + .note { margin-top: 12px; }
 .founders { display: grid; gap: 28px 40px; margin-top: 28px; padding: clamp(28px, 4vw, 48px) clamp(24px, 4vw, 48px); border-radius: 32px; }
 .founders > div:first-child { display: grid; gap: 14px; align-content: start; justify-items: start; }
 .founders h3 { font-size: 30px; }
