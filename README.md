@@ -204,14 +204,14 @@ Para verla en un móvil de la misma wifi, pon en `.env.local` la IP de tu ordena
 
    - `npx eas-cli init` enlaza la app con tu proyecto de Expo y guarda su `projectId` en `app.json`.
    - **iOS:** al compilar, acepta que EAS active *Push Notifications* y cree la clave de Apple.
-   - **Android:** crea un proyecto en [Firebase](https://console.firebase.google.com) con una app Android de identificador `com.antoniofdez98.appgym`. Descarga su `google-services.json` y guárdalo en EAS: `npx eas-cli env:create preview --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility sensitive`, y lo mismo con `production`. `app.config.js` lo añade al compilar. Después genera una clave en *Service accounts* y súbela con `npx eas-cli credentials` (*Push Notifications, FCM V1*). **Esa clave es secreta: no la subas al repositorio.**
+   - **Android:** crea un proyecto en [Firebase](https://console.firebase.google.com) con una app Android de identificador `app.barzen`. Descarga su `google-services.json` y guárdalo en EAS: `npx eas-cli env:create preview --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility sensitive`, y lo mismo con `production`. `app.config.js` lo añade al compilar. Después genera una clave en *Service accounts* y súbela con `npx eas-cli credentials` (*Push Notifications, FCM V1*). **Esa clave es secreta: no la subas al repositorio.**
    - Opcional: si activas *Enhanced Security for Push Notifications* en Expo, guarda el token de acceso en Supabase: `select vault.create_secret('<token>', 'expo_access_token');`.
 
    Si un aviso falla, el motivo queda en los registros de Postgres, en líneas que empiezan por «avisos:».
 
-   El identificador de `app.json` no se puede cambiar una vez publicada la app. En iPhone es `app.barzen`; en Android sigue siendo `com.antoniofdez98.appgym` hasta tener su `google-services.json` para `app.barzen`: sin él, la compilación falla.
+   El identificador de `app.json`, `app.barzen` en las dos plataformas, no se puede cambiar una vez publicada la app. En Android tiene que estar en `google-services.json`: si no, la compilación falla. Las versiones de prueba anteriores a este cambio eran otra app para el móvil (`com.antoniofdez98.appgym`): no se actualizan, se desinstalan.
 
-   La primera versión de iPhone se compila desde un ordenador, con `npx testflight`: pide entrar con la cuenta de Apple y guarda la firma en Expo. El perfil `preview` compila la de iPhone para el simulador, sin cuenta de Apple.
+   La primera versión de iPhone se compila desde un ordenador, con `npx eas-cli build --platform ios --profile production --auto-submit`: pide entrar con la cuenta de Apple y guarda la firma en Expo. El perfil `preview` compila la de iPhone para el simulador, sin cuenta de Apple.
 
    Lo que piden las tiendas está en la web: `/privacidad` (política de privacidad), `/ayuda` (dirección de soporte) y `/borrar-cuenta` (Google Play exige poder pedirlo sin la app). La app enlaza las dos primeras desde Perfil. En iPhone la app no se ofrece como app de iPad: añadirlo más adelante se puede (`supportsTablet`), quitarlo no. `eas submit` deja la versión de Android en la prueba interna; a producción se pasa desde Play Console.
 
