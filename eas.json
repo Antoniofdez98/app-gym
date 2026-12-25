@@ -5,5 +5,5 @@
     "preview": { "distribution": "internal", "environment": "preview" },
     "production": { "autoIncrement": true, "environment": "production" }
   },
-  "submit": { "production": {} }
+  "submit": { "production": { "android": { "track": "internal" } } }
 }

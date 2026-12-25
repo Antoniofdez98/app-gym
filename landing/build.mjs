@@ -1,8 +1,9 @@
-// Compila la página para boxes: `boxes.html` y `boxes-files/`.
+// Compila las páginas públicas: la de los centros (`boxes.html`) y las que piden las tiendas de apps
+// (`privacidad.html`, `ayuda.html` y `borrar-cuenta.html`, de `landing/pages/`). Comparten `boxes-files/`.
 //
 //   node landing/build.mjs             en `dist/`, junto a la app. Sin los datos de quien responde no la publica.
 //   node landing/build.mjs --preview   en `dist-landing/`, para verla: con datos de ejemplo y sin enviar nada.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -17,7 +18,7 @@ loadEnv(root);
 const names = ['LANDING_OWNER', 'LANDING_EMAIL', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
 const missing = names.filter((name) => !process.env[name]?.trim());
 if (missing.length && !preview) {
-  console.log(`Página para boxes: no se publica. Falta ${missing.join(', ')} (mira .env.example).`);
+  console.log(`Páginas públicas: no se publican. Falta ${missing.join(', ')} (mira .env.example).`);
   process.exit(0);
 }
 
@@ -70,10 +71,23 @@ const values = {
   minutes: chips('minutes', ['45', '60', '75'].map((n) => [n, `${n} min`]), '60'),
   board: boardHtml('barre', 'full', 60, 12),
 };
-const html = readFileSync(join(root, 'landing/index.html'), 'utf8').replace(/\{\{([\w-]+)(?::([\w-]+))?\}\}/g, (all, name, argument) => {
+const fill = (html, extra = {}) => html.replace(/\{\{([\w-]+)(?::([\w-]+))?\}\}/g, (all, name, argument) => {
   if (name === 'h') return String(height(argument));
-  if (!(name in values)) throw new Error(`Falta ${all}`);
-  return values[name];
+  const text = { ...values, ...extra }[name];
+  if (text === undefined) throw new Error(`Falta ${all}`);
+  return text;
 });
-writeFileSync(join(out, 'boxes.html'), html);
-console.log(`Página para boxes: ${join(out, 'boxes.html')}`);
+const index = readFileSync(join(root, 'landing/index.html'), 'utf8');
+writeFileSync(join(out, 'boxes.html'), fill(index));
+
+// Cada página de `pages/` empieza por su título y su descripción, y el resto va dentro de `page.html`.
+const shell = readFileSync(join(root, 'landing/page.html'), 'utf8');
+const logo = index.match(/<svg viewBox="0 0 314 76\.5"[\s\S]*?<\/svg>/)[0];
+const pages = readdirSync(join(root, 'landing/pages'));
+for (const name of pages) {
+  const source = readFileSync(join(root, 'landing/pages', name), 'utf8');
+  const [, title, description, body] = source.match(/^<!-- (.+?)\n(.+?) -->\n([\s\S]+)$/);
+  const path = `/${basename(name, '.html')}`;
+  writeFileSync(join(out, name), fill(shell, { title, description, path, logo, body: fill(body) }));
+}
+console.log(`Páginas públicas: ${['boxes.html', ...pages].join(', ')} en ${out}`);
