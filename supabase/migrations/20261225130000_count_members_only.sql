@@ -1,5 +1,20 @@
 -- Los socios activos son las cuentas de atleta aceptadas y sin bloquear. Las de administración y entrenadores
--- no cuentan: del número de socios activos depende lo que paga cada centro. Solo cambian esos dos recuentos.
+-- no cuentan: del número de socios activos depende lo que paga cada centro.
+create function private.active_members(p_gym uuid) returns int
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.profiles where gym_id = p_gym and status = 'active' and role = 'athlete';
+$$;
+
+-- El mismo número, para la administración de cada centro. Null si no la lleva quien pregunta.
+create function public.count_members(p_gym uuid) returns int
+language sql stable security definer set search_path = '' as $$
+  select private.active_members(p_gym) where private.has_role(p_gym, 'admin');
+$$;
+revoke execute on function private.active_members(uuid) from public, anon, authenticated;
+revoke execute on function public.count_members(uuid) from public, anon;
+grant execute on function public.count_members(uuid) to authenticated;
+
+-- El panel: igual que antes, salvo los socios activos y las altas, que tampoco cuentan al equipo.
 create or replace function public.platform_usage() returns table (
   gym_id uuid, name text, active boolean, members int, pending int, new_members int, training int,
   classes_ahead int, results int, last_activity timestamptz, weeks int[]
@@ -13,7 +28,7 @@ language sql stable security definer set search_path = '' as $$
     b.last_activity, b.weeks
   from public.gyms g
   cross join lateral (
-    select count(*) filter (where p.status = 'active' and p.role = 'athlete')::int as members,
+    select private.active_members(g.id) as members,
       count(*) filter (where p.status = 'pending')::int as pending,
       count(*) filter (where p.status = 'active' and p.role = 'athlete' and p.created_at > now() - interval '30 days')::int as new_members
     from public.profiles p where p.gym_id = g.id

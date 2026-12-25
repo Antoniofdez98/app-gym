@@ -6,8 +6,8 @@ import { InviteMember } from '@/components/invite-member';
 import { ShareCode } from '@/components/share-code';
 import { Avatar, Button, Choice, Disclosure, Empty, Field, List, QueryState, Row, Screen, Tag, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
-import { compactDate, money, shortDate, today } from '@/lib/format';
-import { useMembers, usePastPayments, type MemberFilter } from '@/lib/queries';
+import { compactDate, money, plural, shortDate, today } from '@/lib/format';
+import { useMemberCount, useMembers, usePastPayments, type MemberFilter } from '@/lib/queries';
 
 type Filter = MemberFilter | 'deleted';
 
@@ -19,6 +19,7 @@ export default function Members() {
   const now = today(gym.timezone);
   // Con el box recién creado solo está quien lo administra: lo siguiente es invitar.
   const alone = useMembers('active', '').data?.length === 1;
+  const count = useMemberCount().data;
   const members = useMembers(filter === 'deleted' ? 'active' : filter, search, filter !== 'deleted');
   const shown = filter === 'deleted' ? undefined : members.data;
 
@@ -38,6 +39,12 @@ export default function Members() {
           { value: 'none', label: 'Sin tarifa' }, { value: 'blocked', label: 'Bloqueados' }, { value: 'deleted', label: 'Cuentas borradas' },
         ]} />
       </View>
+      {filter === 'active' && !search.trim() && count != null && (
+        <View>
+          <Txt variant="heading">{plural(count, 'socio activo', 'socios activos')}</Txt>
+          <Txt variant="small" tone="muted">Sin contar administración ni entrenadores.</Txt>
+        </View>
+      )}
       {filter === 'deleted' ? <PastPayments /> : <QueryState query={members} />}
       {shown?.length === 0 && (
         <Empty>{search.trim() ? 'Nadie coincide con esa búsqueda.' : 'No hay nadie en esta lista.'}</Empty>

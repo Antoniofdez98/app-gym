@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(124);
+select plan(128);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -170,14 +170,18 @@ select results_eq($$select action from admin_log order by id$$, array['invited',
 select pg_temp.login(2);
 select is_empty('select * from admin_log', 'otro gimnasio no ve ese registro');
 select is_empty($$select * from search_members(pg_temp.id(5, 1))$$, 'ni busca socios de A');
+select is(count_members(pg_temp.id(5, 1)), null, 'ni cuántos tiene');
 select is_empty($$select * from get_pending_tasks(pg_temp.id(5, 1))$$, 'ni ve lo pendiente de A');
 select is_empty($$select * from list_coaches(pg_temp.id(5, 1))$$, 'ni su personal');
 select is_empty($$select * from get_roster(pg_temp.id(6, 1))$$, 'ni sus listas de clase');
 select pg_temp.login(1);
 select is((select email || total from search_members(pg_temp.id(5, 1), p_search => 'ONA 3')), 'u3@t.test1', 'quien administra encuentra a sus socios');
 select is((select count(*)::int from get_pending_tasks(pg_temp.id(5, 1)) where kind = 'unpaid'), 1, 'y ve los cobros pendientes');
+select is(count_members(pg_temp.id(5, 1)), 1, 'cuenta a sus socios, sin contarse');
 select lives_ok($$select update_member(pg_temp.id(2, 3), 'coach', 'active')$$, 'nombra a una entrenadora');
+select is(count_members(pg_temp.id(5, 1)), 0, 'que deja de contar como socia');
 select pg_temp.login(3);
+select is(count_members(pg_temp.id(5, 1)), null, 'y ella no ve el recuento');
 select is((select count(*)::int from profiles where gym_id = pg_temp.id(5, 1)), 1, 'que solo lee su propia ficha');
 select is((select string_agg(full_name || coalesce(email, '') || coalesce(phone, ''), ',') from search_members(pg_temp.id(5, 1))),
   'Persona 1,Persona 3', 'y de los demás solo ve el nombre');
