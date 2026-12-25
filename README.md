@@ -124,7 +124,8 @@ El panel está dentro de la propia web: si la web se cae, no se puede abrir, per
 - **Solicitudes:** llegan a `contact_requests` y solo las ve quien lleva la plataforma, en Perfil, «Gestionar los centros». La app no avisa por correo ni al móvil: Perfil muestra cuántas hay sin responder. Se borran al año, como dice el texto de privacidad. Si cambias el plazo o la región del servidor, cambia también ese texto.
 - **Vista previa al enviar el enlace:** `landing/share.png`, y `public/share.png` para la app. Son de 1200 × 630.
 - **Imágenes (`landing/img/`):** son todas capturas de la app con datos inventados: rehazlas si la app cambia de aspecto. Los fondos son los colores y el disco de la marca, en `styles.css`.
-- **Lo que dice tiene que ser verdad:** las apps de las tiendas, los avisos y el cobro online salen como «en preparación», y no hay precio. Cámbialo en `landing/index.html` cuando deje de ser así.
+- **Lo que dice tiene que ser verdad:** las apps de las tiendas, los avisos y el cobro online salen como «en preparación». Cámbialo en `landing/index.html` cuando deje de ser así.
+- **Precios:** están en `#precios` y en la pregunta «¿Cuánto cuesta?». Los tramos de socios del formulario son los mismos. Cuando haya 10 centros fundadores, quita su oferta de los dos sitios.
 
 ## Probarla en tu ordenador
 
