@@ -335,8 +335,9 @@ test('una atleta pone su foto, la ven en su centro y la administración la quita
   await expect(week(admin)).toBeVisible();
   await admin.goto('/manage/members');
   await field(admin, 'Buscar por nombre o correo').fill('socio6@demo.test');
-  await expect(photo(admin)).toHaveCount(1);
-  await admin.getByRole('link', { name: /socio6@demo\.test|, hasta el / }).filter({ visible: true }).last().click();
+  const row = admin.getByRole('link', { name: /Claudia Rey/ }).filter({ visible: true });
+  await expect(row.locator('img[src^="data:image/jpeg"]')).toHaveCount(1);
+  await row.click();
   await button(admin, /^Rol y acceso/).click();
   await button(admin, 'Quitar su foto').click();
   await button(admin, 'Quitar foto').click(); // la confirmación
