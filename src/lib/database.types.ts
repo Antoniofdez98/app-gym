@@ -728,6 +728,9 @@ isOneToOne: false
 "clear_error":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"count_members":
+{ Args: { "p_gym": string }; Returns: number
+                           },
 "create_gym":
 { Args: { "p_admin_email": string,"p_code": string,"p_kind"?: string,"p_name": string }; Returns: string
                            },

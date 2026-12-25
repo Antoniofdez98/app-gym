@@ -379,6 +379,15 @@ export const useMembers = (filter: MemberFilter, search: string, enabled = true)
   });
 };
 
+/** Los socios activos del centro, sin contar a su equipo: el número del que depende lo que paga. */
+export const useMemberCount = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['members', gym, 'count'],
+    queryFn: async () => (await supabase.rpc('count_members', { p_gym: gym }).throwOnError()).data,
+  });
+};
+
 export const useMember = (id: string) => {
   const gym = useGym().id;
   return useQuery({
