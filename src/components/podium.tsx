@@ -2,9 +2,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { useColors } from '@/theme';
 
-import { Tag, Txt } from './ui';
+import { Avatar, Tag, Txt } from './ui';
 
-export type RankingRow = { position: number; name: string; rx: boolean; is_me: boolean };
+export type RankingRow = { position: number; name: string; rx: boolean; is_me: boolean; photo?: string | null };
 
 /** Los que suben al podio. Con menos de tres resultados, o si un empate no deja que quepan, nadie. */
 export const onPodium = <T extends RankingRow>(rows: T[]) => {
@@ -28,6 +28,7 @@ export function Podium<T extends RankingRow>({ rows, score }: { rows: T[]; score
           <View key={i} accessible accessibilityRole="image" style={styles.place}
             accessibilityLabel={`Puesto ${row.position}: ${name}, ${score(row)}${row.rx ? ', RX' : ''}`}>
             {row.rx && <Tag tone="primary">RX</Tag>}
+            <Avatar name={row.name} photo={row.photo} size={winner ? 60 : 48} />
             <Txt variant={row.is_me ? 'strong' : 'body'} tone={row.is_me ? 'primary' : 'text'} style={{ textAlign: 'center' }}>{name}</Txt>
             <View style={[styles.step, { height: HEIGHTS[row.position], backgroundColor: winner ? colors.primary : colors.sunken, borderColor: winner ? colors.primaryEdge : colors.sunken }]}>
               <Txt variant="display" accessibilityRole="text" style={{ color }}>{row.position}</Txt>

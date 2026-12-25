@@ -55,7 +55,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Para elegir el logo de tu gimnasio.",
+          "photosPermission": "Para elegir tu foto de perfil o el logo de tu centro.",
           "cameraPermission": false,
           "microphonePermission": false
         }

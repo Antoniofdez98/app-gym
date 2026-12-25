@@ -93,7 +93,7 @@ function Attendees({ session }: { session: GymSession }) {
       {!!attendees.data?.length && (
         <List>
           {attendees.data.map((a, index) => (
-            <Row key={index} left={<Avatar name={a.name} />} title={a.is_me ? `${a.name} (tú)` : a.name} strong={a.is_me} />
+            <Row key={index} left={<Avatar name={a.name} photo={a.photo} />} title={a.is_me ? `${a.name} (tú)` : a.name} strong={a.is_me} />
           ))}
         </List>
       )}
