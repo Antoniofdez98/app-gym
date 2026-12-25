@@ -39,7 +39,7 @@ test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }
   await page.getByLabel('Nombre del centro').fill(gym);
   await page.getByLabel(/^Tipo de centro/).selectOption('Gimnasio');
   await page.getByLabel('Correo', { exact: true }).fill('eva@box.test');
-  await page.getByLabel(/^Socios/).selectOption('De 50 a 150');
+  await page.getByLabel(/^Socios/).selectOption('De 41 a 80');
   await page.getByRole('button', { name: 'Enviar' }).click();
   await expect(page.getByRole('status')).toHaveText('Recibido. Te responderemos por correo.');
   expect(problems).toEqual([]);
@@ -51,7 +51,7 @@ test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }
   await expect(page.getByText(/solicitud(es)? sin responder/)).toBeVisible();
   await page.getByRole('button', { name: 'Gestionar los centros' }).click();
   await expect(page.getByText(gym)).toBeVisible();
-  await expect(page.getByText(/Gimnasio, De 50 a 150 socios/).first()).toBeVisible();
+  await expect(page.getByText(/Gimnasio, De 41 a 80 socios/).first()).toBeVisible();
   await page.getByRole('button', { name: `Marcar como respondida: ${gym}` }).click();
   await expect(page.getByRole('button', { name: `Marcar como sin responder: ${gym}` })).toBeVisible();
 });
