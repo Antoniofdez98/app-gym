@@ -79,12 +79,13 @@ export function PlatformSidebar() {
 function Entry({ href, label, icon: Icon, under = [], inner, person }: Item & { inner?: boolean; person?: boolean }) {
   const colors = useColors();
   const path = usePathname();
+  const { profile } = useAuth();
   const current = path === href || under.some((start) => path.startsWith(start));
   const color = current ? colors.onPrimary : colors.text;
   return (
     <Link href={href} asChild>
       <Pressable aria-current={current ? 'page' : undefined} style={StyleSheet.flatten([styles.entry, inner && styles.inner, current && { backgroundColor: colors.primary }])}>
-        {person ? <Avatar name={label} size={32} /> : <Icon color={color} size={inner ? 18 : 21} />}
+        {person ? <Avatar name={label} photo={profile?.photo} size={32} /> : <Icon color={color} size={inner ? 18 : 21} />}
         <View style={{ flexShrink: 1 }}>
           <Txt variant={inner ? 'small' : 'strong'} numberOfLines={1} style={{ color }}>{label}</Txt>
           {person && <Txt variant="small" style={{ color }}>Tu perfil</Txt>}

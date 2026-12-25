@@ -1,7 +1,7 @@
 import { Link, router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
+  ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/lib/errors';
 import { listText } from '@/lib/format';
 import { usePageTitle } from '@/lib/page-title';
+import { usePhoto } from '@/lib/queries';
 import { columnsLayout, fonts, useColors, wideLayout, type Colors } from '@/theme';
 
 import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff } from './icons';
@@ -179,15 +180,17 @@ export function Row({ title, detail, left, right, href, strong = true }: {
   return <View style={styles.item}>{content}</View>;
 }
 
-/** Las iniciales de una persona. */
-export function Avatar({ name, size = 38 }: { name: string; size?: number }) {
+/** La foto de una persona, o sus iniciales si no ha puesto ninguna. */
+export function Avatar({ name, photo, size = 38 }: { name: string; photo?: string | null; size?: number }) {
   const colors = useColors();
+  const image = usePhoto(photo);
   const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
   return (
     <View aria-hidden style={{
-      width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sunken,
+      width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sunken, overflow: 'hidden',
     }}>
-      <Txt variant="strong" style={{ fontSize: size * 0.37, lineHeight: size * 0.5 }}>{initials}</Txt>
+      {image ? <Image accessible={false} source={{ uri: image }} style={{ width: size, height: size }} />
+        : <Txt variant="strong" style={{ fontSize: size * 0.37, lineHeight: size * 0.5 }}>{initials}</Txt>}
     </View>
   );
 }

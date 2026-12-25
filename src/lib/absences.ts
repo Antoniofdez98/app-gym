@@ -15,6 +15,7 @@ export type Absence = {
   plan_ends_on: Day;
   contacted_on: Day | null;
   snoozed_until: Day | null;
+  photo: string | null;
 };
 
 export const isSnoozed = (a: Absence, now: Day) => !!a.snoozed_until && a.snoozed_until > now;

@@ -6,7 +6,7 @@ import { absenceMessage, absenceReason, isBack, isSnoozed, whatsappNumber, type 
 const now = '2026-12-22';
 const nerea: Absence = {
   profile_id: '1', full_name: 'Nerea Vidal', email: 'n@t.test', phone: null, kind: 'stopped', last_visit: '2026-12-03', days_away: 19,
-  usual_per_week: 3.5, recent_per_week: 0.3, plan_ends_on: '2027-01-10', contacted_on: null, snoozed_until: null,
+  usual_per_week: 3.5, recent_per_week: 0.3, plan_ends_on: '2027-01-10', contacted_on: null, snoozed_until: null, photo: null,
 };
 
 test('explica por qué está en la lista', () => {

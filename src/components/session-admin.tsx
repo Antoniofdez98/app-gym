@@ -9,7 +9,7 @@ import { useColors } from '@/theme';
 import { Check, Trash, X } from './icons';
 import { CoachPicker } from './pickers';
 import {
-  Button, confirm, Disclosure, Empty, ErrorNotice, Field, IconButton, List, Option, QueryState, Row, Section, styles, Tag, toast, Txt,
+  Avatar, Button, confirm, Disclosure, Empty, ErrorNotice, Field, IconButton, List, Option, QueryState, Row, Section, styles, Tag, toast, Txt,
 } from './ui';
 
 /** Pasar lista: lo que hace el personal a pie de clase, con una mano. */
@@ -53,7 +53,7 @@ export function Roster({ session }: { session: GymSession }) {
               const toggle = (status: 'attended' | 'no_show') =>
                 attendance.mutate({ booking: b.id, status: b.status === status ? 'booked' : status });
               return (
-                <Row key={b.id} title={name} strong={false} right={(
+                <Row key={b.id} left={<Avatar name={name} photo={b.photo} />} title={name} strong={false} right={(
                   <View style={[styles.row, { gap: 6 }]}>
                     {canMark && <Mark name={name} came checked={b.status === 'attended'} onPress={() => toggle('attended')} />}
                     {canMark && session.started && <Mark name={name} checked={b.status === 'no_show'} onPress={() => toggle('no_show')} />}

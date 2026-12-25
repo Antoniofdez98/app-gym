@@ -100,6 +100,37 @@ export const useGymLogo = (gym: Pick<Tables<'gyms'>, 'id' | 'logo_at'> | null | 
       (await supabase.from('gym_logos').select('image').eq('gym_id', gym!.id).maybeSingle().throwOnError()).data?.image ?? null,
   });
 
+let photoBatch: { ids: Set<string>; images: Promise<Map<string, string>> } | null = null;
+
+/** Una lista pide muchas fotos a la vez: las que coinciden van en la misma consulta. */
+async function loadPhoto(id: string) {
+  // El servidor da 100 como mucho.
+  if (!photoBatch || photoBatch.ids.size >= 100) {
+    const ids = new Set<string>();
+    const batch = {
+      ids,
+      images: new Promise((resolve) => { setTimeout(resolve, 10); }).then(async () => {
+        if (photoBatch === batch) photoBatch = null;
+        const { data } = await supabase.rpc('get_photos', { p_ids: [...ids] }).throwOnError();
+        return new Map(data.map((photo) => [photo.id, photo.image]));
+      }),
+    };
+    photoBatch = batch;
+  }
+  photoBatch.ids.add(id);
+  return (await photoBatch.images).get(id) ?? null;
+}
+
+/** La foto de una persona. Si la cambia, cambia su `id`: cada una se descarga una sola vez. */
+export const usePhoto = (id: string | null | undefined) =>
+  useQuery({
+    queryKey: ['photo', id],
+    enabled: !!id,
+    staleTime: 'static',
+    gcTime: 60 * 60_000,
+    queryFn: () => loadPhoto(id!),
+  }).data;
+
 /** Nombre, color y logo de un gimnasio para quien tiene su código pero todavía no su ficha. */
 export const useGymByCode = (code: string | undefined) =>
   useQuery({
@@ -320,7 +351,8 @@ export const usePlatformDoc = (slug: string) =>
 export type GymRow = NonNullable<ReturnType<typeof useGyms>['data']>[number];
 
 export type MemberFilter = 'active' | 'pending' | 'none' | 'blocked';
-export type MemberRow = Omit<Returned<'search_members'>, 'email' | 'phone' | 'plan_name' | 'plan_ends_on'> & {
+export type MemberRow = Omit<Returned<'search_members'>, 'email' | 'phone' | 'plan_name' | 'plan_ends_on' | 'photo'> & {
+  photo: string | null;
   email: string | null;
   phone: string | null;
   plan_name: string | null;
@@ -550,6 +582,10 @@ export const api = {
     supabase.from('gyms').update({ absence_days: p.days }).eq('id', p.id).throwOnError(),
   updateProfile: async ({ id, ...values }: { id: string; full_name: string; phone: string | null }) =>
     supabase.from('profiles').update(values).eq('id', id).throwOnError(),
+  /** Sin `image`, la quita. */
+  setPhoto: async (p: { profile: string; image: string | null }) =>
+    // Los tipos generados no saben que admite null.
+    supabase.rpc('set_photo', { p_profile: p.profile, p_image: p.image as string }).throwOnError(),
   setNotificationsOff: async (p: { id: string; off: string[] }) =>
     supabase.from('profiles').update({ notifications_off: p.off }).eq('id', p.id).throwOnError(),
   updateGym: async ({ id, ...values }: Pick<Tables<'gyms'>, 'id' | 'name' | 'timezone' | 'booking_open_days' | 'booking_open_weekday' | 'booking_open_time' | 'cancel_deadline_minutes' | 'kind'>) =>

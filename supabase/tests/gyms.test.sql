@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(104);
+select plan(124);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -231,6 +231,50 @@ select pg_temp.login(2);
 select lives_ok($$select set_gym_brand(pg_temp.id(5, 2), null, null, true)$$, 'se pueden quitar');
 select results_eq('select brand_color, logo_dark, logo_at, (select count(*)::int from gym_logos) from gyms',
   $$values (null::text, false, null::timestamptz, 0)$$, 'y vuelve a los de la app');
+
+-- Fotos de perfil --------------------------------------------------------------
+reset role;
+create function pg_temp.photo(w int, h int) returns text language sql as $$
+  select 'data:image/jpeg;base64,' || replace(encode(decode('ffd8' || 'ffe000044a46' || 'ffc0001108'
+    || lpad(to_hex(h), 4, '0') || lpad(to_hex(w), 4, '0') || repeat('00', 30), 'hex'), 'base64'), E'\n', '');
+$$;
+create function pg_temp.photo_of(n int) returns uuid language sql security definer as $$ select photo from public.profiles where id = pg_temp.id(2, n); $$;
+create function pg_temp.photos() returns int language sql security definer as $$ select count(*)::int from public.profile_photos; $$;
+update gyms set active = true;
+-- La persona 3 ya borró su cuenta: vuelve.
+insert into auth.users (id, email, email_confirmed_at) values (pg_temp.id(1, 3), 'u3@t.test', now()) on conflict do nothing;
+insert into profiles (id, user_id, gym_id, email, full_name, status) values (pg_temp.id(2, 3), pg_temp.id(1, 3), pg_temp.id(5, 1), 'u3@t.test', 'Persona 3', 'active');
+insert into wod_results (wod_id, profile_id, score) values (pg_temp.id(7, 1), pg_temp.id(2, 3), 100);
+set local role authenticated;
+select pg_temp.login(3);
+select throws_ok($$select set_photo(pg_temp.id(2, 3), 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=')$$, 'invalid_photo', 'un SVG no sirve de foto');
+select throws_ok($$select set_photo(pg_temp.id(2, 3), pg_temp.logo(100, 100))$$, 'invalid_photo', 'ni un PNG');
+select throws_ok($$select set_photo(pg_temp.id(2, 3), pg_temp.photo(100, 513))$$, 'invalid_photo', 'ni una imagen enorme');
+select throws_ok($$select set_photo(pg_temp.id(2, 3), 'data:image/jpeg;base64,/9j/' || repeat('A', 60))$$, 'invalid_photo', 'ni un JPEG que no dice cuánto mide');
+select throws_ok($$select set_photo(pg_temp.id(2, 3), 'data:image/jpeg;base64,/9j/' || repeat('A', 61))$$, 'invalid_photo', 'ni uno mal cortado');
+select lives_ok($$select set_photo(pg_temp.id(2, 3), pg_temp.photo(192, 192))$$, 'cada persona pone la suya');
+select isnt(pg_temp.photo_of(3), null, 'y queda en su ficha');
+select throws_ok($$select set_photo(pg_temp.id(2, 1), pg_temp.photo(192, 192))$$, 'not_allowed', 'pero no la de otra');
+select throws_ok($$update profiles set photo = null$$, '42501', null, 'no se cambia a mano');
+select throws_ok('select * from profile_photos', '42501', null, 'ni se leen todas de golpe');
+select is((select image from get_photos(array[pg_temp.photo_of(3)])), pg_temp.photo(192, 192), 'se pide por su identificador');
+select is((select photo from get_ranking(pg_temp.id(7, 1)) where is_me), pg_temp.photo_of(3), 'sale en el ranking');
+select pg_temp.login(2);
+select is_empty('select * from get_photos(array[pg_temp.photo_of(3)])', 'desde B no se ve una foto de A');
+select throws_ok($$select set_photo(pg_temp.id(2, 3), null)$$, 'not_allowed', 'ni se quita');
+select pg_temp.login(1);
+select is((select photo from search_members(pg_temp.id(5, 1)) where id = pg_temp.id(2, 3)), pg_temp.photo_of(3), 'quien administra la ve en Socios');
+select throws_ok($$select set_photo(pg_temp.id(2, 3), pg_temp.photo(10, 10))$$, 'not_allowed', 'no puede poner otra');
+select lives_ok($$select set_photo(pg_temp.id(2, 3), null)$$, 'pero sí quitarla');
+select is(pg_temp.photo_of(3), null, 'y la ficha se queda sin ella');
+select pg_temp.login(3);
+select set_photo(pg_temp.id(2, 3), pg_temp.photo(10, 10));
+select set_photo(pg_temp.id(2, 3), pg_temp.photo(20, 20));
+select is(pg_temp.photos(), 1, 'la anterior no se guarda');
+reset role;
+delete from profiles where id = pg_temp.id(2, 3);
+set local role authenticated;
+select is(pg_temp.photos(), 0, 'y se borra con la ficha');
 
 -- Adivinar códigos -------------------------------------------------------------
 select pg_temp.login(2);
