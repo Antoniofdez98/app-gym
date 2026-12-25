@@ -27,7 +27,7 @@
       "allowBackup": false,
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "predictiveBackGestureEnabled": false,
-      "package": "com.antoniofdez98.appgym"
+      "package": "app.barzen"
     },
     "web": {
       "output": "single",
