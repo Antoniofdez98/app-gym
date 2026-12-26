@@ -24,6 +24,7 @@
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.25",
     "expo-web-browser": "~58.1.0",
     "fflate": "^0.8.4",
     "lucide-react-native": "^1.95.0",
@@ -45,6 +46,7 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "marked": "^18.4.4",
+    "postgres": "^4.3.0",
     "sharp": "^0.35.6",
     "supabase": "^3.7.0",
     "typescript": "~6.0.3"
@@ -64,6 +66,7 @@
     "test:race": "node --test supabase/tests/race.test.ts",
     "test:backup": "node --test supabase/tests/backup.test.ts",
     "test:payments": "node --test supabase/tests/payments.test.ts",
+    "app:update": "node scripts/update-app.mjs",
     "docs:publish": "node --use-env-proxy scripts/publish-docs.mjs",
     "test:e2e": "playwright test"
   },

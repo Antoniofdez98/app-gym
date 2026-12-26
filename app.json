@@ -3,6 +3,8 @@
     "name": "Barzen",
     "slug": "app-gym",
     "version": "1.0.0",
+    "runtimeVersion": { "policy": "appVersion" },
+    "updates": { "url": "https://u.expo.dev/4dafbac9-50c4-48c5-ab5d-0dc84e08780f" },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "appgym",

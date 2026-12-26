@@ -2,8 +2,8 @@
   "cli": { "appVersionSource": "remote" },
   "build": {
     "development": { "developmentClient": true, "distribution": "internal" },
-    "preview": { "distribution": "internal", "environment": "preview", "ios": { "simulator": true } },
-    "production": { "autoIncrement": true, "environment": "production" }
+    "preview": { "channel": "preview", "distribution": "internal", "environment": "preview", "ios": { "simulator": true } },
+    "production": { "channel": "production", "autoIncrement": true, "environment": "production" }
   },
   "submit": { "production": { "android": { "track": "internal" } } }
 }

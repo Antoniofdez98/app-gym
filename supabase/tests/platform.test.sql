@@ -60,7 +60,7 @@ set local role anon;
 select throws_ok($$select * from public.platform_docs$$, '42501', null, 'sin sesión no hay documentación');
 select throws_ok($$select public.platform_status()$$, '42501', null, 'ni estado');
 select throws_ok($$select public.report_error('x', '/', 'web', '1')$$, '42501', null, 'ni se apuntan fallos');
-select throws_ok($$select public.backup_dump()$$, '42501', null, 'ni la copia de seguridad');
+select throws_ok($$select public.backup_done(1)$$, '42501', null, 'ni copias de seguridad');
 set local role authenticated;
 
 -- Apuntar un fallo ----------------------------------------------------------
@@ -85,12 +85,14 @@ select is(platform_status() -> 'errors', '[]'::jsonb, 'y ya no sale');
 select is(platform_status() -> 'web' ->> 'ok', 'true', 'la última comprobación');
 
 -- Las copias de seguridad ------------------------------------------------------
-select throws_ok($$select backup_dump()$$, '42501', null, 'ni quien lleva la plataforma puede llevarse una copia');
+select throws_ok($$select * from private.backup_tables()$$, '42501', null, 'ni quien lleva la plataforma puede llevarse una copia');
 select throws_ok($$select backup_done(1)$$, '42501', null, 'ni apuntar que se ha hecho');
 select is(platform_status() -> 'backup', 'null'::jsonb, 'sin copias, se dice');
 set local role service_role;
 select backup_done(1234);
-select ok(backup_dump() like '%"table" : "public.gyms", "rows" : 2}%' and backup_dump() not like '%Secreto%', 'la copia lleva los gimnasios y no la documentación');
+reset role;
+select ok('public.gyms'::regclass in (select private.backup_tables()) and 'public.platform_docs'::regclass not in (select private.backup_tables()),
+  'la copia lleva los gimnasios y no la documentación');
 set local role authenticated;
 select is(platform_status() -> 'backup' ->> 'bytes', '1234', 'la última copia');
 

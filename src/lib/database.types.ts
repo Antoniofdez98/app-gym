@@ -707,9 +707,6 @@ isOneToOne: false
 "backup_done":
 { Args: { "p_bytes": number }; Returns: undefined
                            },
-"backup_dump":
-{ Args: Record<PropertyKey, never>; Returns: string
-                           },
 "book_class":
 { Args: { "p_profile"?: string,"p_session": string }; Returns: Database["public"]['Enums']["booking_status"]
                            },
@@ -842,6 +839,9 @@ isOneToOne: false
                            },
 "payment_account":
 { Args: { "p_gym": string }; Returns: Json
+                           },
+"platform_ok":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "platform_status":
 { Args: Record<PropertyKey, never>; Returns: Json
