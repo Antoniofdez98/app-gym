@@ -14,6 +14,7 @@ import { useSystemAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { usePushDevice, useTappedPush } from '@/lib/push';
 import { reportServerError, useErrorReports } from '@/lib/report';
+import { useAppUpdates } from '@/lib/updates';
 import { BrandContext, useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -32,6 +33,7 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   useSystemAppearance();
+  useAppUpdates();
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));

@@ -1,0 +1,53 @@
+# Avisa por correo si el servidor no responde o algo falla, y otra vez cuando se arregla.
+#
+# Abre una incidencia asignada al dueño del repositorio, que es lo que hace que GitHub le escriba, y la
+# cierra sola. No dice qué pasa, porque el repositorio es público: el motivo está en el panel.
+# GitHub solo la ejecuta desde la rama principal, y la para tras 60 días sin cambios en el repositorio.
+name: Vigilar
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency: vigilar
+
+jobs:
+  servidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Las dos son públicas: están en la web.
+      SERVER: https://jzcnmdgechuwjkwooxfp.supabase.co
+      KEY: sb_publishable_im4g90N1pB3laGKgPNnlUg_LdMrwPsP
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      TITLE: Barzen necesita que lo mires
+    steps:
+      - name: Preguntar y avisar
+        run: |
+          set -euo pipefail
+          ask() {
+            curl -sS --max-time 20 -X POST -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' \
+              "$SERVER/rest/v1/rpc/platform_ok" || true
+          }
+          # Un corte de unos segundos no es para avisar.
+          for wait in 0 30 60 60; do
+            sleep "$wait"
+            answer=$(ask)
+            [ "$answer" = true ] && break
+          done
+          open=$(gh issue list --state open --author 'app/github-actions' --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          if [ "$answer" = true ]; then
+            echo 'Todo va bien.'
+            if [ -n "$open" ]; then gh issue close "$open" --comment "@$OWNER Ya funciona todo."; fi
+          elif [ -z "$open" ]; then
+            if [ "$answer" = false ]; then text='El servidor responde, pero algo falla. El motivo está en el panel, en rojo.'
+            else text='El servidor no responde. Mira su estado en Supabase.'; fi
+            gh issue create --title "$TITLE" --assignee "$OWNER" --body "@$OWNER $text Esta incidencia se cierra sola cuando se arregle."
+          else
+            echo "Sigue fallando. Ya está avisado en la incidencia $open."
+          fi

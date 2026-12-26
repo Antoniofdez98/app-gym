@@ -39,7 +39,7 @@ before(async () => {
   const jwk = { ...await crypto.subtle.exportKey('jwk', pair.publicKey), kid: 'k' };
   env = {
     supabaseUrl: status.API_URL, secretKey: status.SECRET_KEY, stripeKey: '', stripeUrl: '', webhookSecret: '', webUrl: '',
-    repository: '42', keys: async () => [jwk],
+    repository: '42', databaseUrl: DATABASE, keys: async () => [jwk],
   };
 });
 
@@ -82,7 +82,34 @@ test('la copia se restaura entera, y no sobre un proyecto con datos', async () =
 
   restore();
   const rows = (text: string) => text.trimEnd().split('\n').slice(0, -1).sort();
-  assert.deepEqual(rows(sql('select public.backup_dump()')), rows(copy));
+  const again = await (await ask(await token())).json() as string;
+  assert.deepEqual(rows(again), rows(copy));
+});
+
+test('una copia grande sale por trozos', async () => {
+  // Unos 100 MB: preparada entera, pasaría de lo que admite el servidor en memoria.
+  sql(`create table public.relleno as select n, repeat(md5(n::text), 32) as texto from generate_series(1, 100000) n`);
+  try {
+    const response = await ask(await token());
+    let bytes = 0;
+    let biggest = 0;
+    let last = '';
+    for await (const chunk of response.body!) {
+      bytes += chunk.length;
+      biggest = Math.max(biggest, chunk.length);
+      last = (last + Buffer.from(chunk).toString()).slice(-200);
+    }
+    assert.ok(bytes > 100_000_000, `${bytes}`);
+    assert.ok(biggest < 5_000_000, `${biggest}`);
+    assert.match(last, /\\"end\\":.*\\"migration\\":\\"\d+\\"\}"$/);
+  } finally {
+    sql('drop table public.relleno');
+  }
+});
+
+test('si no puede leer la base de datos, contesta con un error', async () => {
+  const broken = { ...env, databaseUrl: DATABASE.replace('54322', '1') };
+  assert.equal((await ask(await token(), undefined, broken)).status, 500);
 });
 
 test('apunta cuándo se guardó', async () => {

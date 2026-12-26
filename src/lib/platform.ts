@@ -63,7 +63,7 @@ export function percent(part: number): string {
   return `${(Math.floor(part * 1000) / 10).toFixed(1).replace('.', ',')} %`;
 }
 
-/** Lo que hay que mirar, empezando por lo más grave. */
+/** Lo que hay que mirar, empezando por lo más grave. Lo que va en rojo también lo mira `platform_ok`, que avisa sin abrir el panel. */
 export function problems(status: PlatformStatus, now = new Date()): Problem[] {
   const found: Problem[] = [];
   const { web, jobs, push, errors, backup, database } = status;

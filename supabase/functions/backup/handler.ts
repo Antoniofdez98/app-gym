@@ -4,13 +4,14 @@
  */
 import { asServer } from '../_shared/db.ts';
 import type { Env } from '../_shared/env.ts';
+import { dump, toStream } from './dump.ts';
 
 const ISSUER = 'https://token.actions.githubusercontent.com';
 export const AUDIENCE = 'barzen-backup';
 
 type Key = JsonWebKey & { kid: string };
 /** `repository` es el número del repositorio, que no cambia aunque otro use su nombre. */
-export type BackupEnv = Env & { repository: string; keys?: () => Promise<Key[]> };
+export type BackupEnv = Env & { repository: string; databaseUrl: string; keys?: () => Promise<Key[]> };
 
 const githubKeys = async () => ((await (await fetch(`${ISSUER}/.well-known/jwks`)).json()) as { keys: Key[] }).keys;
 const bytes = (part: string) => Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -43,21 +44,19 @@ export async function handle(request: Request, env: BackupEnv): Promise<Response
     return new Response('no autorizado', { status: 401 });
   }
   try {
-    const body = await request.text();
-    if (body) {
-      await asServer(env, 'backup_done', { p_bytes: JSON.parse(body).bytes });
+    const saved = await request.text();
+    if (saved) {
+      await asServer(env, 'backup_done', { p_bytes: JSON.parse(saved).bytes });
       return new Response('ok');
     }
-    // Pasa de largo, sin guardarla en memoria.
-    const dump = await fetch(`${env.supabaseUrl}/rest/v1/rpc/backup_dump`, {
-      method: 'POST',
-      headers: {
-        apikey: env.secretKey,
-        ...(env.secretKey.startsWith('sb_') ? {} : { Authorization: `Bearer ${env.secretKey}` }),
-      },
-    });
-    if (!dump.ok) throw new Error(`Base de datos: ${dump.status} ${await dump.text()}`);
-    return new Response(dump.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    const parts = dump(env.databaseUrl);
+    // Hasta tener el primer trozo no se contesta: si no se puede ni empezar, es un error 500.
+    const start = await parts.next();
+    const body = toStream((async function* () {
+      if (!start.done) yield start.value;
+      yield* parts;
+    })());
+    return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error(error);
     return new Response('error', { status: 500 });
