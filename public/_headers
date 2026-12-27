@@ -1,5 +1,4 @@
-# Cabeceras de seguridad, en el formato de Netlify y Cloudflare Pages. En otro alojamiento hay
-# que configurarlas a mano. Con un dominio propio en Supabase, añádelo a `connect-src`.
+# Cabeceras de la web, en el formato de Cloudflare. En otro alojamiento hay que configurarlas a mano. Con un dominio propio en Supabase, añádelo a `connect-src`.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
@@ -7,3 +6,7 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000
+
+# El nombre de estos archivos cambia con su contenido.
+/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
