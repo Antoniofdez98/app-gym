@@ -35,7 +35,7 @@ for (const name of files('_expo').filter((file) => /\.(js|css)$/.test(file))) {
   const fixed = renamed.reduce((text, [from, to]) => text.replaceAll(from, to), code);
   if (/\/assets\/[^"'`\s]*@/.test(fixed)) throw new Error(`${name}: queda una dirección de assets/ con «@»`);
   if (fixed === code) continue;
-  // El navegador guarda estos archivos un año: con otro contenido necesitan otro nombre.
+  // El nombre dice qué contiene, por si alguien lo guarda: con otro contenido necesita otro nombre.
   const hash = createHash('sha256').update(fixed).digest('hex').slice(0, 8);
   const to = name.replace(/(\.\w+)$/, `-${hash}$1`);
   renameSync(dist(name), dist(to));
