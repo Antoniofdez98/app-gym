@@ -1,0 +1,61 @@
+# Publica la web de la rama principal en barzen.app. Se lanza a mano, después de aplicar las migraciones
+# que necesite. Usa el secreto CLOUDFLARE_API_TOKEN del repositorio (plantilla «Edit Cloudflare Workers»).
+name: Publicar web
+on:
+  workflow_dispatch:
+    inputs:
+      owner:
+        description: 'Quién responde de la web (el nombre que sale en el aviso legal de /boxes)'
+        required: true
+      email:
+        description: 'Su correo de contacto (el del mismo aviso)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: web
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Las tres son públicas: están en la web.
+      EXPO_PUBLIC_SUPABASE_URL: https://jzcnmdgechuwjkwooxfp.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_im4g90N1pB3laGKgPNnlUg_LdMrwPsP
+      EXPO_PUBLIC_WEB_URL: https://barzen.app
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compilar
+        run: |
+          set -euo pipefail
+          # Los registros de este repositorio son públicos: que no salgan en ellos.
+          LANDING_OWNER=$(jq -r .inputs.owner "$GITHUB_EVENT_PATH")
+          LANDING_EMAIL=$(jq -r .inputs.email "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$LANDING_OWNER"
+          echo "::add-mask::$LANDING_EMAIL"
+          export LANDING_OWNER LANDING_EMAIL
+          npm run build:web
+          test -s dist/boxes.html
+      - name: Publicar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --yes wrangler@4.177.0 deploy
+          npx --yes wrangler@4.177.0 deploy -c hosting/www/wrangler.jsonc
+      - name: Comprobar que es la nueva
+        run: |
+          # El certificado de un dominio recién añadido tarda unos minutos.
+          for wait in 0 5 15 30 60 120 180; do
+            sleep "$wait"
+            if curl -fsS --max-time 20 https://barzen.app/ | cmp -s - dist/index.html; then echo 'Publicada.'; exit 0; fi
+          done
+          echo 'barzen.app no enseña lo que se acaba de publicar.'; exit 1
