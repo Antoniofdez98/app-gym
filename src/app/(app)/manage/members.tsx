@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { NeedsContract } from '@/components/contract';
 import { InviteMember } from '@/components/invite-member';
 import { ShareCode } from '@/components/share-code';
 import { Avatar, Button, Choice, Disclosure, Empty, Field, List, QueryState, Row, Screen, Tag, Txt } from '@/components/ui';
@@ -26,10 +27,12 @@ export default function Members() {
   return (
     <Screen sub title="Socios" onRefresh={members.refetch}
       action={<Button small kind="secondary" title="Importar" label="Importar socios de otro programa" onPress={() => router.push('/manage/import')} />}>
-      <InviteMember />
-      <Disclosure key={String(alone)} title="Invitar a socios" detail="Un enlace para todos. Tendrás que aceptar cada alta" startOpen={alone}>
-        <ShareCode gym={gym} />
-      </Disclosure>
+      <NeedsContract>
+        <InviteMember />
+        <Disclosure key={String(alone)} title="Invitar a socios" detail="Un enlace para todos. Tendrás que aceptar cada alta" startOpen={alone}>
+          <ShareCode gym={gym} />
+        </Disclosure>
+      </NeedsContract>
       <View style={{ gap: 14 }}>
         {filter !== 'deleted' && (
           <Field label="Buscar por nombre o correo" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} />

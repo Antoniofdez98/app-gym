@@ -8,7 +8,7 @@ import { Button, Columns, Empty, List, QueryState, Row, Screen, Section } from '
 import { isSnoozed } from '@/lib/absences';
 import { useAuth, useGym } from '@/lib/auth';
 import { listText, longDay, plural, today } from '@/lib/format';
-import { useAbsences, usePendingTasks } from '@/lib/queries';
+import { useAbsences, useContractToAccept, usePendingTasks } from '@/lib/queries';
 import { useWords } from '@/lib/words';
 import { useColors } from '@/theme';
 
@@ -64,6 +64,7 @@ const SHORT = 5;
 /** Lo que alguien tiene que resolver: altas, cobros y renovaciones, y a quién hay que recuperar. */
 function Pending() {
   const tasks = usePendingTasks();
+  const contract = useContractToAccept().data;
   const now = today(useGym().timezone);
   const [all, setAll] = useState(false);
   const away = useAbsences().data?.filter((a) => !isSnoozed(a, now)) ?? [];
@@ -75,9 +76,14 @@ function Pending() {
 
   return (
     <Section title="Por atender">
-      <QueryState query={tasks} empty={away.length ? undefined : 'Todo al día.'} />
-      {tasks.data && tasks.data.length + away.length > 0 && (
+      <QueryState query={tasks} empty={away.length || contract ? undefined : 'Todo al día.'} />
+      {tasks.data && (tasks.data.length + away.length > 0 || contract) && (
         <List>
+          {contract && (
+            <Row href="/manage/contract" left={<Badge tone={contract.required ? 'danger' : 'warning'} />}
+              title={contract.required ? 'Acepta el contrato de datos' : 'Hay un contrato de datos nuevo'}
+              detail={contract.required ? 'Sin él no puedes añadir socios' : 'Léelo y acéptalo'} />
+          )}
           {requests.length > 0 && (
             <Row href={{ pathname: '/manage/members', params: { filter: 'pending' } }} left={<Badge tone="danger" />}
               title={plural(requests.length, 'alta por aceptar', 'altas por aceptar')} detail={requests.map((m) => m.full_name).join(', ')} />

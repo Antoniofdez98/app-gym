@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useGym } from '@/lib/auth';
-import { useClassTypes, useMembers, usePlans, useTemplates, useWaitingMembers } from '@/lib/queries';
+import { useClassTypes, useContractToAccept, useMembers, usePlans, useTemplates, useWaitingMembers } from '@/lib/queries';
 import { useWords } from '@/lib/words';
 import { useColors } from '@/theme';
 
@@ -24,10 +24,12 @@ function Guide({ gym }: { gym: string }) {
   const plans = usePlans().data;
   const members = useMembers('active', '').data;
   const waiting = useWaitingMembers().data;
+  const contract = useContractToAccept().data;
   const { place, activities } = useWords();
   if (hidden || !types || !templates || !plans || !members || !waiting) return null;
 
   const steps = [
+    ...(contract?.required ? [{ title: 'Acepta el contrato de datos', detail: 'Hace falta para añadir socios', href: '/manage/contract', done: false } as const] : []),
     { title: 'Crea tus actividades', detail: `${activities.slice(0, 3).join(', ')}…`, href: '/manage/schedule', done: types.length > 0 },
     { title: 'Monta el horario semanal', detail: 'Qué días y a qué horas hay clase', href: '/manage/schedule', done: templates.length > 0 },
     { title: 'Crea tus tarifas', detail: 'Hacen falta para que tus socios reserven', href: '/manage/plans', done: plans.length > 0 },

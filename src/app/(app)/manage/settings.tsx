@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { BrandEditor } from '@/components/brand-editor';
+import { NeedsContract } from '@/components/contract';
 import { ShareCode } from '@/components/share-code';
 import { Button, Card, Choice, Columns, Disclosure, ErrorNotice, Field, List, QueryState, Row, Screen, Section, styles, toast, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
 import { clockText, deadlineLabel, longDay, parseInteger, parseTime, today, weekdayName } from '@/lib/format';
-import { api, useAction, useAdminLog } from '@/lib/queries';
+import { api, useAcceptedContracts, useAction, useAdminLog, useContractToAccept } from '@/lib/queries';
 import { kindLabel, type GymKind } from '@/lib/words';
 
 export default function Settings() {
@@ -27,8 +28,9 @@ export default function Settings() {
         aside={(
           <>
             <Section title="Para que se unan tus socios">
-              <Card><ShareCode gym={gym} /></Card>
+              <NeedsContract><Card><ShareCode gym={gym} /></Card></NeedsContract>
             </Section>
+            <Contract />
             <AdminLog />
           </>
         )}
@@ -79,6 +81,18 @@ export default function Settings() {
           </>
         )} />
     </Screen>
+  );
+}
+
+/** Solo si hay algo que leer: mientras no se pide, no aparece. */
+function Contract() {
+  const pending = useContractToAccept().data;
+  const accepted = useAcceptedContracts().data;
+  if (!pending && !accepted?.length) return null;
+  return (
+    <Section title="Protección de datos">
+      <List><Row href="/manage/contract" title="Contrato de datos" detail={pending ? 'Falta aceptarlo' : 'Aceptado. Léelo o guarda una copia'} /></List>
+    </Section>
   );
 }
 

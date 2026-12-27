@@ -3,6 +3,7 @@ import { Link } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { NeedsContract } from '@/components/contract';
 import { DateField } from '@/components/date-field';
 import { Trash } from '@/components/icons';
 import {
@@ -31,7 +32,7 @@ export default function Import() {
           : (
             <>
               {done && <Done {...done} />}
-              <Source onRead={(table) => { setDone(null); setSheet(toSheet(table)); }} />
+              <NeedsContract><Source onRead={(table) => { setDone(null); setSheet(toSheet(table)); }} /></NeedsContract>
             </>
           )}
         aside={<Waiting />} />
