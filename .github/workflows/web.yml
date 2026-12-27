@@ -56,6 +56,13 @@ jobs:
           # El certificado de un dominio recién añadido tarda unos minutos.
           for wait in 0 5 15 30 60 120 180; do
             sleep "$wait"
-            if curl -fsS --max-time 20 https://barzen.app/ | cmp -s - dist/index.html; then echo 'Publicada.'; exit 0; fi
+            if curl -fsS --max-time 20 https://barzen.app/ | cmp -s - dist/index.html; then
+              # Ningún archivo puede redirigir ni faltar. Los `.html` sí: se sirven sin la extensión.
+              (cd dist && find _expo assets boxes-files -type f) | while read -r file; do
+                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://barzen.app/$file")
+                [ "$code" = 200 ] || { echo "/$file contesta $code"; exit 1; }
+              done
+              echo 'Publicada.'; exit 0
+            fi
           done
           echo 'barzen.app no enseña lo que se acaba de publicar.'; exit 1
