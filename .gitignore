@@ -46,3 +46,4 @@ example
 # pruebas de navegador
 /test-results/
 /playwright-report/
+.wrangler/

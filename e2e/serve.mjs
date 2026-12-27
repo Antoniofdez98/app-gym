@@ -9,7 +9,7 @@ const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.wav': 'audio/wav', '.wasm': 'application/wasm',
 };
-const headers = readFileSync('public/_headers', 'utf8').split('\n')
+const headers = readFileSync('public/_headers', 'utf8').split('/_expo/static/')[0].split('\n')
   .map((line) => line.match(/^ {2}([\w-]+): (.+)$/)).filter(Boolean)
   // En local, Supabase no está en su dominio.
   .map(([, name, value]) => [name, value.replace('https://*.supabase.co', 'http://127.0.0.1:54321')]);

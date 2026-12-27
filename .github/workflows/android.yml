@@ -38,4 +38,4 @@ jobs:
           grep -E "^(sdkVersion|minSdkVersion|targetSdkVersion)" info.txt || true
           ls -lh barzen.apk
           gh release create "android-$name-$(date -u +%Y%m%d%H%M)" barzen.apk --latest --title "Barzen para Android $name ($code)" \
-            --notes 'Versión de prueba, mientras Barzen no está en Google Play. Cómo instalarla: https://barzen.expo.app/instalar'
+            --notes 'Versión de prueba, mientras Barzen no está en Google Play. Cómo instalarla: https://barzen.app/instalar'

@@ -1,0 +1,15 @@
+// La web en Cloudflare Workers, solo con archivos: `npx wrangler@4 deploy` publica lo que haya en `dist/`.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "barzen",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Las rutas de la app no son archivos: contesta `index.html`. `/boxes` sí lo es (`boxes.html`).
+    "not_found_handling": "single-page-application"
+  },
+  // Crea el registro DNS y el certificado. No toca los de los correos (`send` y `resend._domainkey`).
+  "routes": [{ "pattern": "barzen.app", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
