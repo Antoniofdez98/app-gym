@@ -22,6 +22,7 @@ export const PLATFORM: Item[] = [
   { href: '/panel', label: 'Estado', icon: Activity },
   { href: '/panel/roadmap', label: 'Roadmap', icon: MapIcon },
   { href: '/platform', label: 'Centros', icon: Dumbbell },
+  { href: '/panel/contract', label: 'Contrato', icon: NotebookPen },
   { href: '/panel/docs', label: 'Documentación', icon: FileText, under: ['/panel/docs/'] },
 ];
 const ADMIN: Item[] = [

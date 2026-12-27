@@ -43,6 +43,9 @@ const messages: Record<string, string> = {
   invalid_until: 'Elige un día entre hoy y dentro de dos meses.',
   too_many_announcements: 'Ya habéis publicado 5 avisos en un día. Espera a mañana.',
   too_many_records: 'Has llegado al límite de 1.000 marcas. Borra alguna antigua.',
+  contract_needed: 'Antes de añadir socios hay que aceptar el contrato de datos. Está en Gestión.',
+  contract_changed: 'El texto del contrato ha cambiado mientras lo leías. Vuelve a abrirlo para leer el nuevo.',
+  contract_unfinished: 'Al contrato le faltan datos por rellenar: lo que va entre [[ y ]].',
   // Archivos para importar (src/lib/import)
   file_too_big: 'El archivo es demasiado grande. Deja solo la lista de socios.',
   old_excel: 'Es un Excel antiguo (.xls). Ábrelo y guárdalo como .xlsx o CSV.',

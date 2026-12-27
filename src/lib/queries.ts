@@ -504,6 +504,48 @@ export const useAdminLog = () => {
   });
 };
 
+/** El contrato de datos que le toca aceptar al centro, o null: aún no se pide, o ya lo tiene. `required`: sin él no se añaden socios. */
+export const useContractToAccept = () => {
+  const gym = useGym().id;
+  const { isAdmin } = useAuth();
+  return useQuery({
+    queryKey: ['contract', gym, 'pending'],
+    enabled: isAdmin,
+    queryFn: async () => (await supabase.rpc('contract_to_accept', { p_gym: gym }).throwOnError()).data[0] ?? null,
+  });
+};
+
+/** Los contratos que ha aceptado el centro, con su texto. El último, primero. */
+export const useAcceptedContracts = () => {
+  const gym = useGym().id;
+  return useQuery({
+    queryKey: ['contract', gym, 'accepted'],
+    queryFn: async () =>
+      (await supabase.from('contract_acceptances').select('*, data_contracts (body)').eq('gym_id', gym).order('accepted_at', { ascending: false }).throwOnError()).data,
+  });
+};
+
+export const useContractText = (id: string | undefined) =>
+  useQuery({
+    queryKey: ['contract', 'text', id],
+    enabled: !!id,
+    queryFn: async () => (await supabase.from('data_contracts').select('body').eq('id', id!).maybeSingle().throwOnError()).data?.body ?? null,
+  });
+
+/** Para la plataforma: todos los textos (el borrador primero), quién ha aceptado y quién lo tiene firmado aparte. */
+export const useContracts = () =>
+  useQuery({
+    queryKey: ['contract', 'platform'],
+    queryFn: async () => {
+      const [texts, accepted, waived] = await Promise.all([
+        supabase.from('data_contracts').select().order('published_at', { ascending: false, nullsFirst: true }).throwOnError(),
+        supabase.from('contract_acceptances').select().order('accepted_at', { ascending: false }).throwOnError(),
+        supabase.rpc('waived_gyms').throwOnError(),
+      ]);
+      return { texts: texts.data, accepted: accepted.data, waived: waived.data };
+    },
+  });
+
 /** El valor cuando lleva un momento sin cambiar, para no consultar en cada tecla. */
 function useDebounced(value: string) {
   const [settled, setSettled] = useState(value);
@@ -620,6 +662,12 @@ export const api = {
   inviteMember: async (args: Functions['invite_member']['Args']) => (await supabase.rpc('invite_member', args).throwOnError()).data,
   removeMemberInvite: async (id: string) => supabase.from('member_invites').delete().eq('id', id).throwOnError(),
   acceptInvite: async (token: string) => (await supabase.rpc('accept_invite', { p_token: token }).throwOnError()).data,
+  acceptContract: async (args: Functions['accept_contract']['Args']) => supabase.rpc('accept_contract', args).throwOnError(),
+  saveContractDraft: async (body: string) => supabase.rpc('save_contract_draft', { p_body: body }).throwOnError(),
+  activateContract: async (id: string) => supabase.rpc('activate_contract', { p_contract: id }).throwOnError(),
+  deactivateContract: async () => supabase.rpc('deactivate_contract').throwOnError(),
+  setContractWaiver: async (p: { gym: string; waived: boolean }) =>
+    supabase.rpc('set_contract_waiver', { p_gym: p.gym, p_waived: p.waived }).throwOnError(),
   clearError: async (id: string) => supabase.rpc('clear_error', { p_id: id }).throwOnError(),
   setGymActive: async (args: Functions['set_gym_active']['Args']) => supabase.rpc('set_gym_active', args).throwOnError(),
   saveWod: async ({ id, ...row }: TablesInsert<'wods'>) =>

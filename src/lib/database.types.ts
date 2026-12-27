@@ -181,6 +181,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"contract_acceptances": {
+                  Row: {
+                    "accepted_at": string,"accepted_by": string | null,"account_email": string,"address": string,"company": string,"contact_email": string,"contract_id": string,"gym_id": string,"id": string,"signer": string,"signer_id": string,"signer_role": string,"tax_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string,"accepted_by"?: string | null,"account_email": string,"address": string,"company": string,"contact_email": string,"contract_id": string,"gym_id": string,"id"?: string,"signer": string,"signer_id": string,"signer_role": string,"tax_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string,"accepted_by"?: string | null,"account_email"?: string,"address"?: string,"company"?: string,"contact_email"?: string,"contract_id"?: string,"gym_id"?: string,"id"?: string,"signer"?: string,"signer_id"?: string,"signer_role"?: string,"tax_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contract_acceptances_contract_id_fkey"
+      columns: ["contract_id"]
+isOneToOne: false
+      referencedRelation: "data_contracts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contract_acceptances_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"data_contracts": {
+                  Row: {
+                    "active": boolean,"body": string,"id": string,"published_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"body": string,"id"?: string,"published_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"body"?: string,"id"?: string,"published_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"gym_blocked_emails": {
                   Row: {
                     "email_hash": string,"gym_id": string
@@ -695,8 +735,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "accept_invite":
+            "accept_contract":
+{ Args: { "p_address": string,"p_company": string,"p_contact_email": string,"p_contract": string,"p_gym": string,"p_signer": string,"p_signer_id": string,"p_signer_role": string,"p_tax_id": string }; Returns: undefined
+                           },
+"accept_invite":
 { Args: { "p_token": string }; Returns: string
+                           },
+"activate_contract":
+{ Args: { "p_contract": string }; Returns: undefined
                            },
 "add_gym_admin":
 { Args: { "p_email": string,"p_gym": string }; Returns: string
@@ -725,6 +771,11 @@ isOneToOne: false
 "clear_error":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"contract_to_accept":
+{ Args: { "p_gym": string }; Returns: {
+              "contract_id": string,"required": boolean
+            }[]
+                           },
 "count_members":
 { Args: { "p_gym": string }; Returns: number
                            },
@@ -733,6 +784,9 @@ isOneToOne: false
                            },
 "create_session":
 { Args: { "p_capacity": number,"p_class_type": string,"p_coach"?: string,"p_day": string,"p_duration": number,"p_time": string }; Returns: string
+                           },
+"deactivate_contract":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -875,6 +929,9 @@ isOneToOne: false
 "revoke_gym_invite":
 { Args: { "p_email": string,"p_gym": string }; Returns: undefined
                            },
+"save_contract_draft":
+{ Args: { "p_body": string }; Returns: undefined
+                           },
 "search_members":
 { Args: { "p_filter"?: string,"p_gym": string,"p_offset"?: number,"p_search"?: string }; Returns: {
               "email": string,"full_name": string,"id": string,"phone": string,"photo": string,"plan_ends_on": string,"plan_name": string,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"total": number,"unpaid": boolean
@@ -882,6 +939,9 @@ isOneToOne: false
                            },
 "set_attendance":
 { Args: { "p_booking": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: undefined
+                           },
+"set_contract_waiver":
+{ Args: { "p_gym": string,"p_waived": boolean }; Returns: undefined
                            },
 "set_followup":
 { Args: { "p_days"?: number,"p_profile": string }; Returns: undefined
@@ -930,6 +990,9 @@ isOneToOne: false
                            },
 "update_member":
 { Args: { "p_profile": string,"p_role": Database["public"]['Enums']["member_role"],"p_status": Database["public"]['Enums']["member_status"] }; Returns: undefined
+                           },
+"waived_gyms":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            }
           }
           Enums: {

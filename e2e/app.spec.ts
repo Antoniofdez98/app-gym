@@ -602,3 +602,63 @@ test('las reservas se abren una vez a la semana', async ({ page }) => {
   await button(page, 'Guardar ajustes').click();
   await expect(page.getByText('Ajustes guardados')).toBeVisible();
 });
+
+test('el contrato de datos: la plataforma lo activa, el centro lo acepta y se apaga', async ({ page, browser }) => {
+  await page.goto('/');
+  await signIn(page, 'plataforma@demo.test');
+  await expect(button(page, 'Gestionar los centros')).toBeVisible();
+  await page.goto('/panel/contract');
+  const open = async () => { if (!await field(page, 'Texto del contrato').isVisible()) await button(page, /^Borrador/).click(); };
+  await expect(button(page, /^Borrador/)).toBeVisible();
+  await open();
+  // Con huecos no se puede activar.
+  const version = `Versión ${unique()}`;
+  await field(page, 'Texto del contrato').fill(`# ${version}\nCon NIF [[el NIF]].`);
+  await button(page, 'Guardar borrador').click();
+  await expect(page.getByText('Al borrador le falta por rellenar', { exact: false })).toBeVisible();
+  await expect(button(page, 'Activar')).toBeDisabled();
+  await open();
+  await field(page, 'Texto del contrato').fill(`# ${version}\nBarzen cuida **los datos**.\n- De los socios`);
+  await button(page, 'Guardar borrador').click();
+  await expect(page.getByText('Al borrador le falta por rellenar', { exact: false })).toHaveCount(0);
+  await button(page, 'Activar').click();
+  await button(page, 'Activar').click(); // la confirmación
+  await expect(page.getByText('Se está pidiendo', { exact: true })).toBeVisible();
+
+  try {
+    const context = await browser.newContext();
+    const admin = await context.newPage();
+    await admin.goto('/');
+    await signIn(admin, 'admin@demo.test');
+    await expect(week(admin)).toBeVisible();
+    await admin.goto('/manage');
+    // La primera vez hace falta; si ya aceptó otro, es uno nuevo.
+    await admin.getByRole('link', { name: /Hay un contrato de datos nuevo|Acepta el contrato de datos/ }).first().click();
+    await expect(admin.getByRole('heading', { name: version })).toBeVisible();
+    await expect(button(admin, 'Aceptar el contrato')).toBeDisabled();
+    await field(admin, 'Nombre o razón social del centro').fill('Centro Inventado SL');
+    await field(admin, 'NIF del centro').fill('B-12345674');
+    await field(admin, 'Domicilio del centro').fill('Calle Inventada 1, Granada');
+    await field(admin, 'Quién lo acepta').fill('Marta Admin');
+    await field(admin, 'Su DNI o NIE').fill('12345678Z');
+    await field(admin, 'Su cargo').fill('Titular');
+    await admin.getByRole('checkbox', { name: 'Puedo firmar en nombre del centro.' }).click();
+    await admin.getByRole('checkbox', { name: 'He leído el contrato de datos y lo acepto.' }).click();
+    await button(admin, 'Aceptar el contrato').click();
+    await expect(admin.getByText('Marta Admin, Titular').first()).toBeVisible();
+    const download = admin.waitForEvent('download');
+    await admin.getByRole('button', { name: 'Guardar una copia' }).first().click();
+    expect((await download).suggestedFilename()).toMatch(/^contrato-datos-barzen-.*\.txt$/);
+    await admin.goto('/manage/members');
+    await expect(button(admin, /^Invitar a una persona/)).toBeVisible();
+    await context.close();
+
+    await page.reload();
+    await button(page, /^Box Demo/).click();
+    await expect(page.getByText('Marta Admin, Titular').first()).toBeVisible();
+  } finally {
+    await button(page, 'Dejar de pedirlo').click();
+    await button(page, 'Dejar de pedirlo').click(); // la confirmación
+    await expect(page.getByText('Apagado', { exact: true })).toBeVisible();
+  }
+});
