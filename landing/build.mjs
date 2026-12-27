@@ -1,5 +1,6 @@
 // Compila las páginas públicas: la de los centros (`boxes.html`) y las que piden las tiendas de apps
-// (`privacidad.html`, `ayuda.html` y `borrar-cuenta.html`, de `landing/pages/`). Comparten `boxes-files/`.
+// (`privacidad.html`, `ayuda.html` y `borrar-cuenta.html`, de `landing/pages/`), además de cómo instalarla
+// (`instalar.html`). Comparten `boxes-files/`.
 //
 //   node landing/build.mjs             en `dist/`, junto a la app. Sin los datos de quien responde no la publica.
 //   node landing/build.mjs --preview   en `dist-landing/`, para verla: con datos de ejemplo y sin enviar nada.
@@ -53,7 +54,22 @@ const chips = (name, options, chosen) => options.map(([key, label]) =>
 const height = (name) => readFileSync(join(root, 'landing/img', `${name}.webp`)).readUInt16LE(28) & 0x3fff;
 
 const email = value('LANDING_EMAIL', 'correo-pendiente@example.com');
+// Con el enlace de TestFlight, la página de instalar ofrece la app de iPhone; sin él, la web en la pantalla de inicio.
+const testflight = process.env.LANDING_TESTFLIGHT?.trim();
+if (testflight && !/^https:\/\/testflight\.apple\.com\/join\/\w+$/.test(testflight)) throw new Error('LANDING_TESTFLIGHT no es un enlace de TestFlight');
+const iphone = testflight ? `<p><a class="button" href="${testflight}">Instalar en el iPhone</a></p>
+<ol>
+  <li>Instala <strong>TestFlight</strong>, la app de Apple para probar otras apps. El botón te lleva a ella.</li>
+  <li>Vuelve aquí, pulsa el botón otra vez y después «Aceptar» e «Instalar».</li>
+</ol>` : `<p>En iPhone se añade a la pantalla de inicio y se abre como una app más:</p>
+<ol>
+  <li>Abre <a href="/">Barzen</a> en <strong>Safari</strong>.</li>
+  <li>Pulsa «Compartir», el cuadrado con una flecha hacia arriba.</li>
+  <li>Elige «Añadir a pantalla de inicio» y pulsa «Añadir».</li>
+</ol>
+<p>Así todavía no llegan avisos al móvil. Llegarán con la app de iPhone, que está en preparación.</p>`;
 const values = {
+  iphone,
   robots: preview ? '<meta name="robots" content="noindex">' : '',
   preview: preview ? '<div class="band notice"><p><strong>Vista previa.</strong> El responsable y el correo son de ejemplo, y el formulario no envía nada.</p></div>' : '',
   'form-preview': preview ? ' data-preview' : '',

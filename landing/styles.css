@@ -188,3 +188,6 @@ footer nav { margin-left: auto; }
 .text p, .text ul, .text ol { max-width: 68ch; margin: 0 0 12px; overflow-wrap: anywhere; }
 .text ul, .text ol { padding-left: 22px; }
 .text li { margin-bottom: 8px; }
+.text .jump { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.text .jump a { display: inline-flex; align-items: center; min-height: 44px; }
+.text h2[id] { scroll-margin-top: 24px; }
