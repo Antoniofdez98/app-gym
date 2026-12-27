@@ -19,7 +19,7 @@ test('las páginas llevan la política de seguridad, la imagen para compartir y 
 });
 
 test('las páginas que piden las tiendas se abren y dicen a quién escribir', async ({ page, request }) => {
-  for (const [path, title] of [['/privacidad', 'Privacidad de la app'], ['/ayuda', 'Ayuda'], ['/borrar-cuenta', 'Borrar tu cuenta de Barzen']]) {
+  for (const [path, title] of [['/privacidad', 'Privacidad de la app'], ['/ayuda', 'Ayuda'], ['/borrar-cuenta', 'Borrar tu cuenta de Barzen'], ['/instalar', 'Instalar Barzen']]) {
     expect(await (await request.get(path)).text()).toContain('http-equiv="Content-Security-Policy"');
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);

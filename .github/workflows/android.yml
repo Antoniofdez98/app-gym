@@ -1,0 +1,41 @@
+# Publica la app de Android para descargarla desde /instalar, mientras no esté en Google Play.
+#
+# Los enlaces de Expo caducan a las dos semanas. Esto copia el APK a una versión de GitHub, donde
+# `releases/latest/download/barzen.apk` lleva siempre al último. A quien ya la tiene le llegan los
+# cambios con `npm run app:update`: solo hace falta repetirlo al compilar de nuevo.
+name: Publicar APK
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Enlace del APK en Expo (https://expo.dev/artifacts/eas/….apk)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: apk
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BUILD: ${{ inputs.build }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Copiar el APK
+        run: |
+          set -euo pipefail
+          [[ "$BUILD" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9_-]+\.apk$ ]] || { echo 'Ese enlace no es de un APK de Expo.'; exit 1; }
+          curl -fsSL --retry 3 -o barzen.apk "$BUILD"
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$aapt" dump badging barzen.apk > info.txt
+          read -r code name < <(sed -nE "s/^package: name='app\.barzen' versionCode='([0-9]+)' versionName='([^']+)'.*/\1 \2/p" info.txt) || { echo 'Ese APK no es de app.barzen.'; exit 1; }
+          "$signer" verify barzen.apk
+          grep -E "^(sdkVersion|minSdkVersion|targetSdkVersion)" info.txt || true
+          ls -lh barzen.apk
+          gh release create "android-$name-$(date -u +%Y%m%d%H%M)" barzen.apk --latest --title "Barzen para Android $name ($code)" \
+            --notes 'Versión de prueba, mientras Barzen no está en Google Play. Cómo instalarla: https://barzen.expo.app/instalar'
