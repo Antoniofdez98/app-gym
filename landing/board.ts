@@ -14,6 +14,6 @@ export function boardHtml(modality: Modality, focus: Focus, minutes: number, see
 const keep = (dose: string) => dose.replace(/(\d) (s|m|kg|reps|%)(?=\W|$)/g, '$1\u00a0$2').replace('tu RM', 'tu\u00a0RM');
 
 /** Lo que ofrece cada tipo de centro, para no enseñarlo todo de golpe. */
-export const centers = ([['studio', 'Barre y pilates'], ['gym', 'Gimnasio'], ['box', 'Box']] as const)
+export const centers = ([['studio', 'Barre, pilates y yoga'], ['gym', 'Gimnasio'], ['box', 'Box']] as const)
   .map(([key, label]) => ({ key, label, modalities: modalitiesOf[key].map((m) => [m, modalityLabel[m]]) }));
 export const focuses = (['full', 'upper', 'lower'] as const).map((f) => [f, focusLabel[f]]);
