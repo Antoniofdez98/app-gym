@@ -1,10 +1,11 @@
 /** Catálogo de ejercicios del generador de plannings. */
 
-export type Modality = 'barre' | 'mat' | 'reformer' | 'crossfit' | 'hyrox' | 'functional' | 'gym' | 'calisthenics';
+export type Modality = 'barre' | 'mat' | 'reformer' | 'yoga' | 'crossfit' | 'hyrox' | 'functional' | 'gym' | 'calisthenics';
 export type Muscle = 'quads' | 'posterior' | 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'core' | 'cardio';
 export type Gear = 'barbell' | 'dumbbell' | 'kettlebell' | 'rig' | 'box' | 'cardio' | 'machines' | 'sled' | 'ball'
-  | 'light' | 'ring' | 'softball' | 'band';
-export type BlockKind = 'warmup' | 'skill' | 'strength' | 'accessory' | 'wod' | 'arms' | 'legs' | 'glutes' | 'core' | 'cooldown';
+  | 'light' | 'ring' | 'softball' | 'band' | 'brick' | 'strap';
+export type BlockKind = 'warmup' | 'skill' | 'strength' | 'accessory' | 'wod' | 'arms' | 'legs' | 'glutes'
+  | 'flow' | 'standing' | 'balance' | 'floor' | 'core' | 'cooldown';
 export type Level = 1 | 2 | 3;
 
 export type Exercise = {
@@ -20,22 +21,25 @@ export type Exercise = {
   maxLevel: Level;
   /** Trabajo de una ronda en nivel intermedio. Sin unidad son repeticiones. */
   amount: number;
-  unit: '' | 'm' | 'cal' | 's';
+  unit: '' | 'm' | 'cal' | 's' | 'respiraciones' | 'veces';
   /** Lo que se tarda en hacerlo, para calcular las rondas. */
   seconds: number;
   /** Peso del WOD en kg, hombre/mujer, para cada nivel. */
   loads?: [string, string, string];
-  /** Lo que acompaña a las repeticiones en barre y pilates: «por lado», «carga ligera»… */
+  /** Lo que acompaña a las repeticiones en barre, pilates y yoga: «por lado», «carga ligera»… */
   cue?: string;
 };
 
+/** Con la que se acaba siempre en yoga. */
+export const SAVASANA = 'Savasana, tumbado y sin moverte';
+
 const MODALITIES: Record<string, Modality> = {
   C: 'crossfit', H: 'hyrox', F: 'functional', G: 'gym', K: 'calisthenics',
-  B: 'barre', P: 'mat', R: 'reformer',
+  B: 'barre', P: 'mat', R: 'reformer', Y: 'yoga',
 };
 const BLOCKS: Record<string, BlockKind> = {
   w: 'warmup', k: 'skill', s: 'strength', a: 'accessory', m: 'wod', c: 'core', t: 'cooldown',
-  b: 'arms', l: 'legs', g: 'glutes',
+  b: 'arms', l: 'legs', g: 'glutes', f: 'flow', p: 'standing', q: 'balance', u: 'floor',
 };
 
 function row(
@@ -58,6 +62,16 @@ function row(
   };
 }
 
+/** Una postura de yoga: se mide en respiraciones, de unos seis segundos. Con «por lado» se tarda el doble. */
+function yoga(name: string, blocks: string, muscles: string, levels: string, breaths: number, cue = '', gear: Gear | null = null): Exercise {
+  const seconds = (breaths * 6 + 10) * (cue.includes('por lado') ? 2 : 1);
+  return { ...row(name, 'Y', blocks, muscles, gear, levels, String(breaths), seconds), unit: 'respiraciones', cue };
+}
+/** Una secuencia de yoga, que se repite unas cuantas veces. */
+function flow(name: string, muscles: string, levels: string, times: number, secondsEach: number): Exercise {
+  return { ...row(name, 'Y', 'f', muscles, null, levels, String(times), times * secondsEach), unit: 'veces' };
+}
+
 /** Un ejercicio de barre o pilates. Con «por lado» se tarda el doble. */
 function studio(
   name: string, modalities: string, blocks: string, muscles: string, levels: string, amount: string, cue = '', gear: Gear | null = null,
@@ -66,9 +80,10 @@ function studio(
   return { ...row(name, modalities, blocks, muscles, gear, levels, amount, (hold + 10) * (cue.includes('por lado') ? 2 : 1)), cue };
 }
 
-// Modalidades: C crossfit, H hyrox, F funcional, G gimnasio, K calistenia, B barre, P pilates suelo, R pilates reformer.
+// Modalidades: C crossfit, H hyrox, F funcional, G gimnasio, K calistenia, B barre, P pilates suelo, R pilates reformer, Y yoga.
 // Bloques: w calentamiento, k técnica, s fuerza, a accesorios, m WOD, c core, t vuelta a la calma;
-// en barre y pilates, además, b brazos y espalda, l piernas y g glúteo.
+// en barre y pilates, además, b brazos y espalda, l piernas y g glúteo;
+// en yoga, f saludos al sol, p posturas de pie, q equilibrios y u suelo.
 // Niveles: de 1 (principiante) a 3 (avanzado), mínimo y máximo.
 export const exercises: Exercise[] = [
   // --- Pierna: cuádriceps
@@ -258,9 +273,9 @@ export const exercises: Exercise[] = [
   row('Estiramiento de pecho en la pared', 'CFHKGPBR', 't', 'chest shoulders biceps', null, '13', '40s'),
   row('Estiramiento de hombro cruzado', 'CFHKGPBR', 't', 'shoulders', null, '13', '40s'),
   row('Estiramiento de tríceps', 'CFHKGB', 't', 'triceps back', null, '13', '40s'),
-  row('Postura del niño', 'CFHKGPBR', 't', 'back shoulders', null, '13', '60s'),
+  row('Postura del niño', 'CFHKGPBRY', 't', 'back shoulders', null, '13', '60s'),
   row('Cobra', 'CFHKGPB', 't', 'core', null, '13', '40s'),
-  row('Torsión tumbado', 'CFHKGPBR', 't', 'core back', null, '13', '40s'),
+  row('Torsión tumbado', 'CFHKGPBRY', 't', 'core back', null, '13', '40s'),
 
   // --- Barre y pilates: calentamiento
   studio('Respiración lateral costal', 'P', 'w', 'core', '13', '8'),
@@ -409,4 +424,88 @@ export const exercises: Exercise[] = [
   studio('Sirena en el reformer', 'R', 't', 'core back', '13', '40s', 'por lado, carga ligera'),
   studio('Estiramiento de flexor de cadera en el reformer', 'R', 't', 'quads posterior', '13', '40s', 'por lado, carga ligera'),
   studio('Estiramiento de isquios con correa', 'R', 't', 'posterior', '13', '40s', 'por lado'),
+
+  // --- Yoga: respiración y calentamiento
+  yoga('Respiración completa sentado', 'w', 'core', '13', 10),
+  yoga('Gato y vaca (marjaryasana)', 'w', 'back core', '13', 8),
+  yoga('Círculos de hombros y cuello sentado', 'w', 'shoulders', '13', 6),
+  yoga('Inclinación lateral sentado', 'w', 'core back', '13', 4, 'por lado'),
+  yoga('Enhebrar la aguja', 'w', 'shoulders back', '13', 5, 'por lado'),
+  yoga('Rodillas al pecho con balanceo', 'w', 'back posterior', '13', 8),
+  yoga('Perro boca abajo pedaleando con los pies', 'w', 'posterior shoulders', '13', 8),
+  yoga('Esfinge', 'w', 'back', '13', 6),
+  yoga('Flexión de pie con las rodillas dobladas', 'w', 'posterior back', '13', 6),
+
+  // --- Yoga: saludos al sol
+  flow('Medio saludo al sol', 'posterior back', '12', 5, 25),
+  flow('Saludo al sol A (surya namaskar A)', 'shoulders posterior chest', '13', 4, 60),
+  flow('Saludo al sol B (surya namaskar B)', 'quads shoulders chest', '23', 3, 95),
+  flow('Saludo a la luna (chandra namaskar)', 'quads posterior', '13', 3, 95),
+  flow('De perro boca abajo a zancada, con cada pierna', 'quads shoulders', '13', 4, 40),
+  flow('De plancha a la postura del niño', 'core shoulders', '12', 6, 15),
+  flow('Vinyasa: plancha, chaturanga, perro boca arriba y perro boca abajo', 'chest shoulders triceps', '23', 4, 25),
+
+  // --- Yoga: posturas de pie
+  yoga('Guerrero I (virabhadrasana I)', 'p', 'quads shoulders', '13', 5, 'por lado'),
+  yoga('Guerrero II (virabhadrasana II)', 'p', 'quads shoulders', '13', 5, 'por lado'),
+  yoga('Guerrero invertido', 'p', 'quads core', '13', 4, 'por lado'),
+  yoga('Triángulo (trikonasana)', 'p', 'posterior core', '23', 5, 'por lado'),
+  yoga('Triángulo con la mano en el bloque', 'p', 'posterior core', '12', 5, 'por lado', 'brick'),
+  yoga('Ángulo lateral (parsvakonasana)', 'p', 'quads core', '13', 5, 'por lado'),
+  yoga('Silla (utkatasana)', 'p', 'quads back', '13', 5),
+  yoga('Silla con torsión', 'p', 'quads core', '23', 4, 'por lado'),
+  yoga('Diosa (utkata konasana)', 'p', 'quads posterior', '13', 6),
+  yoga('Zancada alta con los brazos arriba', 'p', 'quads core', '13', 5, 'por lado'),
+  yoga('Zancada baja (anjaneyasana)', 'p', 'quads posterior', '13', 5, 'por lado'),
+  yoga('Pirámide (parsvottanasana)', 'p', 'posterior', '23', 5, 'por lado'),
+  yoga('Flexión con las piernas abiertas (prasarita padottanasana)', 'p', 'posterior', '13', 6),
+  yoga('Triángulo con torsión (parivrtta trikonasana)', 'p', 'posterior core', '33', 4, 'por lado'),
+
+  // --- Yoga: equilibrios
+  yoga('Montaña de puntillas (tadasana)', 'q', 'quads core', '12', 5),
+  yoga('Rodilla al pecho de pie', 'q', 'quads core', '12', 4, 'por lado'),
+  yoga('Mesa con brazo y pierna contrarios', 'q', 'core back', '12', 4, 'por lado'),
+  yoga('Árbol (vrksasana)', 'q', 'quads core', '13', 5, 'por lado'),
+  yoga('Media luna con la mano en el bloque', 'q', 'posterior core', '12', 4, 'por lado', 'brick'),
+  yoga('Águila (garudasana)', 'q', 'quads shoulders', '23', 5, 'por lado'),
+  yoga('Guerrero III (virabhadrasana III)', 'q', 'posterior core', '23', 4, 'por lado'),
+  yoga('Media luna (ardha chandrasana)', 'q', 'posterior core', '23', 4, 'por lado'),
+  yoga('Bailarín (natarajasana)', 'q', 'back quads', '23', 4, 'por lado'),
+  yoga('Mano al pie extendida (utthita hasta padangusthasana)', 'q', 'posterior quads', '33', 4, 'por lado'),
+  yoga('Cuervo (bakasana)', 'q', 'shoulders core', '33', 4),
+
+  // --- Yoga: abdomen
+  yoga('Medio barco', 'c', 'core', '12', 5),
+  yoga('Barco (navasana)', 'c', 'core', '23', 5),
+  yoga('Plancha con los brazos estirados (phalakasana)', 'c', 'core shoulders', '13', 5),
+  yoga('Plancha de delfín, sobre los antebrazos', 'c', 'core shoulders', '23', 5),
+  yoga('Plancha lateral con una rodilla en el suelo', 'c', 'core shoulders', '12', 4, 'por lado'),
+  yoga('Plancha lateral (vasisthasana)', 'c', 'core shoulders', '23', 4, 'por lado'),
+  yoga('De perro boca abajo, rodilla al pecho', 'c', 'core shoulders', '13', 4, 'por lado'),
+
+  // --- Yoga: suelo, con extensiones, torsiones y apertura de cadera
+  yoga('Cobra (bhujangasana)', 'u', 'back', '13', 5),
+  yoga('Perro boca arriba (urdhva mukha svanasana)', 'u', 'back shoulders', '23', 5),
+  yoga('Langosta (salabhasana)', 'u', 'back posterior', '13', 5),
+  yoga('Arco (dhanurasana)', 'u', 'back posterior', '23', 5),
+  yoga('Camello (ustrasana)', 'u', 'back quads', '23', 5),
+  yoga('Rueda (urdhva dhanurasana)', 'u', 'back shoulders', '33', 5),
+  yoga('Puente (setu bandhasana)', 'u', 'posterior back', '13', 6),
+  yoga('Puente apoyado en el bloque', 'u', 'posterior back', '13', 8, '', 'brick'),
+  yoga('Paloma (eka pada rajakapotasana)', 'u', 'posterior', '13', 8, 'por lado'),
+  yoga('Lagarto (utthan pristhasana)', 'u', 'posterior quads', '23', 6, 'por lado'),
+  yoga('Mariposa (baddha konasana)', 'u', 'posterior', '13', 8),
+  yoga('Guirnalda (malasana)', 'u', 'posterior quads', '13', 6),
+  yoga('Pinza sentado (paschimottanasana)', 'u', 'posterior back', '23', 8),
+  yoga('Pinza sentado con cinturón', 'u', 'posterior back', '12', 8, '', 'strap'),
+  yoga('Cabeza a la rodilla (janu sirsasana)', 'u', 'posterior back', '13', 6, 'por lado'),
+  yoga('Torsión sentado (ardha matsyendrasana)', 'u', 'core back', '13', 5, 'por lado'),
+  yoga('Cara de vaca (gomukhasana)', 'u', 'shoulders posterior', '23', 6, 'por lado'),
+
+  // --- Yoga: relajación final
+  yoga('Bebé feliz (ananda balasana)', 't', 'posterior back', '13', 8),
+  yoga('Mariposa tumbado (supta baddha konasana)', 't', 'posterior', '13', 10),
+  yoga('Rodillas abrazadas al pecho', 't', 'back', '13', 8),
+  yoga('Piernas en la pared (viparita karani)', 't', 'posterior', '13', 12),
+  yoga(SAVASANA, 't', 'core', '13', 20),
 ];

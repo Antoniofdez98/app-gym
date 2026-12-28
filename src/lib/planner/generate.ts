@@ -1,4 +1,4 @@
-import { exercises, type BlockKind, type Exercise, type Gear, type Level, type Modality, type Muscle } from './exercises.ts';
+import { exercises, SAVASANA, type BlockKind, type Exercise, type Gear, type Level, type Modality, type Muscle } from './exercises.ts';
 
 /** Genera entrenamientos a partir del catálogo. Con la misma semilla sale siempre lo mismo. */
 
@@ -39,16 +39,20 @@ export type Block = {
 export type PlanSession = { focus: Focus[]; blocks: Block[] };
 
 export const modalityLabel: Record<Modality, string> = {
-  barre: 'Barre', mat: 'Pilates suelo', reformer: 'Pilates reformer',
+  barre: 'Barre', mat: 'Pilates suelo', reformer: 'Pilates reformer', yoga: 'Yoga',
   crossfit: 'CrossFit', hyrox: 'Hyrox', functional: 'Funcional', gym: 'Gimnasio', calisthenics: 'Calistenia',
 };
 export const blockLabel: Record<BlockKind, string> = {
   warmup: 'Calentamiento', skill: 'Técnica', strength: 'Fuerza', accessory: 'Accesorios', wod: 'WOD',
   arms: 'Brazos y espalda', legs: 'Piernas', glutes: 'Glúteo', core: 'Core', cooldown: 'Vuelta a la calma',
+  flow: 'Saludos al sol', standing: 'Posturas de pie', balance: 'Equilibrios', floor: 'Posturas en el suelo',
 };
-/** «WOD» solo se dice en CrossFit: en lo demás es la parte principal. */
-export const blockName = (kind: BlockKind, modality: Modality) =>
-  kind === 'wod' && modality !== 'crossfit' ? 'Parte principal' : blockLabel[kind];
+/** «WOD» solo se dice en CrossFit: en lo demás es la parte principal. El yoga empieza y acaba a su manera. */
+export const blockName = (kind: BlockKind, modality: Modality) => {
+  if (modality === 'yoga' && kind === 'warmup') return 'Respiración y calentamiento';
+  if (modality === 'yoga' && kind === 'cooldown') return 'Relajación final';
+  return kind === 'wod' && modality !== 'crossfit' ? 'Parte principal' : blockLabel[kind];
+};
 export const formatLabel: Record<WodFormat, string> = {
   any: 'Sorpréndeme', amrap: 'AMRAP', emom: 'EMOM', forTime: 'Por tiempo', intervals: 'Intervalos',
 };
@@ -61,14 +65,14 @@ export const levelLabel: Record<Level, string> = { 1: 'Principiante', 2: 'Interm
 export const gearLabel: Record<Gear, string> = {
   barbell: 'Barra', dumbbell: 'Mancuernas', kettlebell: 'Kettlebell', rig: 'Dominadas y anillas', box: 'Cajón',
   ball: 'Balón y saco', cardio: 'Remo, bici y comba', sled: 'Trineo', machines: 'Máquinas y poleas',
-  light: 'Pesas ligeras', ring: 'Aro', softball: 'Pelota pequeña', band: 'Banda elástica',
+  light: 'Pesas ligeras', ring: 'Aro', softball: 'Pelota pequeña', band: 'Banda elástica', brick: 'Bloque de yoga', strap: 'Cinturón de yoga',
 };
 
 /** El orden en que se entrena. */
-export const blockOrder: BlockKind[] = ['warmup', 'skill', 'strength', 'accessory', 'wod', 'arms', 'legs', 'glutes', 'core', 'cooldown'];
+export const blockOrder: BlockKind[] = ['warmup', 'skill', 'strength', 'accessory', 'wod', 'arms', 'legs', 'glutes', 'flow', 'standing', 'balance', 'core', 'floor', 'cooldown'];
 
-/** Barre y pilates: con sus ejercicios, sin WOD, y sin mezclarse con lo demás. */
-export const studioModalities: Modality[] = ['barre', 'mat', 'reformer'];
+/** Barre, pilates y yoga: con sus ejercicios, sin WOD, y sin mezclarse con lo demás. */
+export const studioModalities: Modality[] = ['barre', 'mat', 'reformer', 'yoga'];
 const isStudio = (modality: Modality) => studioModalities.includes(modality);
 
 /** Lo que se ofrece primero en cada tipo de centro. */
@@ -78,21 +82,24 @@ export const modalitiesOf: Record<'box' | 'gym' | 'studio', Modality[]> = {
   box: ['crossfit', 'hyrox', 'functional', 'calisthenics'],
 };
 
-const STUDIO_BLOCKS: BlockKind[] = ['arms', 'legs', 'glutes'];
-const STUDIO_GEAR: Gear[] = ['light', 'ring', 'softball', 'band'];
+const STUDIO_BLOCKS: BlockKind[] = ['arms', 'legs', 'glutes', 'flow', 'standing', 'balance', 'floor'];
+const STUDIO_GEAR: Gear[] = ['light', 'ring', 'softball', 'band', 'brick', 'strap'];
 /** Lo que se puede elegir en cada modalidad. */
-export const blocksFor = (modality: Modality) => blockOrder.filter((k) => (isStudio(modality)
-  ? [...STUDIO_BLOCKS, 'warmup', 'core', 'cooldown'].includes(k) : !STUDIO_BLOCKS.includes(k)));
+export const blocksFor = (modality: Modality) => (isStudio(modality)
+  ? presets[modality].blocks : blockOrder.filter((k) => !STUDIO_BLOCKS.includes(k)));
 export const gearFor = (modality: Modality) => (isStudio(modality)
   ? presets[modality].gear : (Object.keys(gearLabel) as Gear[]).filter((g) => !STUDIO_GEAR.includes(g)));
-export const focusesFor = (modality: Modality): Focus[] => (isStudio(modality)
-  ? ['full', 'upper', 'lower', 'posterior', 'core'] : Object.keys(focusLabel) as Focus[]);
+export const focusesFor = (modality: Modality): Focus[] => {
+  if (modality === 'yoga') return ['full', 'upper', 'lower', 'back', 'core'];
+  return isStudio(modality) ? ['full', 'upper', 'lower', 'posterior', 'core'] : Object.keys(focusLabel) as Focus[];
+};
 
 /** Lo habitual de cada modalidad, para no tener que elegirlo todo. */
 export const presets: Record<Modality, { blocks: BlockKind[]; gear: Gear[] }> = {
   barre: { blocks: ['warmup', 'arms', 'legs', 'glutes', 'core', 'cooldown'], gear: ['light', 'softball', 'band'] },
   mat: { blocks: ['warmup', 'arms', 'legs', 'glutes', 'core', 'cooldown'], gear: ['ring', 'softball', 'band'] },
   reformer: { blocks: ['warmup', 'arms', 'legs', 'glutes', 'core', 'cooldown'], gear: [] },
+  yoga: { blocks: ['warmup', 'flow', 'standing', 'balance', 'core', 'floor', 'cooldown'], gear: ['brick', 'strap'] },
   crossfit: { blocks: ['warmup', 'strength', 'wod', 'cooldown'], gear: ['barbell', 'dumbbell', 'kettlebell', 'rig', 'box', 'ball', 'cardio'] },
   hyrox: { blocks: ['warmup', 'strength', 'wod', 'cooldown'], gear: ['barbell', 'dumbbell', 'kettlebell', 'box', 'ball', 'cardio', 'sled'] },
   functional: { blocks: ['warmup', 'strength', 'wod', 'core', 'cooldown'], gear: ['dumbbell', 'kettlebell', 'rig', 'box', 'ball', 'cardio'] },
@@ -221,14 +228,15 @@ function makeBlock(block: Omit<Block, 'items'>, chosen: Exercise[], level: Level
 
 const EFFORT: Record<Level, string> = { 1: 'deja 3 reps en reserva', 2: 'deja 2 reps en reserva', 3: 'deja 1 rep en reserva' };
 
-/** Un bloque de barre o pilates: los ejercicios seguidos, en una o varias vueltas. */
+/** Un bloque de barre, pilates o yoga: los ejercicios seguidos, en una o varias vueltas. */
 function studioBlock(kind: BlockKind, muscles?: Muscle[]) {
   return (context: Context, minutes: number): Block => {
     const chosen = pick(context, { kind, count: clamp(Math.round(minutes / 2.5), 2, 6), muscles });
     const rounds = clamp(Math.floor((minutes * 60) / chosen.reduce((sum, e) => sum + e.seconds, 0)), 1, 3);
+    const pace = context.options.modality === 'yoga' ? 'enlazando las posturas con la respiración' : 'con control y sin prisa';
     return makeBlock({
       kind, title: blockLabel[kind], minutes, scheme: { type: 'rounds' },
-      detail: rounds === 1 ? 'Una vuelta, con control y sin prisa:' : `${rounds} vueltas, con control y sin prisa:`,
+      detail: `${rounds === 1 ? 'Una vuelta' : `${rounds} vueltas`}, ${pace}:`,
     }, chosen, context.options.level);
   };
 }
@@ -238,10 +246,20 @@ const builders: Record<BlockKind, (context: Context, minutes: number) => Block> 
   legs: studioBlock('legs', ['quads', 'posterior']),
   glutes: studioBlock('glutes', ['posterior']),
 
+  flow(context, minutes) {
+    return makeBlock({
+      kind: 'flow', title: blockLabel.flow, minutes, scheme: { type: 'rounds' },
+      detail: 'Un movimiento con cada inhalación y cada exhalación:',
+    }, pick(context, { kind: 'flow', count: clamp(Math.round(minutes / 4), 1, 4) }), context.options.level);
+  },
+  standing: studioBlock('standing', ['quads', 'posterior']),
+  balance: studioBlock('balance'),
+  floor: studioBlock('floor', ['back', 'posterior', 'core']),
+
   warmup(context, minutes) {
     if (isStudio(context.options.modality)) {
       return makeBlock({
-        kind: 'warmup', title: blockLabel.warmup, minutes, scheme: { type: 'rounds' },
+        kind: 'warmup', title: blockName('warmup', context.options.modality), minutes, scheme: { type: 'rounds' },
         detail: 'Movimientos suaves, al ritmo de la respiración:',
       }, pick(context, { kind: 'warmup', count: clamp(Math.round(minutes / 2), 3, 5) }), context.options.level);
     }
@@ -302,6 +320,14 @@ const builders: Record<BlockKind, (context: Context, minutes: number) => Block> 
   },
 
   cooldown(context, minutes) {
+    if (context.options.modality === 'yoga') {
+      const rest = Math.max(2, Math.round(minutes / 2));
+      const block = makeBlock({
+        kind: 'cooldown', title: blockName('cooldown', 'yoga'), minutes, scheme: { type: 'rounds' },
+        detail: 'Suelta cada postura despacio y deja que la respiración vuelva a su ritmo:',
+      }, pick(context, { kind: 'cooldown', count: clamp(Math.floor((minutes - rest) / 1.2), 1, 4), filter: (e) => e.name !== SAVASANA }), 2);
+      return { ...block, items: [...block.items, { name: SAVASANA, dose: `${rest} min` }] };
+    }
     return makeBlock({
       kind: 'cooldown', title: blockLabel.cooldown, minutes, scheme: { type: 'rounds' },
       detail: 'Respira despacio y aguanta cada postura, por los dos lados si toca:',
@@ -375,13 +401,14 @@ function buildWod(context: Context, minutes: number): Block {
   }, chosen, level);
 }
 
-const WEIGHT: Record<BlockKind, number> = { warmup: 10, skill: 10, strength: 20, accessory: 18, wod: 17, arms: 15, legs: 15, glutes: 15, core: 7, cooldown: 5 };
+const WEIGHT: Record<BlockKind, number> = { warmup: 10, skill: 10, strength: 20, accessory: 18, wod: 17, arms: 15, legs: 15, glutes: 15, core: 7, cooldown: 5, flow: 12, standing: 16, balance: 9, floor: 14 };
 const LIMITS: Record<BlockKind, [min: number, max: number]> = {
   warmup: [4, 15], skill: [5, 20], strength: [8, 40], accessory: [5, 40], wod: [6, 25], arms: [4, 30], legs: [4, 30], glutes: [4, 30], core: [4, 12], cooldown: [3, 10],
+  flow: [4, 20], standing: [4, 30], balance: [4, 20], floor: [4, 30],
 };
 
 const FOCUS_BLOCKS: Partial<Record<Focus, BlockKind[]>> = {
-  upper: ['arms'], lower: ['legs', 'glutes'], posterior: ['glutes'], core: ['core'],
+  upper: ['arms', 'flow'], lower: ['legs', 'glutes', 'standing'], posterior: ['glutes'], back: ['floor'], core: ['core'],
 };
 
 /** Reparte el tiempo entre los bloques. Lo que no cabe en uno por su máximo pasa a los demás. */
@@ -389,8 +416,10 @@ function shareMinutes({ blocks, minutes, modality }: PlanOptions, focus: Focus[]
   const kinds = blockOrder.filter((k) => blocks.includes(k));
   const weight = (k: BlockKind) => {
     if (k === 'wod' && modality === 'hyrox') return 30;
+    // La relajación del final es parte de la clase de yoga.
+    if (k === 'cooldown' && modality === 'yoga') return 9;
     if (!isStudio(modality) || k === 'warmup' || k === 'cooldown') return WEIGHT[k];
-    // En barre y pilates se trabaja todo en cada clase: el enfoque se lleva más tiempo.
+    // En barre, pilates y yoga se trabaja todo en cada clase: el enfoque se lleva más tiempo.
     const asked = focus.some((f) => f !== 'full' && FOCUS_BLOCKS[f]?.includes(k));
     return (k === 'core' ? 12 : WEIGHT[k]) * (asked ? 2.5 : 1);
   };
@@ -432,7 +461,7 @@ function contextFor(options: PlanOptions, sessions: PlanSession[], index: number
 export function generatePlan(options: PlanOptions, seed: number): PlanSession[] {
   const random = seeded(seed);
   // Primero los bloques que mandan, para que el calentamiento no les quite ejercicios.
-  const priority: BlockKind[] = ['strength', 'wod', 'skill', 'accessory', 'legs', 'glutes', 'arms', 'core', 'warmup', 'cooldown'];
+  const priority: BlockKind[] = ['strength', 'wod', 'skill', 'accessory', 'legs', 'glutes', 'arms', 'flow', 'standing', 'balance', 'floor', 'core', 'warmup', 'cooldown'];
   const sessions: PlanSession[] = [];
   for (let day = 0; day < options.days; day++) {
     const focus = options.focus.length > options.days

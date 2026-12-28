@@ -1,6 +1,6 @@
 # Barzen
 
-App para gestionar boxes, gimnasios y estudios de barre y pilates: reservas de clases con lista de espera, socios y tarifas, y las sesiones de cada día. Un solo código para web, Android e iOS.
+App para gestionar boxes, gimnasios y estudios de barre, pilates y yoga: reservas de clases con lista de espera, socios y tarifas, y las sesiones de cada día. Un solo código para web, Android e iOS.
 
 - **App:** [Expo](https://expo.dev) (React Native) con Expo Router, en `src/`.
 - **Servidor:** [Supabase](https://supabase.com) (Postgres y cuentas de usuario), en `supabase/`.

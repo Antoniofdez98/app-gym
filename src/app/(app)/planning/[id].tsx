@@ -39,8 +39,9 @@ function Plan({ plan }: { plan: WorkoutPlan }) {
       <View style={{ gap: 4 }}>
         <Txt variant="display">{`${modalityLabel[options.modality]}: ${focusText(options.focus).toLowerCase()}`}</Txt>
         <Txt variant="small" tone="muted">
-          {`Nivel ${levelLabel[options.level].toLowerCase()}. ${studioModalities.includes(options.modality)
-            ? 'Adapta cada ejercicio a quien lo hace, sobre todo con embarazo, lesiones u osteoporosis.'
+          {`Nivel ${levelLabel[options.level].toLowerCase()}. ${options.modality === 'yoga'
+            ? 'Adapta cada postura a quien la hace, sobre todo con embarazo, lesiones, osteoporosis, tensión alta o glaucoma.'
+            : studioModalities.includes(options.modality) ? 'Adapta cada ejercicio a quien lo hace, sobre todo con embarazo, lesiones u osteoporosis.'
             : 'Los pesos son orientativos, hombre/mujer: ajústalos y pregunta a tu entrenador o entrenadora si tienes alguna molestia.'}`}
         </Txt>
       </View>

@@ -8,7 +8,7 @@ import {
 } from './generate.ts';
 
 const modalities = Object.keys(modalityLabel) as Modality[];
-/** Las que llevan WOD y fuerza; barre y pilates tienen sus propias pruebas. */
+/** Las que llevan WOD y fuerza; barre, pilates y yoga tienen sus propias pruebas. */
 const training = modalities.filter((m) => !studioModalities.includes(m));
 const focuses = Object.keys(focusLabel) as Focus[];
 const levels: Level[] = [1, 2, 3];
@@ -111,7 +111,7 @@ test('cambiar un ejercicio o un bloque no toca el resto', () => {
   }
 });
 
-test('barre y pilates llevan solo sus ejercicios, y los demás ninguno de los suyos', () => {
+test('barre, pilates y yoga llevan solo sus ejercicios, y los demás ninguno de los suyos', () => {
   for (const modality of modalities) for (const level of levels) for (let seed = 0; seed < 30; seed++) {
     const [session] = generatePlan({ ...base, ...presets[modality], modality, level, gear: allGear }, seed);
     for (const name of names(session)) {
@@ -129,18 +129,30 @@ test('«WOD» solo se dice en CrossFit', () => {
   }
 });
 
-test('en barre y pilates no hay WOD ni puntuación, y el enfoque se lleva más tiempo', () => {
-  const main = { upper: 'arms', posterior: 'glutes', core: 'core' } as const;
+test('en barre, pilates y yoga no hay WOD ni puntuación, y el enfoque se lleva más tiempo', () => {
   for (const modality of studioModalities) {
+    const main: Partial<Record<Focus, string>> = modality === 'yoga'
+      ? { upper: 'flow', lower: 'standing', back: 'floor', core: 'core' } : { upper: 'arms', posterior: 'glutes', core: 'core' };
     const options: PlanOptions = { ...base, ...presets[modality], modality, minutes: 55 };
     const minutesOf = (focus: Focus, kind: string) =>
       generatePlan({ ...options, focus: [focus] }, 3)[0].blocks.find((b) => b.kind === kind)!.minutes;
-    for (const [focus, kind] of Object.entries(main) as [keyof typeof main, string][]) {
+    for (const [focus, kind] of Object.entries(main) as [Focus, string][]) {
       assert.ok(focusesFor(modality).includes(focus));
       assert.ok(minutesOf(focus, kind) > minutesOf('full', kind), `${modality} ${focus}`);
     }
     const wod = toWod(options, generatePlan(options, 3)[0]);
     assert.equal(wod.score_type, 'none');
     assert.ok(!/WOD|AMRAP|EMOM|RM/.test(wod.description), wod.description);
+  }
+});
+
+test('una clase de yoga se mide en respiraciones y acaba en savasana', () => {
+  for (const level of levels) for (const minutes of [30, 60, 90]) for (let seed = 0; seed < 20; seed++) {
+    const [session] = generatePlan({ ...base, ...presets.yoga, modality: 'yoga', level, minutes }, seed);
+    const last = session.blocks.at(-1)!;
+    assert.equal(last.title, 'Relajación final');
+    assert.match(last.items.at(-1)!.name, /^Savasana/);
+    assert.match(last.items.at(-1)!.dose, /^\d+ min$/);
+    for (const item of session.blocks.find((b) => b.kind === 'standing')!.items) assert.match(item.dose, /^\d+ respiraciones( por lado)?$/);
   }
 });

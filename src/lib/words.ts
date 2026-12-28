@@ -6,7 +6,7 @@ import { modalitiesOf } from './planner/generate';
 export type GymKind = 'box' | 'gym' | 'studio';
 
 export const kindLabel: Record<GymKind, string> = {
-  box: 'Box', gym: 'Gimnasio', studio: 'Estudio de barre o pilates',
+  box: 'Box', gym: 'Gimnasio', studio: 'Estudio de barre, pilates o yoga',
 };
 
 type Words = {
@@ -46,7 +46,7 @@ const words: Record<GymKind, Words> = {
   studio: {
     place: 'estudio', scored: false, member: 'Socio/a',
     workout: 'Sesión', new: 'Nueva sesión', edit: 'Editar sesión', gone: 'Esta sesión ya no existe.', published: 'Sesión publicada', remove: '¿Borrar esta sesión?',
-    activities: ['Barre', 'Pilates suelo', 'Pilates reformer', 'Estiramientos'],
+    activities: ['Barre', 'Pilates suelo', 'Pilates reformer', 'Yoga', 'Estiramientos'],
     modalities: modalitiesOf.studio,
   },
 };

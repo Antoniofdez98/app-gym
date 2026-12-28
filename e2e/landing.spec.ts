@@ -41,7 +41,10 @@ test('genera otra sesión y la solicitud llega a la plataforma', async ({ page }
   await page.goto('/boxes');
   await expect(page.locator('#board h2')).toHaveText('Barre: cuerpo entero');
   await expect(page.getByRole('radio', { name: 'CrossFit' })).toBeHidden();
-  await page.getByRole('radio', { name: 'Gimnasio' }).check();
+  await page.getByRole('radio', { name: 'Yoga', exact: true }).check();
+  await expect(page.locator('#board h2')).toHaveText('Yoga: cuerpo entero');
+  await expect(page.locator('#board')).toContainText('Savasana');
+  await page.getByRole('radio', { name: 'Gimnasio', exact: true }).check();
   await expect(page.locator('#board h2')).toHaveText('Funcional: cuerpo entero');
   await page.getByRole('radio', { name: 'Parte inferior' }).check();
   await page.getByRole('radio', { name: 'Hyrox' }).check();

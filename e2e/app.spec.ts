@@ -140,7 +140,7 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await button(page, 'Gestionar los centros').click();
   await button(page, /^Nuevo centro/).click();
   await field(page, 'Nombre').fill(`Box ${unique()}`);
-  await page.getByRole('radio', { name: 'Estudio de barre o pilates' }).filter({ visible: true }).click();
+  await page.getByRole('radio', { name: 'Estudio de barre, pilates o yoga' }).filter({ visible: true }).click();
   await field(page, 'Correo de quien lo administrará').fill(email);
   await button(page, 'Crear centro').click();
   const link = (await page.getByText(/^http.*\/invite\//).first().innerText()).trim();
