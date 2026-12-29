@@ -15,6 +15,8 @@ const STATES: Record<string, { text: string; tone: 'success' | 'warning' | 'dang
   failed: { text: 'Rechazado', tone: 'danger' },
   refunded: { text: 'Devuelto', tone: 'primary' },
   disputed: { text: 'Reclamado al banco', tone: 'danger' },
+  // El gimnasio desconectó su cuenta de Stripe con el pago en curso.
+  unknown: { text: 'Sin confirmar', tone: 'warning' },
 };
 
 /** Qué pasa con el pago de una tarifa. */
@@ -23,6 +25,7 @@ export function membershipState(m: Membership): { text: string; tone: 'success' 
   if (m.renews) return { text: 'Se cobrará sola', tone: 'primary' };
   if (m.online_status === 'processing') return { text: 'Pago en curso', tone: 'primary' };
   if (m.online_status === 'refunded') return { text: 'Pago devuelto', tone: 'primary' };
+  if (m.online_status === 'unknown') return { text: 'Pago sin confirmar', tone: 'warning' };
   if (m.online_status === 'failed') return { text: 'Pago rechazado', tone: 'danger' };
   return { text: 'Pendiente de pago', tone: 'warning' };
 }
@@ -31,7 +34,7 @@ export function membershipState(m: Membership): { text: string; tone: 'success' 
 export function PayMembership({ membership: m }: { membership: Membership }) {
   const { online_payments: online } = useGym();
   const pay = useAction(billing.payMembership);
-  if (!online || m.paid || m.renews || m.subscription_id || ['processing', 'refunded'].includes(m.online_status ?? '')) return null;
+  if (!online || m.paid || m.renews || m.subscription_id || ['processing', 'refunded', 'unknown'].includes(m.online_status ?? '')) return null;
   return (
     <>
       <ErrorNotice error={pay.error} />
@@ -122,7 +125,7 @@ function PaymentRow({ payment: p, named }: { payment: Payment; named?: boolean }
   const now = today(timezone);
   const day = today(timezone, new Date(p.created_at));
   const when = day >= now ? longDay(day, now) : compactDate(day, now);
-  const state = STATES[p.status];
+  const state = STATES[p.status] ?? STATES.unknown;
   const partial = p.refunded_cents > 0 && p.status === 'paid';
   return (
     <Row title={named ? p.profiles?.full_name ?? 'Cuenta borrada' : p.plan_name}

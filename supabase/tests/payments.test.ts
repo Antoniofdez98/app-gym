@@ -287,8 +287,13 @@ test('borrar la cuenta exige dejar de cobrar', async () => {
 });
 
 test('si el gimnasio desconecta su cuenta, se deja de contar con sus cobros', async () => {
+  await clear('socio5');
+  await fake.pay(await open('socio5', { plan: PACK }), 'sepa_debit');
+  assert.ok(!(await tasks('socio5')).includes('unpaid'));
   await fake.emit('account.application.deauthorized', account, {});
   assert.equal((await subscription('atleta')).status, 'disconnected');
   assert.ok(!(await memberships('atleta')).some((m: { renews: boolean }) => m.renews));
+  assert.ok((await paid('socio5')).includes('unknown sepa_debit 8000'), 'no se sabrá si el banco lo cobró');
+  assert.ok((await tasks('socio5')).includes('unpaid'), 'el gimnasio tiene que mirarlo');
   assert.equal((await call('atleta', { action: 'checkout', plan: PACK })).message, 'payments_unavailable');
 });

@@ -103,6 +103,7 @@ Cobros online (opcionales en cada gimnasio, con [Stripe](https://stripe.com/es))
 - La administración elige qué tarifas se venden en la app. Las demás siguen como siempre: las asigna a mano y anota si se han pagado en efectivo, por TPV o por transferencia. Se pueden usar las dos formas a la vez.
 - Las mensualidades se renuevan solas cada mes hasta que el socio o la administración las cancelan; al cancelar, valen hasta el final del mes pagado. Quien ya tiene una mensualidad en marcha empieza a pagar cuando le acabe. Los bonos se pagan una vez.
 - Si se domicilia, el socio puede reservar desde el primer momento, aunque el banco tarda unos días en confirmar. Si lo rechaza, pierde la tarifa y las reservas que tuviera con ella.
+- Si el gimnasio desconecta su cuenta de Stripe, los pagos que estaban en curso quedan «sin confirmar» y sus tarifas, pendientes: tiene que mirar en Stripe si se cobraron y anotarlo en la ficha del socio.
 - Si falla la renovación, el socio recibe un aviso y Stripe lo reintenta los días que el gimnasio tenga configurados. Mientras tanto puede reservar en el mes en curso, pero no en el siguiente.
 - A quien está bloqueado, o en un gimnasio cerrado, se le cancela la cuota en vez de cobrarle el mes siguiente. Al borrar la cuenta se cancelan todas las suyas.
 - **La app no emite facturas.** La página de pago es de Stripe: aquí no se guardan tarjetas ni cuentas bancarias.
