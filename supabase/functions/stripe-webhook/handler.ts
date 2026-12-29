@@ -4,7 +4,7 @@
  */
 import { asServer } from '../_shared/db.ts';
 import type { Env } from '../_shared/env.ts';
-import { isSigned, stripe, StripeError } from '../_shared/stripe.ts';
+import { isLive, isSigned, stripe, StripeError } from '../_shared/stripe.ts';
 import { cancelNow, isOurs, syncAccount, syncCharge, syncInvoice, syncPayment, syncSubscription } from '../_shared/sync.ts';
 
 export async function handle(request: Request, env: Env): Promise<Response> {
@@ -14,8 +14,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   const event = JSON.parse(body);
   // Los avisos de prueba llegan también a la dirección de producción.
-  const live = /^(sk|rk)_live_/.test(env.stripeKey);
-  if (!event.account || event.livemode !== live) return new Response('ignorado');
+  if (!event.account || event.livemode !== isLive(env)) return new Response('ignorado');
   try {
     await receive(env, event.account, event.type, event.data.object);
     return new Response('ok');

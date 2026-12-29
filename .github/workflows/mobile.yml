@@ -41,6 +41,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
+      # Linux reparte estos puertos a las conexiones salientes. Se reservan lo primero: después de compilar, alguna
+      # puede tener ya uno y el servidor de prueba no arranca.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54339
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
@@ -67,7 +70,6 @@ jobs:
         run: ./gradlew app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
       - name: Servidor de prueba
         run: |
-          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54339
           npx supabase start -x $SUPABASE_SIN > /dev/null
       - run: e2e/mobile/maestro.sh
       - name: Permitir la aceleración del simulador
@@ -100,12 +102,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
+      # Linux reparte estos puertos a las conexiones salientes. Se reservan lo primero: después de compilar, alguna
+      # puede tener ya uno y el servidor de prueba no arranca.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54339
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: |
-          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           npx supabase start -x $SUPABASE_SIN > /dev/null
       - name: Dirección provisional
         run: |

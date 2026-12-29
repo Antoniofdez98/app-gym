@@ -3,6 +3,9 @@ import type { Env } from './env.ts';
 /** La forma de los objetos de Stripe depende de esta versión: al cambiarla, revisa `sync.ts`. */
 const VERSION = '2026-12-16.endive';
 
+/** Si la clave es de las que cobran de verdad. */
+export const isLive = (env: Env) => /^(sk|rk)_live_/.test(env.stripeKey);
+
 export class StripeError extends Error {
   status: number;
   code: string;

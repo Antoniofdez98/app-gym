@@ -4,7 +4,7 @@
  */
 import { AppError, asServer, asUser } from '../_shared/db.ts';
 import type { Env } from '../_shared/env.ts';
-import { stripe, StripeError } from '../_shared/stripe.ts';
+import { isLive, stripe, StripeError } from '../_shared/stripe.ts';
 import { cancelNow, closeCheckout, syncAccount, syncSubscription } from '../_shared/sync.ts';
 
 const CORS = {
@@ -45,6 +45,8 @@ const actions: Record<string, (env: Env, request: Request, input: Input) => Prom
   /** Crea la cuenta del gimnasio, si no la tiene, y devuelve el enlace a su alta. */
   async connect(env, request, input) {
     const gym = await asUser<Account>(env, request, 'payment_account', { p_gym: input.gym });
+    // Los centros de demostración se administran con un correo inventado: solo se conectan en pruebas.
+    if (isLive(env) && gym.email.toLowerCase().endsWith('.test')) throw new AppError('demo_gym');
     let { account } = gym;
     if (!account) {
       const created = await stripe(env, 'POST', '/v2/core/accounts', {

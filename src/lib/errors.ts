@@ -33,6 +33,7 @@ const messages: Record<string, string> = {
   class_not_started: 'Podrás pasar lista desde 30 minutos antes de la clase.',
   invalid_score: 'El tiempo tiene que ser mayor que 0:00.',
   too_many_attempts: 'Demasiados códigos equivocados. Espera 10 minutos.',
+  demo_gym: 'Este centro es de demostración y no puede cobrar de verdad.',
   payments_unavailable: 'Este centro no puede cobrar por la app ahora mismo.',
   already_subscribed: 'Ya tienes una cuota automática. Cancélala antes de contratar otra.',
   already_covered: 'Ya tienes la tarifa pagada para más de un mes. Podrás contratar la cuota cuando se acerque el final.',

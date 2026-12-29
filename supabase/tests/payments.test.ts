@@ -92,6 +92,9 @@ test('un gimnasio conecta su cuenta', async () => {
   assert.equal((await call('admin', { action: 'connect', gym: NORTE })).message, 'not_allowed');
   assert.equal((await call('admin', { action: 'toString' })).message, 'not_allowed');
   assert.equal((await call('atleta', { action: 'checkout', plan: PACK })).message, 'payments_unavailable');
+  env.stripeKey = 'sk_live_x';
+  assert.equal((await call('admin', { action: 'connect', gym: GYM })).message, 'demo_gym', 'un centro de demostración, con la clave real');
+  env.stripeKey = 'sk_test_x';
   account = (await call('admin', { action: 'connect', gym: GYM })).url!.split('/').at(-1)!;
   await call('admin', { action: 'connect', gym: GYM });
   assert.equal(fake.requests.filter((r) => r.path === '/v2/core/accounts').length, 1, 'no crea otra');
