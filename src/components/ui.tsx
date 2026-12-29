@@ -276,6 +276,8 @@ export function Field({ label, hint, error, style, secureTextEntry, ...props }: 
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}
           secureTextEntry={secureTextEntry && !shown}
+          // Al enseñar la contraseña, el teclado la trataría como texto: mayúscula al empezar y corrector.
+          {...(secureTextEntry && { autoCapitalize: 'none', autoCorrect: false })}
           aria-invalid={!!error}
           {...props}
           style={[

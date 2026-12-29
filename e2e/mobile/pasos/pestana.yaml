@@ -1,0 +1,12 @@
+# Pulsa una pestaña de abajo. En iPhone su nombre lleva detrás «, tab, 2 of 4».
+appId: app.barzen
+---
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: '${PESTANA}, tab, .*'
+- runFlow:
+    when: { platform: Android }
+    commands:
+      # Puede haber más textos iguales en la pantalla: el de la pestaña es el que está más abajo.
+      - tapOn: { text: '${PESTANA}', index: -1 }

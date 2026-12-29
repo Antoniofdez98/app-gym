@@ -1,0 +1,21 @@
+appId: app.barzen
+name: cronometro
+---
+- runFlow: { file: pasos/entrar.yaml, env: { CORREO: atleta@demo.test, CENTRO: Box Demo } }
+- runFlow: { file: pasos/pestana.yaml, env: { PESTANA: WOD } }
+- extendedWaitUntil: { visible: Fran, timeout: 15000 }
+- takeScreenshot: wod
+- tapOn: Cronómetro para Fran
+- extendedWaitUntil: { visible: Empezar, timeout: 15000 }
+- takeScreenshot: cronometro-antes
+- tapOn: Empezar
+- assertVisible: Prepárate
+- assertVisible: '\d+:\d\d'
+# Diez segundos para prepararse y empieza a contar.
+- extendedWaitUntil: { notVisible: Prepárate, timeout: 20000 }
+- assertVisible: '\d+:\d\d'
+- takeScreenshot: cronometro
+- tapOn: Pausar
+- assertVisible: Seguir
+- tapOn: Terminar
+- assertVisible: Empezar

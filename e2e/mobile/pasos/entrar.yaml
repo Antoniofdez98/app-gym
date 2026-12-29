@@ -1,0 +1,36 @@
+# Abre la app como recién instalada y entra. Con CENTRO, elige ese al entrar.
+appId: app.barzen
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions: { all: deny }
+- extendedWaitUntil: { visible: Entra y reserva tu clase, timeout: 90000 }
+# El primero es el rótulo; el segundo, la casilla.
+- tapOn: { text: Correo, index: 1 }
+- inputText: ${CORREO}
+# A la vista, para comprobarla: el iPhone simulado, si va lento, se equivoca al teclear.
+# (?-i) distingue mayúsculas, que Maestro no mira por su cuenta.
+- tapOn: Mostrar lo escrito
+- tapOn: { text: Contraseña, index: 1 }
+- inputText: demo1234
+- repeat:
+    times: 3
+    while: { notVisible: '(?-i)demo1234' }
+    commands:
+      - eraseText: 20
+      - inputText: demo1234
+- assertVisible: '(?-i)demo1234'
+- pressKey: Enter
+# El iPhone se ofrece a guardar la contraseña, y su ventana tapa la app.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - extendedWaitUntil: { visible: Not Now, timeout: 10000, optional: true }
+      - tapOn: { text: Not Now, optional: true }
+- runFlow:
+    when: { true: "${CENTRO != ''}" }
+    commands:
+      - extendedWaitUntil: { visible: '¿En qué centro entras\?', timeout: 60000 }
+      - tapOn: ${CENTRO}.*
+- extendedWaitUntil: { visible: Esta semana, timeout: 60000 }
