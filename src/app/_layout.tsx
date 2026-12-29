@@ -19,6 +19,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { usePushDevice, useTappedPush } from '@/lib/push';
 import { appVersion, reportServerError, useErrorReports } from '@/lib/report';
 import { keepQueriesSaved } from '@/lib/saved-queries';
+import { useThemeStatusBar } from '@/lib/status-bar';
 import { useAppUpdates } from '@/lib/updates';
 import { BrandContext, useColors } from '@/theme';
 
@@ -87,6 +88,7 @@ function Navigator() {
     Figtree_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold,
   });
   const ready = !loading && (fontsLoaded || !!fontsError);
+  const themeBar = useThemeStatusBar();
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -116,7 +118,7 @@ function Navigator() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, ...themeBar }}>
       {/* Sin `redirectTo` se abriría la primera pantalla disponible, que para la plataforma es su panel. */}
       <Stack.Protected guard={guards.signedIn && guards.active} redirectTo={guards.signedIn ? '/pending' : undefined}>
         <Stack.Screen name="(app)" />

@@ -8,4 +8,4 @@ appId: app.barzen
     when: { platform: iOS }
     commands:
       - swipe: { start: '1%, 50%', end: '90%, 50%' }
-- extendedWaitUntil: { visible: 'Gestión(, tab.*)?', timeout: 10000 }
+- extendedWaitUntil: { visible: 'Gestión(, pestaña.*)?', timeout: 10000 }

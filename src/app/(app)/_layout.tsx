@@ -5,6 +5,7 @@ import { GymChooser } from '@/components/gym-switcher';
 import { Sidebar } from '@/components/sidebar';
 import { useWide } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { statusBar, useThemeStatusBar } from '@/lib/status-bar';
 import { useWords } from '@/lib/words';
 import { fonts, useColors } from '@/theme';
 
@@ -15,6 +16,7 @@ export default function AppLayout() {
   const words = useWords();
   const wide = useWide();
   const board = usePathname() === '/board';
+  const themeBar = useThemeStatusBar();
   const { isStaff, isAdmin, choosing } = useAuth();
   // Aquí y no en una ruta propia: al elegir se abre la pantalla que se pedía.
   if (choosing) return <GymChooser />;
@@ -32,6 +34,7 @@ export default function AppLayout() {
             headerShadowVisible: false,
             headerBackButtonDisplayMode: 'minimal',
             contentStyle: { backgroundColor: colors.background },
+            ...themeBar,
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="bookings" options={{ headerShown: false }} />
@@ -40,7 +43,7 @@ export default function AppLayout() {
           <Stack.Screen name="record/[id]" options={{ title: 'Tu marca' }} />
           <Stack.Screen name="timer" options={{ title: 'Cronómetro' }} />
           <Stack.Screen name="planning/[id]" options={{ title: 'Tu planning' }} />
-          <Stack.Screen name="board" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Screen name="board" options={{ headerShown: false, animation: 'fade', ...statusBar('light') }} />
           <Stack.Protected guard={isStaff}>
             <Stack.Screen name="manage/new-class" options={{ title: 'Clase suelta' }} />
             <Stack.Screen name="manage/wod" options={({ route }) => ({ title: (route.params as { id?: string } | undefined)?.id ? words.edit : words.new })} />

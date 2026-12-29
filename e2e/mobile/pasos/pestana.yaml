@@ -1,10 +1,10 @@
-# Pulsa una pestaña de abajo. En iPhone su nombre lleva detrás «, tab, 2 of 4».
+# Pulsa una pestaña de abajo. En iPhone su nombre lleva detrás «, pestaña, 2 de 4», para el lector de pantalla.
 appId: app.barzen
 ---
 - runFlow:
     when: { platform: iOS }
     commands:
-      - tapOn: '${PESTANA}, tab, .*'
+      - tapOn: '${PESTANA}, pestaña, .*'
 - runFlow:
     when: { platform: Android }
     commands:
