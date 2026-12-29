@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["YZ6V9L76W2.app.barzen"],
+        "components": [{ "/": "/invite/*" }, { "/": "/join/*" }, { "/": "/confirm-email" }]
+      }
+    ]
+  }
+}

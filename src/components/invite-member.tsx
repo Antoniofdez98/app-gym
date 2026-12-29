@@ -26,7 +26,7 @@ export function InviteMember() {
   return (
     <Disclosure title="Invitar a una persona"
       detail={waiting.length ? `${plural(waiting.length, 'invitación', 'invitaciones')} sin usar` : 'Entra directamente, sin que tengas que aceptarla'}>
-      <Txt>Escribe su correo y envíale el enlace. Al crear su cuenta quedará dentro, sin que tengas que aceptarla.</Txt>
+      <Txt>Escribe su correo y le llegará la invitación. Al crear su cuenta quedará dentro, sin que tengas que aceptarla.</Txt>
       <Field label="Correo de la persona" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" autoCorrect={false} />
       <Choice label="Tarifa al entrar" value={plan} onChange={setPlan}
         options={[{ value: null as string | null, label: 'Sin tarifa' }, ...plans.map((p) => ({ value: p.id as string | null, label: `${p.name}, ${money(p.price_cents)}` }))]} />
@@ -35,9 +35,9 @@ export function InviteMember() {
           : `Empezará el día que entre y podrá reservar desde ese momento.${chosen.price_cents ? ' Quedará pendiente de pago.' : ''}`}
       </Txt>
       <ErrorNotice error={invite.error ?? remove.error ?? invites.error} />
-      <Button title="Crear enlace" busy={invite.isPending} needs={{ 'un correo válido': isEmail(email) }} onPress={() => send(email, plan)} />
+      <Button title="Enviar invitación" busy={invite.isPending} needs={{ 'un correo válido': isEmail(email) }} onPress={() => send(email, plan)} />
       {invite.isSuccess && waiting.some((i) => i.email === invite.variables.p_email.trim().toLowerCase()) && (
-        <InviteLink email={invite.variables.p_email.trim()} token={invite.data} gym={gym.name} />
+        <InviteLink email={invite.variables.p_email.trim()} invite={invite.data} gym={gym.name} />
       )}
       {waiting.length > 0 && <Txt variant="strong">Aún no han entrado</Txt>}
       {waiting.map((i) => (
@@ -48,7 +48,7 @@ export function InviteMember() {
               ? `El enlace caduca el ${compactDate(today(gym.timezone, new Date(i.expires_at)), now)}` : 'El enlace ha caducado'}
           </Txt>
           <View style={styles.wrap}>
-            <Button small kind="secondary" title="Nuevo enlace" label={`Nuevo enlace para ${i.email}`} busy={invite.isPending} onPress={() => send(i.email, i.plan_id)} />
+            <Button small kind="secondary" title="Volver a enviar" label={`Volver a enviar la invitación a ${i.email}`} busy={invite.isPending} onPress={() => send(i.email, i.plan_id)} />
             <Button small kind="plain" title="Retirar" label={`Retirar la invitación a ${i.email}`} busy={remove.isPending}
               onPress={() => confirm(`¿Retirar la invitación a ${i.email}?`, 'El enlace dejará de funcionar.', 'Retirar', () => remove.mutate(i.id))} />
           </View>

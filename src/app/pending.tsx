@@ -5,10 +5,11 @@ import { AuthForm } from '@/components/auth-form';
 import { DeleteAccount } from '@/components/delete-account';
 import { GymSwitcher } from '@/components/gym-switcher';
 import { JoinForm } from '@/components/join-form';
+import { MyInvites } from '@/components/my-invites';
 import { PushOffer } from '@/components/notifications';
 import { Button, Notice, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { useWaitingRequests } from '@/lib/queries';
+import { useMyInvites, useWaitingRequests } from '@/lib/queries';
 
 function message(status: string | undefined, open: boolean | undefined) {
   if (!status) {
@@ -26,6 +27,7 @@ function message(status: string | undefined, open: boolean | undefined) {
 export default function Pending() {
   const { profile, isPlatformAdmin, refresh, signOut } = useAuth();
   const requests = useWaitingRequests(isPlatformAdmin);
+  const invited = !!useMyInvites().data?.length;
   const [busy, setBusy] = useState(false);
   const [still, setStill] = useState(false);
 
@@ -39,7 +41,8 @@ export default function Pending() {
   }
 
   return (
-    <AuthForm {...message(profile?.status, profile?.gyms.active)}>
+    <AuthForm {...(invited && !profile ? { title: 'Te han invitado' } : message(profile?.status, profile?.gyms.active))}>
+      <MyInvites />
       <GymSwitcher />
       {isPlatformAdmin && <Button title="Panel de la app" onPress={() => router.push('/panel')} />}
       {isPlatformAdmin && <Button title="Gestionar los centros" kind="secondary" onPress={() => router.push('/platform')} />}
@@ -51,7 +54,12 @@ export default function Pending() {
           {still && <Notice tone="warning">Aún no te han aceptado. Puedes avisar al centro.</Notice>}
           <Button title="Unirme a otro centro" kind="secondary" onPress={() => router.push('/join')} />
         </>
-      ) : <JoinForm />}
+      ) : (
+        <>
+          {invited && <Txt variant="heading">¿Buscas otro centro?</Txt>}
+          <JoinForm />
+        </>
+      )}
       <Button title="Cerrar sesión" kind="plain" onPress={signOut} />
       <DeleteAccount />
     </AuthForm>

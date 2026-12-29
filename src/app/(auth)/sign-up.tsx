@@ -61,7 +61,7 @@ export default function SignUp() {
     <AuthForm code={params.code} title="Crea tu cuenta" intro={intro}>
       {!params.invite && (
         <Field label="Código de tu centro" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
-          hint="Te lo da tu box, gimnasio o estudio. Si vas a administrar uno, usa el enlace de tu invitación." />
+          hint="Te lo da tu box, gimnasio o estudio. ¿Te han invitado por correo? Déjalo vacío y usa ese mismo correo: verás la invitación al entrar." />
       )}
       <Field label="Nombre y apellidos" value={name} onChangeText={setName} autoComplete="name" maxLength={80} />
       <Field label="Teléfono (opcional)" value={phone} onChangeText={setPhone} inputMode="tel" autoComplete="tel" maxLength={30} />

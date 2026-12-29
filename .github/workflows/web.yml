@@ -62,6 +62,11 @@ jobs:
                 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://barzen.app/$file")
                 [ "$code" = 200 ] || { echo "/$file contesta $code"; exit 1; }
               done
+              # Sin estos dos, los enlaces no abren la app. Si faltaran, contestaría `index.html`.
+              for file in apple-app-site-association assetlinks.json; do
+                curl -fsS --max-time 20 -D /tmp/headers "https://barzen.app/.well-known/$file" | cmp - "dist/.well-known/$file"
+                grep -qi '^content-type: application/json' /tmp/headers || { echo "$file no se sirve como JSON"; exit 1; }
+              done
               echo 'Publicada.'; exit 0
             fi
           done

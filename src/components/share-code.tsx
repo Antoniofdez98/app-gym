@@ -1,6 +1,8 @@
 import { setStringAsync } from 'expo-clipboard';
 import { Linking, View } from 'react-native';
 
+import { errorMessage } from '@/lib/errors';
+import type { NewInvite } from '@/lib/queries';
 import { webUrl } from '@/lib/supabase';
 
 import { Button, Notice, styles, toast, Txt } from './ui';
@@ -21,20 +23,28 @@ function SendLink({ link, message, email }: { link: string; message: string; ema
   );
 }
 
-/** Enlace de un solo uso para administrar un gimnasio o, con `gym`, para ser socio de él. Solo se puede ver al crearlo. */
-export function InviteLink({ email, token, gym }: { email: string; token: string; gym?: string }) {
+/**
+ * Invitación de un solo uso para administrar un gimnasio o, con `gym`, para ser socio de él: dice si ha salido
+ * el correo y deja el enlace para mandarlo por otra vía. Solo se puede ver al crearla.
+ */
+export function InviteLink({ email, invite: { token, problem }, gym }: { email: string; invite: NewInvite; gym?: string }) {
   const link = `${webUrl ?? 'appgym:/'}/invite/${token}`;
   return (
     <View style={{ gap: 10 }}>
-      <Notice tone="success">
-        <Txt variant="strong">{`Envía este enlace a ${email}`}</Txt>
+      <Notice tone={problem ? 'warning' : 'success'}>
+        <Txt variant="strong">{problem ? `Envía tú este enlace a ${email}` : `Invitación enviada a ${email}`}</Txt>
+        {'\n'}
+        <Txt>
+          {problem ? `${errorMessage(problem)} La invitación está creada y el enlace funciona.`
+            : 'Si no le llega en unos minutos, que mire en el correo no deseado. También puedes mandarle tú el enlace:'}
+        </Txt>
         {'\n'}
         <Txt selectable>{link}</Txt>
         {'\n'}
         <Txt variant="small">Sirve una vez, durante 7 días y solo con ese correo. Cópialo ahora: no se vuelve a mostrar.</Txt>
       </Notice>
       {gym
-        ? <SendLink link={link} message={`Ya puedes reservar tus clases de ${gym}. Entra con este enlace, que es solo para ti:`} email={{ to: email, subject: gym }} />
+        ? <SendLink link={link} message={`Ya puedes reservar tus clases de ${gym}. Entra con este enlace, que es solo para ti:`} email={problem ? { to: email, subject: gym } : undefined} />
         : <SendLink link={link} message="Ya puedes administrar tu centro en la app. Crea tu cuenta con este enlace:" />}
     </View>
   );

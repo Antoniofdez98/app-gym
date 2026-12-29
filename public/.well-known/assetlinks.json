@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.barzen",
+      "sha256_cert_fingerprints": [
+        "3E:93:40:AD:16:CC:B3:20:29:36:29:88:34:F8:17:4C:E5:21:4A:A2:E2:EF:EB:DE:2F:32:97:CF:D0:36:03:CD"
+      ]
+    }
+  }
+]
