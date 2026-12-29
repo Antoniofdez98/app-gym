@@ -4,6 +4,10 @@
 //     (EAS Hosting) que no mandan esas cabeceras. Aquí el servidor va con su dirección exacta. `frame-ancestors`
 //     solo funciona como cabecera.
 //   * Quita la «@» de los nombres de `assets/` (letras, iconos @2x): Cloudflare los redirige a sí mismos sin fin.
+//   * Comprueba que todo lo de `_expo/` y `assets/` lleva la huella de su contenido en el nombre: el navegador lo
+//     guarda un año (`public/_headers`), así que con el mismo nombre no puede cambiar nunca.
+//   * Declara las letras en la página de la app y las pide a la vez que el código. Si no, la app las pide cuando
+//     ya ha arrancado y espera por ellas sin pintar nada.
 //   * Completa las direcciones de las vistas previas de los enlaces, que tienen que ser absolutas.
 //   * Escribe `sitemap.xml`, si se publican las páginas de `landing/`.
 import { createHash } from 'node:crypto';
@@ -45,11 +49,25 @@ for (const name of files('_expo').filter((file) => /\.(js|css)$/.test(file))) {
   for (const file of users) writeFileSync(dist(file), readFileSync(dist(file), 'utf8').replaceAll(name, to));
 }
 
+const unhashed = [...files('_expo'), ...files('assets')].filter((name) => !/[.-][0-9a-f]{32}[._-]/.test(name));
+if (unhashed.length) throw new Error(`Sin huella en el nombre, y el navegador los guardaría un año: ${unhashed.join(', ')}`);
+
+// Lo mismo que escribe `expo-font` al cargar una letra, con el nombre del archivo como nombre de la familia, que
+// es como las registra `useFonts` en `src/app/_layout.tsx`: al encontrarlas declaradas, no espera.
+const fonts = files('assets').filter((name) => name.endsWith('.ttf')).sort().map((name) => ({ name, family: name.split('/').pop().split('.')[0] }));
+const fontFaces = `<style id="expo-generated-fonts">${fonts.map(({ name, family }) => `@font-face{font-family:"${family}";src:url("${name}");font-display:auto}`).join('')}</style>`;
+// Al final de la página y no en la cabecera: ahí Chrome espera por ellas antes de pintar nada, ni el arranque.
+const fontLoads = fonts.map(({ name }) => `<link rel="preload" as="font" type="font/ttf" href="${name}" crossorigin />`).join('\n    ');
+
 for (const name of pages) {
   let html = readFileSync(dist(name), 'utf8')
     // Antes que nada que cargue algo: solo cuenta para lo que viene después.
     .replace(/<meta charset="utf-8"[^>]*>/, (charset) => `${charset}\n<meta http-equiv="Content-Security-Policy" content="${policy}">`);
   if (!html.includes(policy)) throw new Error(`${name}: no se ha podido poner la política de seguridad`);
+  if (name === 'index.html' && fonts.length) {
+    html = html.replace('</head>', `  ${fontFaces}\n  </head>`).replace('</body>', `  ${fontLoads}\n  </body>`);
+    if (!html.includes(fontFaces) || !html.includes(fontLoads)) throw new Error('index.html: no se han podido declarar las letras');
+  }
   if (web) {
     html = html.replace(/(property="og:(?:image|url)" content="|rel="canonical" href=")\//g, `$1${web}/`);
   }

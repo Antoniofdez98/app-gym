@@ -71,11 +71,20 @@ export const useSession = (id: string) => {
   });
 };
 
+/**
+ * Para las consultas que llevan el día en la clave: mientras llega la de hoy vale la última que hubiera, que es la
+ * de ayer guardada en el dispositivo y casi siempre dice lo mismo.
+ */
+const lastKnown = <Data,>(queryClient: QueryClient, prefix: QueryKey) => (previous: Data | undefined) =>
+  previous ?? queryClient.getQueriesData<Data>({ queryKey: prefix }).filter(([, data]) => data !== undefined).at(-1)?.[1];
+
 export const useMySessions = (from: Day) => {
   const gym = useGym().id;
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ['sessions', gym, 'mine', from],
     queryFn: () => getSessions({ p_gym: gym, p_mine: true, p_from: from }),
+    placeholderData: lastKnown<GymSession[]>(queryClient, ['sessions', gym, 'mine']),
   });
 };
 
@@ -447,8 +456,10 @@ export const useRenewals = () => {
 export const useAnnouncements = () => {
   const { id: gym, timezone } = useGym();
   const day = today(timezone);
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ['announcements', gym, day],
+    placeholderData: lastKnown<Tables<'announcements'>[]>(queryClient, ['announcements', gym]),
     queryFn: async () =>
       (
         await supabase

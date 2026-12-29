@@ -95,6 +95,43 @@ test('reservar y cancelar se ven sin esperar a que se recargue la app', async ({
   await hold(() => button(page, `Cancelar: ${name}`).click(), `Reservar: ${name}`);
 });
 
+test('al volver a abrir la app se ve lo último, sin esperar al servidor', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await openTomorrow(page);
+  const first = page.getByRole('button', { name: /^(Reservar|Cancelar): / }).first();
+  const label = await first.getAttribute('aria-label');
+  // Ni los datos ni la cuenta llegan ya: lo que se vea sale de lo guardado en el dispositivo.
+  await page.route('**/rest/v1/**', (route) => route.abort());
+  await page.reload();
+  await openTomorrow(page);
+  await expect(page.getByRole('button', { name: label!, exact: true }).first()).toBeVisible();
+
+  // Con la sesión caducada y sin poder renovarla tampoco se queda en blanco ni echa a la pantalla de entrar.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.endsWith('-auth-token'))!;
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), expires_at: Math.floor(Date.now() / 1000) - 60 }));
+  });
+  await page.route('**/auth/v1/token**', (route) => route.abort());
+  await page.reload();
+  await openTomorrow(page);
+  await expect(page.getByRole('button', { name: label!, exact: true }).first()).toBeVisible();
+
+  // Vuelve la conexión: la sesión se renueva y los datos llegan otra vez.
+  await page.unroute('**/auth/v1/token**');
+  await page.unroute('**/rest/v1/**');
+  const fresh = page.waitForResponse((response) => response.url().includes('/rest/v1/rpc/get_sessions') && response.ok());
+  await page.reload();
+  await openTomorrow(page);
+  await fresh;
+
+  // Al cerrar sesión no queda nada guardado.
+  await page.getByRole('tab', { name: /Perfil/ }).click();
+  await button(page, 'Cerrar sesión').click();
+  await expect(field(page, 'Contraseña')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('saved-queries'))).toBeNull();
+});
+
 test('una entrenadora no ve correos y apunta a un socio', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'coach@demo.test');
