@@ -15,17 +15,18 @@ phone=$(xcrun simctl list devices available -j | node -e '
   const phones = Object.keys(devices).filter((os) => /iOS/.test(os)).sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
     .flatMap((os) => devices[os].filter((d) => d.name === "iPhone 17"));
   console.log(phones.at(-1).udid);')
-encender() {
-  xcrun simctl boot "$phone"
-  xcrun simctl bootstatus "$phone" > /dev/null
-}
-encender
-# Que no se ofrezca a guardar contraseñas: su ventana tapa la app. Solo hace caso al volver a encenderlo.
+# Que no se ofrezca a guardar contraseñas: su ventana tapa la app. Se dice antes de encenderlo, que es cuando lo
+# lee, y otra vez después, por si al estrenarlo se borra.
+prefs=~/Library/Developer/CoreSimulator/Devices/$phone/data/Library/Preferences
+mkdir -p "$prefs"
+defaults write "$prefs/com.apple.WebUI" AutoFillPasswords -bool NO
+xcrun simctl boot "$phone"
+xcrun simctl bootstatus "$phone" > /dev/null
 xcrun simctl spawn "$phone" defaults write com.apple.WebUI AutoFillPasswords -bool NO
-xcrun simctl shutdown "$phone"
-encender
 xcrun simctl install "$phone" ios/build/Build/Products/Release-iphonesimulator/Barzen.app
 
+# Recién encendido va muy lento.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=600000
 result=0
 maestro --device "$phone" test --no-ansi -e PROXY=http://localhost:54321 --format junit --output "$out/informe.xml" --test-output-dir "$out" e2e/mobile || result=$?
 node e2e/mobile/que-se-veia.mjs "$out"

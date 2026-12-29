@@ -21,6 +21,6 @@ appId: app.barzen
 - runFlow:
     when: { true: "${CENTRO != ''}" }
     commands:
-      - extendedWaitUntil: { visible: '¿En qué centro entras\?', timeout: 30000 }
+      - extendedWaitUntil: { visible: '¿En qué centro entras\?', timeout: 60000 }
       - tapOn: ${CENTRO}.*
-- extendedWaitUntil: { visible: Esta semana, timeout: 30000 }
+- extendedWaitUntil: { visible: Esta semana, timeout: 60000 }
