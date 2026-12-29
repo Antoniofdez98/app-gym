@@ -2,6 +2,8 @@
  * Recorridos principales en el navegador. Hacen falta `npx supabase start` y la web compilada
  * contra él (`npm run build:web`). Se pueden repetir sin volver a los datos iniciales.
  */
+import { createServer } from 'node:http';
+
 import { expect, test, type Page } from '@playwright/test';
 
 const MAIL = 'http://127.0.0.1:54324/api/v1';
@@ -37,6 +39,18 @@ async function mailLink(page: Page, to: string, subject: string) {
     link = mail.HTML.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&');
   }).toPass();
   return link;
+}
+
+/** Un Resend de mentira en la dirección de `supabase/tests/stripe.env`. Devuelve lo que ha recibido. */
+async function fakeResend() {
+  const mails: { to: string[]; html: string }[] = [];
+  const server = createServer((request, response) => {
+    let body = '';
+    request.on('data', (part) => { body += part; });
+    request.on('end', () => { mails.push(JSON.parse(body)); response.end('{}'); });
+  });
+  await new Promise<void>((done) => server.listen(4243, '0.0.0.0', done));
+  return { mails, close: () => new Promise((done) => server.close(done)) };
 }
 
 let problems: string[];
@@ -142,9 +156,13 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await field(page, 'Nombre').fill(`Box ${unique()}`);
   await page.getByRole('radio', { name: 'Estudio de barre, pilates o yoga' }).filter({ visible: true }).click();
   await field(page, 'Correo de quien lo administrará').fill(email);
+  const resend = await fakeResend();
   await button(page, 'Crear centro').click();
-  const link = (await page.getByText(/^http.*\/invite\//).first().innerText()).trim();
+  await expect(page.getByText(`Invitación enviada a ${email}`)).toBeVisible();
+  await resend.close();
   await expect(button(page, 'Copiar enlace')).toBeVisible();
+  expect(resend.mails.map((mail) => mail.to)).toEqual([[email]]);
+  const link = resend.mails[0].html.match(/href="([^"]+)"/)![1];
 
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(link);
@@ -208,7 +226,9 @@ test('quien administra invita a una persona, que entra sin que la acepten', asyn
   await button(page, /^Invitar a una persona/).click();
   await field(page, 'Correo de la persona').fill(email);
   await page.getByRole('radiogroup', { name: 'Tarifa al entrar' }).getByRole('radio').nth(1).click();
-  await button(page, 'Crear enlace').click();
+  // Sin servicio de correo: la invitación vale igual y queda el enlace.
+  await button(page, 'Enviar invitación').click();
+  await expect(page.getByText(`Envía tú este enlace a ${email}`)).toBeVisible();
   const link = (await page.getByText(/^http.*\/invite\//).first().innerText()).trim();
   await expect(button(page, 'Enviar por correo')).toBeVisible();
   await expect(button(page, `Retirar la invitación a ${email}`)).toBeVisible();
@@ -236,6 +256,34 @@ test('quien administra invita a una persona, que entra sin que la acepten', asyn
   await field(page, 'Buscar por nombre o correo').fill(email);
   await expect(page.getByText('Leo Invitado')).toHaveCount(1);
   await expect(page.getByRole('button', { name: `Retirar la invitación a ${email}` })).toHaveCount(0);
+});
+
+test('quien se registra sin abrir su invitación la encuentra al entrar', async ({ page, browser }) => {
+  const email = `eva${unique()}@demo.test`;
+  await page.goto('/');
+  await signIn(page, 'plataforma@demo.test');
+  await button(page, 'Gestionar los centros').click();
+  await button(page, /^Nuevo centro/).click();
+  const gym = `Box ${unique()}`;
+  await field(page, 'Nombre').fill(gym);
+  await field(page, 'Correo de quien lo administrará').fill(email);
+  await button(page, 'Crear centro').click();
+  await expect(page.getByText(`Envía tú este enlace a ${email}`)).toBeVisible();
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto('/');
+  await button(guest, 'Crear una cuenta').click();
+  await field(guest, 'Nombre y apellidos').fill('Eva Despistada');
+  await field(guest, 'Correo').fill(email);
+  await field(guest, 'Contraseña').fill('una-clave-larga');
+  await button(guest, 'Crear cuenta').click();
+  await guest.goto(await mailLink(guest, email, 'Confirma tu cuenta'));
+  await button(guest, 'Continuar').click();
+  await field(guest, 'Contraseña').fill('una-clave-larga');
+  await button(guest, 'Guardar contraseña').click();
+  await expect(guest.getByRole('heading', { name: 'Te han invitado' })).toBeVisible();
+  await button(guest, `Aceptar la invitación de ${gym}`).click();
+  await expect(guest.getByText('0 de 4 pasos hechos', { exact: false })).toBeVisible();
 });
 
 test('contraseña olvidada, desde otro dispositivo y con otra cuenta abierta', async ({ page, browser }) => {

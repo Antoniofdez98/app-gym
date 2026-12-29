@@ -741,6 +741,9 @@ isOneToOne: false
 "accept_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"accept_my_invite":
+{ Args: { "p_gym": string }; Returns: string
+                           },
 "activate_contract":
 { Args: { "p_contract": string }; Returns: undefined
                            },
@@ -864,6 +867,9 @@ isOneToOne: false
               "blocked": number,"present": number,"waiting": number
             }[]
                            },
+"invite_email":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "invite_member":
 { Args: { "p_email": string,"p_gym": string,"p_plan"?: string }; Returns: string
                            },
@@ -885,6 +891,11 @@ isOneToOne: false
                            },
 "membership_checkout":
 { Args: { "p_membership": string }; Returns: Json
+                           },
+"my_invites":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "gym_id": string,"gym_name": string,"role": Database["public"]['Enums']["member_role"]
+            }[]
                            },
 "my_live_subscriptions":
 { Args: Record<PropertyKey, never>; Returns: {

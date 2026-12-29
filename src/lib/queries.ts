@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
@@ -285,6 +286,16 @@ export const useInvite = (token: string, userId?: string) =>
     queryFn: async () => (await supabase.rpc('get_invite', { p_token: token }).throwOnError()).data[0] ?? null,
   });
 
+/** Las invitaciones que esperan a la persona que ha entrado, aunque no haya abierto el enlace. */
+export const useMyInvites = () => {
+  const user = useAuth().session?.user.id;
+  return useQuery({
+    queryKey: ['my_invites', user],
+    enabled: !!user,
+    queryFn: async () => (await supabase.rpc('my_invites').throwOnError()).data,
+  });
+};
+
 /** Personas invitadas por su correo que aún no han entrado. */
 export const useMemberInvites = () => {
   const gym = useGym().id;
@@ -562,6 +573,17 @@ export function useAction<Args = void, Result = unknown>(action: (args: Args) =>
   return useMutation({ mutationFn: action, onSettled: () => queryClient.invalidateQueries() });
 }
 
+/** Una invitación creada: el final del enlace, que no se puede volver a consultar, y por qué no se ha enviado su correo. */
+export type NewInvite = { token: string; problem: unknown };
+
+/** Manda la invitación por correo. Si no se puede, la invitación vale igual: queda el enlace. */
+async function mailInvite(token: string): Promise<NewInvite> {
+  const { error } = await supabase.functions.invoke('invite-email', { body: { token } }).catch((failed: unknown) => ({ error: failed }));
+  if (!error) return { token, problem: null };
+  const problem = error instanceof FunctionsHttpError ? await error.context.json().catch(() => error) : error;
+  return { token, problem };
+}
+
 export type NewActivity = { gym_id: string; name: string; color: string };
 /** Una actividad que ya está, o una nueva que se crea al usarla. */
 export type Activity = { id: string } | NewActivity;
@@ -654,14 +676,14 @@ export const api = {
   answerRequest: async (p: { id: string; answered: boolean }) =>
     supabase.from('contact_requests').update({ answered_at: p.answered ? new Date().toISOString() : null }).eq('id', p.id).throwOnError(),
   deleteRequest: async (id: string) => supabase.from('contact_requests').delete().eq('id', id).throwOnError(),
-  createGym: async (args: Functions['create_gym']['Args']) => (await supabase.rpc('create_gym', args).throwOnError()).data,
+  createGym: async (args: Functions['create_gym']['Args']) => mailInvite((await supabase.rpc('create_gym', args).throwOnError()).data),
   addGymAdmin: async (args: Functions['add_gym_admin']['Args']) =>
-    (await supabase.rpc('add_gym_admin', args).throwOnError()).data,
+    mailInvite((await supabase.rpc('add_gym_admin', args).throwOnError()).data),
   revokeInvite: async (args: Functions['revoke_gym_invite']['Args']) => supabase.rpc('revoke_gym_invite', args).throwOnError(),
-  /** Devuelve el final del enlace, que no se puede volver a consultar. */
-  inviteMember: async (args: Functions['invite_member']['Args']) => (await supabase.rpc('invite_member', args).throwOnError()).data,
+  inviteMember: async (args: Functions['invite_member']['Args']) => mailInvite((await supabase.rpc('invite_member', args).throwOnError()).data),
   removeMemberInvite: async (id: string) => supabase.from('member_invites').delete().eq('id', id).throwOnError(),
   acceptInvite: async (token: string) => (await supabase.rpc('accept_invite', { p_token: token }).throwOnError()).data,
+  acceptMyInvite: async (gym: string) => (await supabase.rpc('accept_my_invite', { p_gym: gym }).throwOnError()).data,
   acceptContract: async (args: Functions['accept_contract']['Args']) => supabase.rpc('accept_contract', args).throwOnError(),
   saveContractDraft: async (body: string) => supabase.rpc('save_contract_draft', { p_body: body }).throwOnError(),
   activateContract: async (id: string) => supabase.rpc('activate_contract', { p_contract: id }).throwOnError(),

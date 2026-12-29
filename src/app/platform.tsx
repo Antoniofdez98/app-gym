@@ -96,7 +96,7 @@ function NewGym({ startOpen }: { startOpen: boolean }) {
           autoCorrect={false} maxLength={30} hint="Lo usarán los socios para unirse. Letras sin tilde, números y guiones, 3 como mínimo." />
         <Field label="Correo de quien lo administrará" value={email} onChangeText={setEmail} inputMode="email" autoCapitalize="none" />
         <ErrorNotice error={create.error} />
-        {create.isSuccess && <InviteLink email={create.variables.p_admin_email.trim()} token={create.data} />}
+        {create.isSuccess && <InviteLink email={create.variables.p_admin_email.trim()} invite={create.data} />}
         <Button title="Crear centro" busy={create.isPending}
           needs={{
             'el nombre': !!name.trim(), 'un código válido': /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && value.length >= 3,
@@ -132,7 +132,7 @@ function GymCard({ gym }: { gym: GymRow }) {
             {`${address}: ${gym.expired.includes(address) ? 'la invitación ha caducado' : 'aún no ha aceptado la invitación'}`}
           </Txt>
           <View style={styles.wrap}>
-            <Button small kind="secondary" title="Nuevo enlace" label={`Nuevo enlace para ${address}`} busy={invite.isPending}
+            <Button small kind="secondary" title="Volver a enviar" label={`Volver a enviar la invitación a ${address}`} busy={invite.isPending}
               onPress={() => invite.mutate({ p_gym: gym.id, p_email: address })} />
             <Button small kind="plain" title="Retirar invitación" label={`Retirar la invitación a ${address}`} busy={revoke.isPending}
               onPress={() => confirm(`¿Retirar la invitación a ${address}?`, 'El enlace dejará de funcionar.', 'Retirar', () => {
@@ -143,7 +143,7 @@ function GymCard({ gym }: { gym: GymRow }) {
         </View>
       ))}
       {invite.isSuccess && gym.invited.includes(invite.variables.p_email.trim().toLowerCase()) && (
-        <InviteLink email={invite.variables.p_email.trim()} token={invite.data} />
+        <InviteLink email={invite.variables.p_email.trim()} invite={invite.data} />
       )}
       <ErrorNotice error={invite.error ?? revoke.error ?? toggle.error} />
       {adding && (

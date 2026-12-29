@@ -66,6 +66,7 @@
     "test:race": "node --test supabase/tests/race.test.ts",
     "test:backup": "node --test supabase/tests/backup.test.ts",
     "test:payments": "node --test supabase/tests/payments.test.ts",
+    "test:invites": "node --test supabase/tests/invite-email.test.ts",
     "app:update": "node scripts/update-app.mjs",
     "docs:publish": "node --use-env-proxy scripts/publish-docs.mjs",
     "test:e2e": "playwright test"

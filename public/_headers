@@ -20,3 +20,7 @@
 /boxes-files/*
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
+
+# Apple y Android leen de aquí qué enlaces abre la app. El de Apple no tiene extensión: hay que decir que es JSON.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
