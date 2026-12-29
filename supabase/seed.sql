@@ -15,6 +15,11 @@ language sql as $$
     jsonb_build_object('sub', p_id::text, 'email', p_email), now(), now());
 $$;
 
+-- «Hoy» es el día del gimnasio, no el del servidor: la app enseña el WOD y las clases de hoy según la zona
+-- del centro, y en España, entre las 23:00 (o las 22:00 en verano) y las 0:00 UTC, ya es el día siguiente.
+create function pg_temp.today() returns date
+language sql stable as $$ select (now() at time zone 'Europe/Madrid')::date $$;
+
 insert into public.gyms (id, name, code, kind) values
   ('00000000-0000-4000-9000-000000000001', 'Box Demo', 'box-demo', 'box'),
   ('00000000-0000-4000-9000-000000000002', 'Norte Training', 'norte', 'gym');
@@ -49,7 +54,7 @@ insert into public.plans (gym_id, id, name, kind, weekly_limit, credits, valid_d
 insert into public.memberships
   (profile_id, plan_id, plan_name, kind, weekly_limit, credits, price_cents, starts_on, ends_on, paid)
 select p.id, t.id, t.name, t.kind, t.weekly_limit, t.credits, t.price_cents,
-  current_date - 5, current_date + 25, p.email <> 'socio4@demo.test'
+  pg_temp.today() - 5, pg_temp.today() + 25, p.email <> 'socio4@demo.test'
 from public.profiles p
 join public.plans t on t.name = case when p.email = 'atleta@demo.test' then '3 días por semana' else 'Ilimitada' end
 where p.status = 'active';
@@ -90,16 +95,16 @@ select id, id, '00000000-0000-4000-9000-000000000001', email, raw_user_meta_data
 from auth.users where email in ('celia@demo.test', 'bruno@demo.test', 'vera@demo.test');
 insert into public.memberships (profile_id, plan_id, plan_name, kind, price_cents, starts_on, ends_on, paid)
 select id, '00000000-0000-4000-b000-000000000001', 'Ilimitada', 'monthly', 7500,
-  current_date - case full_name when 'Vera Campos' then 20 else 90 end, current_date + 9, true
+  pg_temp.today() - case full_name when 'Vera Campos' then 20 else 90 end, pg_temp.today() + 9, true
 from public.profiles where email in ('celia@demo.test', 'bruno@demo.test', 'vera@demo.test');
 insert into public.class_sessions (gym_id, class_type_id, coach_id, starts_at, duration_min, capacity)
 select '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-c000-000000000001', '00000000-0000-4000-a000-000000000002',
-  (current_date - n + time '18:00') at time zone 'Europe/Madrid', 60, 12
-from generate_series(1, 84) n where extract(isodow from current_date - n) < 6;
+  (pg_temp.today() - n + time '18:00') at time zone 'Europe/Madrid', 60, 12
+from generate_series(1, 84) n where extract(isodow from pg_temp.today() - n) < 6;
 insert into public.bookings (session_id, profile_id, membership_id, status)
 select s.id, p.id, m.id, 'attended'
 from public.class_sessions s
-cross join lateral (select current_date - (s.starts_at at time zone 'Europe/Madrid')::date as ago) d
+cross join lateral (select pg_temp.today() - (s.starts_at at time zone 'Europe/Madrid')::date as ago) d
 join public.profiles p on p.gym_id = s.gym_id
 join public.memberships m on m.profile_id = p.id
 where s.starts_at < now() and s.template_id is null and case p.email
@@ -109,11 +114,11 @@ where s.starts_at < now() and s.template_id is null and case p.email
   else p.email like 'socio%' and (d.ago + ascii(right(p.full_name, 1))) % 3 = 0 end;
 
 insert into public.wods (gym_id, id, day, title, description, score_type, published) values
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-d000-000000000001', current_date, 'Fran',
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-d000-000000000001', pg_temp.today(), 'Fran',
     E'21-15-9 por tiempo:\n\nThrusters 43/30 kg\nDominadas\n\nLímite: 10 minutos', 'time', true),
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-d000-000000000002', current_date - 1, 'Cindy',
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-d000-000000000002', pg_temp.today() - 1, 'Cindy',
     E'AMRAP 20 minutos:\n\n5 dominadas\n10 flexiones\n15 sentadillas', 'rounds_reps', true),
-  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-d000-000000000003', current_date + 1, 'Sentadilla trasera 5RM',
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-d000-000000000003', pg_temp.today() + 1, 'Sentadilla trasera 5RM',
     E'20 minutos para encontrar tu 5RM.\n\nDescansa 2-3 minutos entre series.', 'weight', false);
 insert into public.wod_results (wod_id, profile_id, score, extra_reps, rx)
 select '00000000-0000-4000-d000-000000000001'::uuid, p.id, 170 + p.n * 23, 0, p.n % 3 <> 0
@@ -134,7 +139,7 @@ insert into public.plans (gym_id, id, name, kind, price_cents) values
   ('00000000-0000-4000-9000-000000000002', '00000000-0000-4000-b000-000000000004', 'Tarifa Norte', 'monthly', 5500);
 insert into public.memberships (profile_id, plan_id, plan_name, kind, price_cents, starts_on, ends_on, paid)
 values ('00000000-0000-4000-a000-000000000203', '00000000-0000-4000-b000-000000000004', 'Tarifa Norte',
-  'monthly', 5500, current_date - 5, current_date + 25, true);
+  'monthly', 5500, pg_temp.today() - 5, pg_temp.today() + 25, true);
 insert into public.class_types (gym_id, id, name, color) values
   ('00000000-0000-4000-9000-000000000002', '00000000-0000-4000-c000-000000000005', 'Hyrox', '#7B4C9C');
 insert into public.class_templates (gym_id, class_type_id, weekday, start_time, duration_min, capacity)
@@ -143,9 +148,9 @@ from generate_series(1, 7) d, unnest(array['10:00', '19:30']) h;
 
 -- Un aviso del box y unas marcas de Lucía, para ver su evolución.
 insert into public.announcements (gym_id, title, body, visible_until) values
-  ('00000000-0000-4000-9000-000000000001', 'El sábado, WOD por parejas', 'A las 10:00. Trae a quien quieras: su primera clase es gratis.', current_date + 5);
+  ('00000000-0000-4000-9000-000000000001', 'El sábado, WOD por parejas', 'A las 10:00. Trae a quien quieras: su primera clase es gratis.', pg_temp.today() + 5);
 insert into public.personal_records (profile_id, exercise, score_type, score, extra_reps, reps, rx, day)
-select '00000000-0000-4000-a000-000000000003', exercise, type::public.score_type, score, extra, reps, rx, current_date - ago
+select '00000000-0000-4000-a000-000000000003', exercise, type::public.score_type, score, extra, reps, rx, pg_temp.today() - ago
 from (values
   ('back-squat', 'weight', 60, 0, 5, true, 210), ('back-squat', 'weight', 72.5, 0, 3, true, 150), ('back-squat', 'weight', 80, 0, 1, true, 95),
   ('back-squat', 'weight', 75, 0, 5, true, 30), ('deadlift', 'weight', 100, 0, 1, true, 60),
