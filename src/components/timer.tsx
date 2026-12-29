@@ -31,7 +31,7 @@ export function TimerPanel({ text = '', strip = false, onClose }: { text?: strin
   if (config) return <Clock config={config} sounds={sounds} strip={strip} onExit={() => setConfig(null)} />;
   return (
     <View style={strip ? [ui.card, { backgroundColor: colors.surface }] : ui.form}>
-      <Segments label="Tipo de cronómetro" value={mode} onChange={setMode} options={MODES} />
+      <Segments fit label="Tipo de cronómetro" value={mode} onChange={setMode} options={MODES} />
       <View style={ui.fields}>
         {timerFields[mode].map(({ key, label }) => (
           <Field key={`${mode}${key}`} label={label} value={values[mode][key]} inputMode="numeric" maxLength={4} selectTextOnFocus

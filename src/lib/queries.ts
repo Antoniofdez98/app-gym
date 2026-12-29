@@ -419,21 +419,33 @@ export const useMember = (id: string) => {
   });
 };
 
-export const usePendingTasks = () => {
-  const gym = useGym().id;
-  return useQuery({
-    queryKey: ['members', gym, 'tasks'],
-    queryFn: async () => (await supabase.rpc('get_pending_tasks', { p_gym: gym }).throwOnError()).data,
-  });
-};
+const pendingTasks = (gym: string) => ({
+  queryKey: ['members', gym, 'tasks'],
+  queryFn: async () => (await supabase.rpc('get_pending_tasks', { p_gym: gym }).throwOnError()).data,
+});
+
+export const usePendingTasks = () => useQuery(pendingTasks(useGym().id));
+
+const absences = (gym: string) => ({
+  queryKey: ['members', gym, 'absences'],
+  queryFn: async () => (await supabase.rpc('get_absences', { p_gym: gym }).throwOnError()).data as Absence[],
+});
 
 /** Quien deja de venir y a quien ya se ha contactado. */
-export const useAbsences = () => {
+export const useAbsences = () => useQuery(absences(useGym().id));
+
+/**
+ * Lo que pinta «Por atender» en Gestión, pedido una vez cuando la primera pantalla ya tiene lo suyo. Quien administra
+ * casi siempre pasa por allí, y así la encuentra hecha en vez de verla llegar y moverse.
+ */
+export const useManageAhead = (enabled: boolean) => {
   const gym = useGym().id;
-  return useQuery({
-    queryKey: ['members', gym, 'absences'],
-    queryFn: async () => (await supabase.rpc('get_absences', { p_gym: gym }).throwOnError()).data as Absence[],
-  });
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!enabled) return;
+    queryClient.prefetchQuery(pendingTasks(gym));
+    queryClient.prefetchQuery(absences(gym));
+  }, [enabled, gym, queryClient]);
 };
 
 export const useAttendance = (profile: string) =>

@@ -15,6 +15,8 @@ type Words = {
   /** La pestaña y el entrenamiento publicado. */
   workout: string;
   new: string;
+  /** Lo que dice el botón «Añadir» a quien no lo ve: empieza por lo que pone. */
+  add: string;
   edit: string;
   gone: string;
   published: string;
@@ -29,7 +31,7 @@ type Words = {
 };
 
 const wod = {
-  workout: 'WOD', new: 'Nuevo WOD', edit: 'Editar WOD', gone: 'Este WOD ya no existe.', published: 'WOD publicado', remove: '¿Borrar este WOD?',
+  workout: 'WOD', new: 'Nuevo WOD', add: 'Añadir WOD', edit: 'Editar WOD', gone: 'Este WOD ya no existe.', published: 'WOD publicado', remove: '¿Borrar este WOD?',
 };
 const words: Record<GymKind, Words> = {
   box: {
@@ -39,13 +41,13 @@ const words: Record<GymKind, Words> = {
   },
   gym: {
     place: 'gimnasio', scored: true, member: 'Socio/a',
-    workout: 'Entreno', new: 'Nuevo entreno', edit: 'Editar entreno', gone: 'Este entreno ya no existe.', published: 'Entreno publicado', remove: '¿Borrar este entreno?',
+    workout: 'Entreno', new: 'Nuevo entreno', add: 'Añadir entreno', edit: 'Editar entreno', gone: 'Este entreno ya no existe.', published: 'Entreno publicado', remove: '¿Borrar este entreno?',
     activities: ['Funcional', 'Hyrox', 'Parte superior', 'Parte inferior', 'Open Gym'],
     modalities: modalitiesOf.gym,
   },
   studio: {
     place: 'estudio', scored: false, member: 'Socio/a',
-    workout: 'Sesión', new: 'Nueva sesión', edit: 'Editar sesión', gone: 'Esta sesión ya no existe.', published: 'Sesión publicada', remove: '¿Borrar esta sesión?',
+    workout: 'Sesión', new: 'Nueva sesión', add: 'Añadir sesión', edit: 'Editar sesión', gone: 'Esta sesión ya no existe.', published: 'Sesión publicada', remove: '¿Borrar esta sesión?',
     activities: ['Barre', 'Pilates suelo', 'Pilates reformer', 'Yoga', 'Estiramientos'],
     modalities: modalitiesOf.studio,
   },
