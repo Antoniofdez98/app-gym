@@ -113,27 +113,48 @@ function Mark({ name, came, checked, onPress }: { name: string; came?: boolean; 
 }
 
 export function AddMember({ session }: { session: GymSession }) {
+  return (
+    <Disclosure title="Apuntar a un socio" detail="Elígelo de la lista o búscalo por su nombre">
+      <MemberPicker session={session} />
+    </Disclosure>
+  );
+}
+
+/** Los que se ven sin buscar: con más, el resto de la clase queda demasiado lejos. */
+const FEW = 8;
+
+function MemberPicker({ session }: { session: GymSession }) {
   const roster = useRoster(session.id, true);
   const taken = new Set(roster.data?.filter((b) => b.status !== 'late_cancelled').map((b) => b.profile_id));
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(FEW);
   const book = useAction(api.book);
-  const text = search.trim();
-  const members = useMembers('active', text, !!text);
-  const found = !text ? [] : (members.data ?? [])
-    .filter((m) => !taken.has(m.id)).slice(0, 6);
+  const members = useMembers('active', search);
+  const free = members.data?.filter((m) => !taken.has(m.id)) ?? [];
+  const more = () => {
+    setLimit(limit + 20);
+    if (free.length < limit + 20 && members.hasNextPage) members.fetchNextPage();
+  };
   return (
-    <Disclosure title="Apuntar a un socio" detail="Buscándolo por su nombre">
-      <Field label="Buscar por nombre" value={search} onChangeText={(v) => { setSearch(v); book.reset(); }} />
+    <>
+      <Field label="Buscar por nombre" value={search} autoCorrect={false} onChangeText={(v) => { setSearch(v); setLimit(FEW); book.reset(); }} />
       <ErrorNotice error={book.error} />
-      {!!text && members.isSuccess && found.length === 0 && <Txt tone="muted">Nadie disponible con ese nombre.</Txt>}
-      {found.map((m) => (
-        <View key={m.id} style={styles.between}>
+      <QueryState query={members} />
+      {members.isSuccess && roster.isSuccess && !free.length && !members.hasNextPage && (
+        <Txt tone="muted">{search.trim() ? 'Nadie disponible con ese nombre.' : 'No queda nadie por apuntar.'}</Txt>
+      )}
+      {roster.isSuccess && free.slice(0, limit).map((m) => (
+        <View key={m.id} style={styles.row}>
+          <Avatar name={m.full_name} photo={m.photo} />
           <Txt style={{ flex: 1 }}>{m.full_name}</Txt>
           <Button small kind="secondary" title="Apuntar" label={`Apuntar a ${m.full_name}`} disabled={book.isPending}
             onPress={() => book.mutate({ session: session.id, profile: m.id }, { onSuccess: (status) => { setSearch(''); toast(status === 'waitlisted' ? `${m.full_name}: en lista de espera` : `${m.full_name}: con plaza`); } })} />
         </View>
       ))}
-    </Disclosure>
+      {(free.length > limit || members.hasNextPage) && (
+        <Button small kind="secondary" title="Ver más socios" busy={members.isFetchingNextPage} onPress={more} />
+      )}
+    </>
   );
 }
 

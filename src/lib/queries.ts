@@ -702,6 +702,9 @@ export const api = {
     (await supabase.from('workout_plans').insert(row).select('id').single().throwOnError()).data.id,
   updateWorkoutPlan: async ({ id, sessions }: { id: string; sessions: PlanSession[] }) =>
     supabase.from('workout_plans').update({ sessions }).eq('id', id).throwOnError(),
+  /** Guardado, no se borra solo al generar otros. */
+  keepWorkoutPlan: async ({ id, saved }: { id: string; saved: boolean }) =>
+    supabase.from('workout_plans').update({ saved }).eq('id', id).throwOnError(),
   deleteWorkoutPlan: async (id: string) => supabase.from('workout_plans').delete().eq('id', id).throwOnError(),
   saveResult: async (p: { wod: string; profile: string; exists: boolean; score: number; extra_reps: number; rx: boolean; notes: string | null }) => {
     const { wod, profile, exists, ...values } = p;

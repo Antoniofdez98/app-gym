@@ -1,6 +1,8 @@
 // Cada icono por separado: importar `lucide-react-native` entero mete más de mil en la web.
 export { default as Activity } from 'lucide-react-native/icons/activity';
 export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
+export { default as Bookmark } from 'lucide-react-native/icons/bookmark';
+export { default as BookmarkCheck } from 'lucide-react-native/icons/bookmark-check';
 export { default as Calendar } from 'lucide-react-native/icons/calendar';
 export { default as CalendarDays } from 'lucide-react-native/icons/calendar-days';
 export { default as CalendarPlus } from 'lucide-react-native/icons/calendar-plus';
