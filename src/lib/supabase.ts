@@ -1,4 +1,5 @@
 import 'expo-sqlite/localStorage/install';
+import './device-storage';
 
 import { createClient, type Session } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';

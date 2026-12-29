@@ -132,6 +132,19 @@ test('al volver a abrir la app se ve lo último, sin esperar al servidor', async
   expect(await page.evaluate(() => localStorage.getItem('saved-queries'))).toBeNull();
 });
 
+test('la web se abre aunque el navegador no deje guardar nada', async ({ page }) => {
+  // Con las cookies bloqueadas del todo, tocar `localStorage` da un error.
+  await page.addInitScript(() => {
+    const denied = { configurable: true, get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } };
+    Object.defineProperty(window, 'localStorage', denied);
+    Object.defineProperty(window, 'sessionStorage', denied);
+  });
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await openTomorrow(page);
+  await expect(page.getByRole('button', { name: /^(Reservar|Cancelar): / }).first()).toBeVisible();
+});
+
 test('una entrenadora no ve correos y apunta a un socio', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'coach@demo.test');
