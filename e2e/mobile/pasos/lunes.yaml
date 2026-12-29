@@ -1,6 +1,10 @@
 # En «Clases», pasa al lunes que viene: siempre tiene clases y siempre se puede reservar.
 appId: app.barzen
 ---
+# Al abrirse, lo de arriba va llegando y mueve lo de abajo: pulsar antes daría en otro sitio.
+- extendedWaitUntil: { visible: Activar avisos, timeout: 15000 }
+- extendedWaitUntil: { visible: '.*WOD por parejas', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 5000 }
 - scrollUntilVisible: { element: Semana siguiente, centerElement: true }
 - tapOn: Semana siguiente
 - extendedWaitUntil: { visible: La semana que viene, timeout: 20000 }

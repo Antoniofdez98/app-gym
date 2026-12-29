@@ -16,6 +16,10 @@ onFlowComplete:
 - extendedWaitUntil: { visible: Cancelar mi reserva, timeout: 7000 }
 - takeScreenshot: clase-reservada
 - evalScript: ${http.get(PROXY + '/retraso/0')}
-- extendedWaitUntil: { visible: { text: Cancelar mi reserva, enabled: true }, timeout: 20000 }
-- tapOn: Cancelar mi reserva
-- extendedWaitUntil: { visible: Reservar plaza, timeout: 15000 }
+# El botón de cancelar no responde hasta que llegan las consultas que iban con retraso.
+- repeat:
+    times: 8
+    while: { notVisible: Reservar plaza }
+    commands:
+      - tapOn: { text: Cancelar mi reserva, optional: true }
+- assertVisible: Reservar plaza

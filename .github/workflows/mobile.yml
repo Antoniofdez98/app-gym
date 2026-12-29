@@ -153,6 +153,8 @@ jobs:
           npx expo prebuild --platform ios --no-install
           /usr/libexec/PlistBuddy -c 'Set :EXUpdatesEnabled false' ios/Barzen/Supporting/Expo.plist
           cd ios && pod install
+      - name: Ir encendiendo el iPhone
+        run: e2e/mobile/encender-iphone.sh
       - name: Compilar
         run: |
           set -o pipefail
