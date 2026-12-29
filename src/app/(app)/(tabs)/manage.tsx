@@ -63,17 +63,22 @@ const Glyph = ({ icon: Icon }: { icon: typeof Users }) => <Icon color={useColors
  */
 function Pending() {
   const tasks = usePendingTasks();
-  const contract = useContractToAccept().data;
+  const toAccept = useContractToAccept();
+  const absences = useAbsences();
+  const contract = toAccept.data;
   const now = today(useGym().timezone);
-  const away = useAbsences().data?.filter((a) => !isSnoozed(a, now)) ?? [];
+  const away = absences.data?.filter((a) => !isSnoozed(a, now)) ?? [];
+  // Cada pregunta llega a su tiempo. Hasta tener las tres no se pinta ninguna fila: la que llegara después se
+  // colaría encima de otra justo cuando se va a pulsar, y se abriría la que no es.
+  const isPending = tasks.isPending || absences.isLoading || toAccept.isLoading;
   const requests = tasks.data?.filter((t) => t.kind === 'request') ?? [];
   const unpaid = tasks.data?.filter((t) => t.kind === 'unpaid') ?? [];
   const ending = tasks.data?.filter((t) => t.kind === 'ending') ?? [];
 
   return (
     <Section title="Por atender">
-      <QueryState query={tasks} empty={away.length || contract ? undefined : 'Todo al día.'} />
-      {tasks.data && (tasks.data.length + away.length > 0 || contract) && (
+      <QueryState query={{ isPending, error: tasks.error, data: tasks.data, refetch: tasks.refetch }} empty={away.length || contract ? undefined : 'Todo al día.'} />
+      {!isPending && tasks.data && (tasks.data.length + away.length > 0 || contract) && (
         <List>
           {contract && (
             <Row href="/manage/contract" left={<Badge tone={contract.required ? 'danger' : 'warning'} />}
