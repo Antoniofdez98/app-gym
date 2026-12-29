@@ -131,6 +131,10 @@ jobs:
           exit 1
       - name: Fallos que ha apuntado la app
         run: e2e/mobile/fallos.sh
+      # Si el iPhone no ha llegado al servidor, aquí se ve si la dirección provisional se cayó.
+      - name: Lo que ha pasado con la dirección provisional
+        if: always()
+        run: tail -40 tunnel.log || true
 
   iphone:
     name: iPhone
