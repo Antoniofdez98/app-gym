@@ -1,0 +1,15 @@
+appId: app.barzen
+name: reservar
+---
+- runFlow: { file: pasos/entrar.yaml, env: { CORREO: atleta@demo.test, CENTRO: Box Demo } }
+- takeScreenshot: clases
+- runFlow: pasos/lunes.yaml
+- scrollUntilVisible: { element: 'Reservar: WOD 07:00', centerElement: true }
+- tapOn: 'Reservar: WOD 07:00'
+- extendedWaitUntil: { visible: 'Reservada: WOD a las 07:00', timeout: 15000 }
+- takeScreenshot: reservada
+# Arriba aparece «Tu próxima clase», que empuja la lista hacia abajo.
+- scrollUntilVisible: { element: 'Cancelar: WOD 07:00', centerElement: true }
+- tapOn: 'Cancelar: WOD 07:00'
+- scrollUntilVisible: { element: 'Reservar: WOD 07:00' }
+- takeScreenshot: cancelada

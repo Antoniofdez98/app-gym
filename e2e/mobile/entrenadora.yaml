@@ -1,0 +1,25 @@
+appId: app.barzen
+name: entrenadora
+---
+- runFlow: { file: pasos/entrar.yaml, env: { CORREO: coach@demo.test, CENTRO: Box Demo } }
+- runFlow: pasos/lunes.yaml
+- scrollUntilVisible: { element: '13:00.*', centerElement: true }
+- tapOn: '13:00.*'
+- extendedWaitUntil: { visible: Apuntados, timeout: 15000 }
+- takeScreenshot: clase-de-la-entrenadora
+- runFlow: pasos/volver.yaml
+- runFlow: { file: pasos/pestana.yaml, env: { PESTANA: WOD } }
+- extendedWaitUntil: { visible: Ver Fran en la pizarra, timeout: 15000 }
+- tapOn: Ver Fran en la pizarra
+- extendedWaitUntil: { visible: Cerrar, timeout: 15000 }
+- takeScreenshot: pizarra
+- tapOn: Cronómetro
+- tapOn: Empezar
+- assertVisible: Prepárate
+- assertVisible: '\d+:\d\d'
+- takeScreenshot: pizarra-con-cronometro
+- tapOn: Cerrar
+- runFlow: { file: pasos/pestana.yaml, env: { PESTANA: Planning } }
+- tapOn: Generar planning
+- extendedWaitUntil: { visible: Guardar este planning, timeout: 20000 }
+- takeScreenshot: planning
