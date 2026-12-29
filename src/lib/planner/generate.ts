@@ -527,3 +527,10 @@ export function toWod(options: PlanOptions, session: PlanSession) {
     score_type: wod?.format ? scores[wod.format] : 'none' as const,
   };
 }
+
+/** Lo principal de una sesión, para distinguir dos plannings del mismo tipo: «Thruster, Remo y Burpee». */
+export function sessionGist(session: PlanSession) {
+  const main = session.blocks.find((b) => b.kind === 'wod')
+    ?? session.blocks.reduce((a, b) => (b.minutes > a.minutes ? b : a));
+  return main.items.slice(0, 3).map((item) => item.name).join(', ');
+}

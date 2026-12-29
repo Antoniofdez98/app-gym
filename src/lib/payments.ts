@@ -8,11 +8,17 @@ import { supabase } from './supabase';
 
 type Action = 'connect' | 'refresh' | 'checkout' | 'cancel' | 'portal' | 'close_checkout' | 'cancel_all';
 
+/** Los cobros online no están puestos en marcha en el servidor. */
+const NOT_READY = 'payments_unavailable';
+export const isNotReady = (error: unknown) => (error as { message?: string } | null)?.message === NOT_READY;
+
 /** Pide algo a la Edge Function `payments`. Sus errores llevan un código, como los de SQL. */
 async function request<T>(action: Action, input: object = {}): Promise<T> {
   const { data, error } = await supabase.functions.invoke('payments', {
     body: { action, app: Platform.OS !== 'web', ...input },
   });
+  // Sin publicar todavía en este servidor: para quien la usa es lo mismo que sin configurar.
+  if (error instanceof FunctionsHttpError && error.context.status === 404) throw { message: NOT_READY };
   if (error instanceof FunctionsHttpError) throw await error.context.json().catch(() => error);
   if (error) throw error;
   return data as T;
@@ -51,6 +57,7 @@ export const usePaymentAccount = () => {
   return useQuery({
     queryKey: ['payments', gym, 'account'],
     queryFn: () => request<{ connected: boolean; ready: boolean }>('refresh', { gym }),
+    retry: (count, error) => count < 2 && !isNotReady(error),
   });
 };
 

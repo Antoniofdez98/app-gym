@@ -47,6 +47,8 @@ Renovar tarifas (Gestión, «Renovar tarifas», solo para la administración):
 - Salen las mensualidades que acaban en 10 días o menos, ya marcadas, y sin marcar las que acabaron hace menos de un mes. La nueva empieza al día siguiente o, si ya había acabado, hoy.
 - Se renuevan con el precio y las condiciones que tenga hoy la tarifa, y quedan pendientes de pago. No salen las cuotas que se cobran solas, los bonos, las tarifas retiradas ni quien ya tiene la siguiente.
 
+«Por atender» (Gestión) tiene una fila por asunto. Con varias personas, los pagos pendientes y las tarifas que acaban abren su lista (`manage/tasks`).
+
 Avisos a los socios (Gestión, «Avisos a los socios»): se ven arriba en Clases hasta el día elegido, y llegan al móvil de quien no los haya apagado. No se pueden cambiar, solo borrar, y hay un máximo de cinco al día. Cada persona puede ocultarlos en su dispositivo.
 
 Marcas personales (WOD, «Mis marcas»):
@@ -64,7 +66,7 @@ Generador de plannings (pestaña Planning, para atletas y personal):
 - Se elige modalidad, bloques (calentamiento, fuerza, WOD…), formato del WOD, enfoque, días, duración, nivel y material. Cada ejercicio o bloque se puede cambiar por otro.
 - El personal lo publica como WOD en los días que quiera. Cualquiera puede verlo en grande con «Pizarra».
 - No usa IA ni servicios externos: combina el catálogo de `src/lib/planner/exercises.ts` con las reglas de `generate.ts`. Para añadir un ejercicio basta una línea en el catálogo.
-- Cada persona ve solo los suyos, y se guardan los 50 últimos.
+- Cada persona ve solo los suyos. Se conservan los 50 últimos, además de los que marque con «Guardar» (hasta 100), que no se borran solos. El personal puede rellenar un WOD nuevo con uno guardado.
 
 Logo y color de cada gimnasio (Gestión, Ajustes):
 
@@ -96,6 +98,7 @@ Avisos al móvil (solo en las apps de Android e iOS):
 Cobros online (opcionales en cada gimnasio, con [Stripe](https://stripe.com/es)):
 
 - **Cada gimnasio cobra en su propia cuenta de Stripe**, que conecta en Gestión, «Cobros online». Él paga las comisiones y desde su panel hace las devoluciones. El dinero no pasa por quien lleva la plataforma, que no cobra comisión.
+- Mientras las funciones de cobro no estén publicadas o les falten las claves, «Cobros online» dice que todavía no está disponible.
 - La administración elige qué tarifas se venden en la app. Las demás siguen como siempre: las asigna a mano y anota si se han pagado en efectivo, por TPV o por transferencia. Se pueden usar las dos formas a la vez.
 - Las mensualidades se renuevan solas cada mes hasta que el socio o la administración las cancelan; al cancelar, valen hasta el final del mes pagado. Quien ya tiene una mensualidad en marcha empieza a pagar cuando le acabe. Los bonos se pagan una vez.
 - Si se domicilia, el socio puede reservar desde el primer momento, aunque el banco tarda unos días en confirmar. Si lo rechaza, pierde la tarifa y las reservas que tuviera con ella.

@@ -47,6 +47,7 @@ const messages: Record<string, string> = {
   import_too_big: 'Son demasiadas personas de una vez. Divide el archivo: caben 5.000.',
   invalid_until: 'Elige un día entre hoy y dentro de dos meses.',
   too_many_announcements: 'Ya habéis publicado 5 avisos en un día. Espera a mañana.',
+  too_many_saved_plans: 'Ya tienes 100 plannings guardados. Quita alguno para guardar este.',
   too_many_records: 'Has llegado al límite de 1.000 marcas. Borra alguna antigua.',
   contract_needed: 'Antes de añadir socios hay que aceptar el contrato de datos. Está en Gestión.',
   contract_changed: 'El texto del contrato ha cambiado mientras lo leías. Vuelve a abrirlo para leer el nuevo.',

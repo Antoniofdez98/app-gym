@@ -5,11 +5,12 @@ import { View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { Trash } from '@/components/icons';
 import { ClassTypePicker } from '@/components/pickers';
-import { Button, Choice, confirm, Empty, ErrorNotice, Field, QueryState, Screen, styles, toast } from '@/components/ui';
+import { Button, Choice, confirm, Disclosure, Empty, ErrorNotice, Field, List, QueryState, Row, Screen, styles, toast } from '@/components/ui';
 import { useGym } from '@/lib/auth';
 import type { Tables } from '@/lib/database.types';
 import { scoreTypeLabel, today, type ScoreType } from '@/lib/format';
-import { api, useAction, useWod } from '@/lib/queries';
+import { sessionGist, sessionMinutes, toWod } from '@/lib/planner/generate';
+import { api, useAction, useWod, useWorkoutPlans } from '@/lib/queries';
 import { useWords } from '@/lib/words';
 
 export default function WodEditor() {
@@ -54,6 +55,13 @@ function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> 
           score_type: scoreType, class_type_id: classType, published,
         }, { onSuccess: () => { toast(published ? words.published : 'Borrador guardado'); close(); } })} />
     )}>
+      {!saved && (
+        <SavedPlans onPick={(wod) => {
+          setTitle(wod.title);
+          setDescription(wod.description);
+          setScoreType(words.scored ? wod.score_type : 'none');
+        }} />
+      )}
       <View style={styles.form}>
         <DateField label="Día" value={day} onChange={setDay} />
         <Field label="Título" value={title} onChangeText={setTitle} maxLength={80} placeholder={words.scored ? 'Fran' : 'Barre: piernas y glúteo'} />
@@ -76,5 +84,27 @@ function Form({ day: initialDay, saved }: { day: string; saved?: Tables<'wods'> 
         </View>
       )}
     </Screen>
+  );
+}
+
+/** Rellena el entrenamiento con un día de un planning guardado. */
+function SavedPlans({ onPick }: { onPick: (wod: ReturnType<typeof toWod>) => void }) {
+  const plans = useWorkoutPlans().data?.filter((plan) => plan.saved);
+  const [picks, setPicks] = useState(0);
+  if (!plans?.length) return null;
+  return (
+    // La clave lo cierra al elegir, para que se vea lo que se ha rellenado.
+    <Disclosure key={picks} title="Usar un planning guardado" detail="Rellena el título y el entrenamiento">
+      <List>
+        {plans.flatMap((plan) => plan.sessions.map((session, i) => {
+          const wod = toWod(plan.options, session);
+          const name = plan.sessions.length > 1 ? `${wod.title}, día ${i + 1}` : wod.title;
+          return (
+            <Row key={`${plan.id}${i}`} title={name} detail={`${sessionGist(session)}. ${sessionMinutes(session)} min`}
+              right={<Button small kind="secondary" title="Usar" label={`Usar ${name}`} onPress={() => { onPick(wod); setPicks(picks + 1); }} />} />
+          );
+        }))}
+      </List>
+    </Disclosure>
   );
 }

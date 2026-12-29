@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(128);
+select plan(134);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -108,6 +108,18 @@ select lives_ok($$insert into workout_plans (profile_id, options, sessions)
   select pg_temp.id(2, 3), '{}', '[]' from generate_series(1, 55)$$, 'cada atleta guarda los suyos');
 select is((select count(*)::int from workout_plans), 50, 'y se conservan los 50 últimos');
 
+select throws_ok($$insert into workout_plans (profile_id, options, sessions, saved) values (pg_temp.id(2, 3), '{}', '[]', true)$$, '42501', null, 'se guardan después de generarlos');
+update workout_plans set saved = true where id = (select id from workout_plans order by created_at limit 1);
+insert into workout_plans (profile_id, options, sessions) select pg_temp.id(2, 3), '{}', '[]' from generate_series(1, 60);
+select results_eq('select saved, count(*)::int from workout_plans group by 1 order by 1', 'values (false, 50), (true, 1)', 'un planning guardado no se borra al generar otros');
+select pg_temp.login(2);
+update workout_plans set saved = false;
+select pg_temp.login(3);
+select is((select count(*)::int from workout_plans where saved), 1, 'ni lo cambia nadie más');
+update workout_plans set saved = true;
+insert into workout_plans (profile_id, options, sessions) select pg_temp.id(2, 3), '{}', '[]' from generate_series(1, 50);
+select throws_ok('update workout_plans set saved = true', 'too_many_saved_plans', 'hasta 100 guardados');
+
 -- Unirse a otro gimnasio con la misma cuenta ---------------------------------
 select pg_temp.login(3);
 select is(join_gym('no-existe'), null, 'código desconocido');
@@ -176,6 +188,10 @@ select is_empty($$select * from list_coaches(pg_temp.id(5, 1))$$, 'ni su persona
 select is_empty($$select * from get_roster(pg_temp.id(6, 1))$$, 'ni sus listas de clase');
 select pg_temp.login(1);
 select is((select email || total from search_members(pg_temp.id(5, 1), p_search => 'ONA 3')), 'u3@t.test1', 'quien administra encuentra a sus socios');
+select is((select total from search_members(pg_temp.id(5, 1), p_search => 'pérsona 3')), 1, 'con tilde de más');
+reset role;
+select is(private.plain('Tomás Núñez'), 'tomas nunez', 'o de menos');
+set local role authenticated;
 select is((select count(*)::int from get_pending_tasks(pg_temp.id(5, 1)) where kind = 'unpaid'), 1, 'y ve los cobros pendientes');
 select is(count_members(pg_temp.id(5, 1)), 1, 'cuenta a sus socios, sin contarse');
 select lives_ok($$select update_member(pg_temp.id(2, 3), 'coach', 'active')$$, 'nombra a una entrenadora');

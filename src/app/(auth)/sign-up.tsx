@@ -72,7 +72,7 @@ export default function SignUp() {
       <ErrorNotice error={error} />
       <Button title="Crear cuenta" onPress={submit} busy={busy}
         needs={{ 'tu nombre': !!name.trim(), 'el correo': !!email.trim(), 'una contraseña de 8 caracteres': password.length >= 8 }} />
-      <Button title="Cómo se usan tus datos" kind="plain" small onPress={() => Linking.openURL(`${webUrl}/privacidad`)} />
+      <Button title="Cómo se usan tus datos" kind="plain" onPress={() => Linking.openURL(`${webUrl}/privacidad`)} />
       <Button title="Ya tengo cuenta" kind="plain" onPress={() => router.dismissTo('/sign-in')} />
     </AuthForm>
   );

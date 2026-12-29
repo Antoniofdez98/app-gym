@@ -37,6 +37,10 @@
         height: 100%;
         flex: 1;
       }
+      /* El navegador pinta de amarillo o azul lo que rellena solo, con esquinas rectas: se deja el color del campo. */
+      input:-webkit-autofill {
+        transition: background-color 0s 600000s, color 0s 600000s;
+      }
       /* Se ve mientras se descarga la app, que pinta encima. Igual que el arranque en el móvil. */
       #splash {
         position: fixed;

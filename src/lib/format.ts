@@ -215,3 +215,9 @@ export const listText = (items: string[]) =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`;
 
 export const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim());
+
+/** «hoy», «mañana» o «el lunes 28 de diciembre», para seguir una frase. */
+export function whenText(day: Day, now: Day) {
+  const text = longDay(day, now).toLowerCase();
+  return text.includes(' ') ? `el ${text}` : text;
+}
