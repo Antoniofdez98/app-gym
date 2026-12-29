@@ -9,8 +9,18 @@ appId: app.barzen
 # El primero es el rótulo; el segundo, la casilla.
 - tapOn: { text: Correo, index: 1 }
 - inputText: ${CORREO}
+# A la vista, para comprobarla: el iPhone simulado, si va lento, se equivoca al teclear.
+# (?-i) distingue mayúsculas, que Maestro no mira por su cuenta.
+- tapOn: Mostrar lo escrito
 - tapOn: { text: Contraseña, index: 1 }
 - inputText: demo1234
+- repeat:
+    times: 3
+    while: { notVisible: '(?-i)demo1234' }
+    commands:
+      - eraseText: 20
+      - inputText: demo1234
+- assertVisible: '(?-i)demo1234'
 - pressKey: Enter
 # El iPhone se ofrece a guardar la contraseña, y su ventana tapa la app.
 - runFlow:

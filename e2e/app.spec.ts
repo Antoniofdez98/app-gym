@@ -141,6 +141,8 @@ test('«Por atender» junta a varios en una fila que abre su lista', async ({ pa
   await page.route('**/rest/v1/rpc/get_pending_tasks*', (route) => (route.request().method() === 'OPTIONS' ? route.continue()
     : route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: people })));
   await page.goto('/manage');
+  // Esta fila llega aparte y empuja a las de debajo: sin esperarla, a veces se pulsa otra.
+  await expect(page.getByRole('link', { name: /dejando de venir/ })).toBeVisible();
   await page.getByRole('link', { name: '4 socios tienen pagos pendientes Ana, Berta, Carla y 1 más' }).click();
   await expect(page.getByRole('heading', { name: '4 socios' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Diego' })).toBeVisible();
