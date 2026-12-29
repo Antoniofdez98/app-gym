@@ -110,3 +110,8 @@ test('la administración ve los pagos y anota uno por TPV', async ({ page }) => 
   await button(page, 'TPV').click();
   await expect(text(page, 'Pagada por TPV')).toBeVisible();
 });
+
+test('al volver de Stripe con la sesión cerrada se llega a la entrada', async ({ page }) => {
+  await page.goto('/payment?about=account&result=ok');
+  await expect(button(page, 'Entrar')).toBeVisible();
+});

@@ -94,7 +94,7 @@ export function BuyPlan({ profile, memberships }: { profile: string; memberships
   const current = memberships.filter((m) => m.ends_on >= now);
   const until = current.filter((m) => m.kind === 'monthly').map((m) => m.ends_on).sort().at(-1);
   return (
-    <Disclosure key={String(current.length > 0)} title="Contratar una tarifa" detail="Pago con tarjeta, domiciliación o Bizum" startOpen={!current.length}>
+    <Disclosure key={String(current.length > 0)} title="Contratar una tarifa" detail="Se paga en la página segura de Stripe" startOpen={!current.length}>
       <ErrorNotice error={buy.error} />
       <List>
         {offer.map((p) => {
