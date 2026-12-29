@@ -635,8 +635,8 @@ test('la administración renueva las tarifas que acaban', async ({ page }) => {
   await expect(week(page)).toBeVisible();
   await page.goto('/manage/renew');
   const bruno = page.getByRole('checkbox', { name: /^Bruno Ferrer/ });
-  // Al repetir las pruebas sin volver a los datos iniciales, ya está renovado.
-  await expect(bruno.or(page.getByText('No hay ninguna mensualidad que renovar ahora.')).first()).toBeVisible();
+  // Al repetir las pruebas sin volver a los datos iniciales, ya está renovado: salen los demás, o nadie.
+  await expect(page.getByRole('checkbox').or(page.getByText('No hay ninguna mensualidad que renovar ahora.')).first()).toBeVisible();
   if (!(await bruno.count())) return;
   await expect(bruno).toBeChecked();
   await button(page, 'Quitar todos: Están acabando').click();

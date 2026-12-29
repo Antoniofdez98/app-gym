@@ -102,7 +102,10 @@ test('la administración ve los pagos y anota uno por TPV', async ({ page }) => 
   await expect(text(page, 'Alba Nieto')).toBeVisible();
   await page.goto('/manage/members');
   await page.getByText('Sara Molina').filter({ visible: true }).click();
-  if (await button(page, 'Marcar sin pagar').count()) await button(page, 'Marcar sin pagar').click();
+  // Al repetir las pruebas sin volver a los datos iniciales, ya está pagada. Se espera a ver cuál de los dos botones sale.
+  const paid = button(page, 'Marcar sin pagar');
+  await expect(paid.or(button(page, 'Marcar como pagada')).first()).toBeVisible();
+  if (await paid.count()) await paid.click();
   await button(page, 'Marcar como pagada').click();
   await button(page, 'TPV').click();
   await expect(text(page, 'Pagada por TPV')).toBeVisible();
