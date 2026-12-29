@@ -38,7 +38,7 @@ function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => 
     <Button title={booking.full ? 'Apuntarme a la lista de espera' : 'Reservar plaza'} kind={isStaff ? 'secondary' : 'primary'} busy={booking.busy} onPress={booking.book} />
   ) : booking.canCancel ? (
     <Button kind="secondary" title={session.my_status === 'waitlisted' ? 'Salir de la lista de espera' : 'Cancelar mi reserva'}
-      busy={booking.busy} disabled={booking.settling} onPress={booking.cancel} />
+      busy={booking.busy} onPress={booking.cancel} />
   ) : null;
 
   const about = (

@@ -19,7 +19,7 @@ export function PublishPlan({ options, sessions }: { options: PlanOptions; sessi
   const [weekdays, setWeekdays] = useState([1, 2, 3, 4, 5, 6]);
   const [classType, setClassType] = useState<string | null>(null);
   const [published, setPublished] = useState(true);
-  const publish = useAction(api.addWods, { first: [] });
+  const publish = useAction(api.addWods);
 
   const several = sessions.length > 1;
   const days = several ? trainingDays(first, weekdays, sessions.length) : [first];
