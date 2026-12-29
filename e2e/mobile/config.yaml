@@ -1,0 +1,10 @@
+flows:
+  - '*.yaml'
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - reservar
+    - reservar-con-mala-conexion
+    - cronometro
+    - entrenadora
+    - administracion

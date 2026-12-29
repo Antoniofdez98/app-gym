@@ -1,0 +1,175 @@
+# Compila la app como la de las tiendas, la abre en un Android y en un iPhone simulados y hace los
+# recorridos de `e2e/mobile/` con los datos inventados de `supabase/seed.sql`. No toca el servidor de verdad.
+#
+# El repositorio es público, y también lo que sale aquí: ni claves ni datos de nadie.
+name: Móviles simulados
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'app.json'
+      - 'app.config.js'
+      - 'package-lock.json'
+      - 'supabase/migrations/**'
+      - 'supabase/seed.sql'
+      - 'e2e/mobile/**'
+      - '.github/workflows/mobile.yml'
+
+permissions:
+  contents: read
+  actions: read # el servidor del iPhone mira si ya ha acabado
+
+concurrency:
+  group: moviles-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_SUPABASE_URL: http://localhost:54321
+  # La de cualquier servidor local de Supabase: es siempre la misma y no abre nada más.
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+  EXPO_PUBLIC_WEB_URL: http://localhost:8081
+  EXPO_NO_TELEMETRY: '1'
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+  SUPABASE_SIN: studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,supavisor,edge-runtime
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('package-lock.json', 'app.json') }}
+          restore-keys: gradle-
+      - run: npm ci
+      - name: Preparar el proyecto de Android
+        run: |
+          npx expo prebuild --platform android --no-install
+          manifest=android/app/src/main/AndroidManifest.xml
+          # El servidor de prueba va sin https, y la app no debe cambiarse por la última publicada.
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /; s/\(expo.modules.updates.ENABLED" android:value="\)true/\1false/' $manifest
+          grep -q usesCleartextTraffic $manifest
+          grep -q 'updates.ENABLED" android:value="false"' $manifest
+      - name: Compilar
+        working-directory: android
+        run: ./gradlew app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
+      - name: Servidor de prueba
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54339
+          npx supabase start -x $SUPABASE_SIN > /dev/null
+      - run: e2e/mobile/maestro.sh
+      - name: Permitir la aceleración del simulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Recorridos
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 3
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: e2e/mobile/android.sh
+      - name: Fallos que ha apuntado la app
+        if: success() || failure()
+        run: e2e/mobile/fallos.sh
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with: { name: pantallas-android, path: pantallas, retention-days: 14 }
+
+  # Los Mac de GitHub no pueden con el servidor de prueba: va en otro ordenador, y el iPhone llega a él
+  # por una dirección provisional que deja de existir al acabar.
+  servidor:
+    name: Servidor del iPhone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          npx supabase start -x $SUPABASE_SIN > /dev/null
+      - name: Dirección provisional
+        run: |
+          curl -fsSL --retry 3 -o cloudflared https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64
+          echo '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2  cloudflared' | sha256sum -c
+          chmod +x cloudflared
+          nohup ./cloudflared tunnel --no-autoupdate --url http://127.0.0.1:54321 > tunnel.log 2>&1 &
+          for _ in $(seq 60); do
+            grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1 > direccion.txt && [ -s direccion.txt ] && exit 0
+            sleep 1
+          done
+          cat tunnel.log; exit 1
+      - uses: actions/upload-artifact@v4
+        with: { name: servidor, path: direccion.txt, retention-days: 1 }
+      - name: Esperar a que acabe el iPhone
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for _ in $(seq 240); do
+            sleep 20
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[] | select(.name == "iPhone") | .status' || true)
+            [ "$status" = completed ] && exit 0
+          done
+          exit 1
+      - name: Fallos que ha apuntado la app
+        run: e2e/mobile/fallos.sh
+
+  iphone:
+    name: iPhone
+    runs-on: macos-26
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-${{ hashFiles('package-lock.json', 'app.json') }}
+          restore-keys: pods-
+      - run: npm ci
+      - name: Preparar el proyecto de iPhone
+        run: |
+          npx expo prebuild --platform ios --no-install
+          /usr/libexec/PlistBuddy -c 'Set :EXUpdatesEnabled false' ios/Barzen/Supporting/Expo.plist
+          cd ios && pod install
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Barzen.xcworkspace -scheme Barzen -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO build > xcodebuild.log || { grep -E 'error:|FAILED' xcodebuild.log | head -40; tail -40 xcodebuild.log; exit 1; }
+      - run: e2e/mobile/maestro.sh
+      - name: Buscar el servidor de prueba
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for _ in $(seq 60); do
+            gh run download "$GITHUB_RUN_ID" -n servidor && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: Recorridos
+        run: e2e/mobile/iphone.sh "$(cat direccion.txt)"
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with: { name: pantallas-iphone, path: pantallas, retention-days: 14 }

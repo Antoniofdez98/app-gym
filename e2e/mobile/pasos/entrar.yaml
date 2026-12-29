@@ -1,0 +1,22 @@
+# Abre la app como recién instalada y entra. Con CENTRO, elige ese al entrar.
+appId: app.barzen
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions: { all: deny }
+- extendedWaitUntil: { visible: Entra y reserva tu clase, timeout: 90000 }
+# El primero es el rótulo; el segundo, la casilla.
+- tapOn: { text: Correo, index: 1 }
+- inputText: ${CORREO}
+- tapOn: { text: Contraseña, index: 1 }
+- inputText: demo1234
+- pressKey: Enter
+- runFlow:
+    when: { true: "${CENTRO != ''}" }
+    commands:
+      - extendedWaitUntil: { visible: '¿En qué centro entras\?', timeout: 30000 }
+      - tapOn: ${CENTRO}.*
+- extendedWaitUntil: { visible: Esta semana, timeout: 30000 }
+# El iPhone puede ofrecerse a guardar la contraseña.
+- tapOn: { text: Not Now, optional: true }

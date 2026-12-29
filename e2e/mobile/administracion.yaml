@@ -1,0 +1,30 @@
+# Un paseo por las pantallas de quien lleva el centro, en claro y en oscuro.
+appId: app.barzen
+name: administracion
+---
+- runFlow: { file: pasos/entrar.yaml, env: { CORREO: admin@demo.test, CENTRO: '' } }
+- runFlow: { file: pasos/pestana.yaml, env: { PESTANA: Gestión } }
+- extendedWaitUntil: { visible: Por atender, timeout: 15000 }
+- takeScreenshot: gestion
+- scrollUntilVisible: { element: '.*Invitar, altas, tarifas.*', centerElement: true }
+- tapOn: '.*Invitar, altas, tarifas.*'
+- extendedWaitUntil: { visible: Buscar por nombre o correo, timeout: 15000 }
+- takeScreenshot: socios
+- runFlow: pasos/volver.yaml
+- scrollUntilVisible: { element: '.*A quién escribir.*', centerElement: true }
+- tapOn: '.*A quién escribir.*'
+- extendedWaitUntil: { visible: Vera Campos.*, timeout: 15000 }
+- takeScreenshot: dejan-de-venir
+- runFlow: pasos/volver.yaml
+- scrollUntilVisible: { element: '.*Actividades y clases que se repiten.*', centerElement: true }
+- tapOn: '.*Actividades y clases que se repiten.*'
+- extendedWaitUntil: { visible: '.*Halterofilia.*', timeout: 15000 }
+- takeScreenshot: horario
+- runFlow: pasos/volver.yaml
+- runFlow: { file: pasos/pestana.yaml, env: { PESTANA: Perfil } }
+- scrollUntilVisible: { element: Oscura, centerElement: true }
+- tapOn: Oscura
+- takeScreenshot: perfil-oscuro
+- runFlow: { file: pasos/pestana.yaml, env: { PESTANA: Clases } }
+- assertVisible: Horario
+- takeScreenshot: clases-oscuro

@@ -1,0 +1,21 @@
+# Cada petición tarda tres segundos más. Android solo hace cinco a la vez: si reservar esperase a
+# recargar toda la app, como antes, tardaría más del doble de lo que se le permite aquí.
+appId: app.barzen
+name: reservar-con-mala-conexion
+onFlowComplete:
+  - evalScript: ${http.get(PROXY + '/retraso/0')}
+---
+- runFlow: { file: pasos/entrar.yaml, env: { CORREO: atleta@demo.test, CENTRO: Box Demo } }
+- runFlow: pasos/lunes.yaml
+- scrollUntilVisible: { element: 'Reservar: WOD 09:30', centerElement: true }
+- tapOn: '09:30.*'
+- extendedWaitUntil: { visible: Reservar plaza, timeout: 15000 }
+- extendedWaitUntil: { visible: '.*plazas? libres?.*', timeout: 15000 }
+- evalScript: ${http.get(PROXY + '/retraso/3000')}
+- tapOn: Reservar plaza
+- extendedWaitUntil: { visible: Cancelar mi reserva, timeout: 7000 }
+- takeScreenshot: clase-reservada
+- evalScript: ${http.get(PROXY + '/retraso/0')}
+- extendedWaitUntil: { visible: { text: Cancelar mi reserva, enabled: true }, timeout: 20000 }
+- tapOn: Cancelar mi reserva
+- extendedWaitUntil: { visible: Reservar plaza, timeout: 15000 }
