@@ -12,14 +12,17 @@ import {
   Avatar, Button, confirm, Disclosure, Empty, ErrorNotice, Field, IconButton, List, Option, QueryState, Row, Section, styles, Tag, toast, Txt,
 } from './ui';
 
+/** Pasar lista no espera a que se refresque el resto de la app. */
+const ROSTER = { first: [['sessions', 'roster']] };
+
 /** Pasar lista: lo que hace el personal a pie de clase, con una mano. */
 export function Roster({ session }: { session: GymSession }) {
   const { timezone } = useGym();
   const [soon, setSoon] = useState(false);
   const roster = useRoster(session.id, true);
-  const attendance = useAction(api.setAttendance);
-  const all = useAction((ids: string[]) => Promise.all(ids.map((booking) => api.setAttendance({ booking, status: 'attended' }))));
-  const cancel = useAction(api.cancelBooking);
+  const attendance = useAction(api.setAttendance, ROSTER);
+  const all = useAction((ids: string[]) => Promise.all(ids.map((booking) => api.setAttendance({ booking, status: 'attended' }))), ROSTER);
+  const cancel = useAction(api.cancelBooking, ROSTER);
   const open = !session.started && !session.cancelled;
   // El servidor deja marcar a quien va llegando desde media hora antes; que alguien falta solo se sabe después.
   const { day, start_time } = session;

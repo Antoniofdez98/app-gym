@@ -2,7 +2,7 @@ import { Link } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { plural } from '@/lib/format';
-import { api, useAction, type GymSession } from '@/lib/queries';
+import { useBook, useCancelBooking, type GymSession } from '@/lib/queries';
 import { WHITE } from '@/lib/contrast';
 import { fonts, useColors } from '@/theme';
 
@@ -50,8 +50,8 @@ export function StatusTag({ session }: { session: GymSession }) {
 }
 
 export function useBooking(session: GymSession) {
-  const book = useAction(api.book);
-  const cancel = useAction(api.cancelBooking);
+  const book = useBook();
+  const cancel = useCancelBooking();
   const mine = session.my_status === 'booked' || session.my_status === 'waitlisted';
   const full = session.occupied >= session.capacity;
   const start = () => { book.reset(); cancel.reset(); };
@@ -60,18 +60,20 @@ export function useBooking(session: GymSession) {
     error: book.error ?? cancel.error,
     busy: book.isPending || cancel.isPending,
     canBook: session.bookable && (!session.my_status || session.my_status.endsWith('cancelled')),
+    /** Recién reservada, falta un momento para saber qué reserva cancelar. */
+    settling: mine && !session.my_booking_id,
     canCancel: mine && !session.started && !session.cancelled,
     full,
     book: () => {
       start();
-      book.mutate({ session: session.id }, {
+      book.mutate(session.id, {
         // Manda lo que responde el servidor: la última plaza puede haber volado mientras tanto.
         onSuccess: (status) => toast(status === 'waitlisted' ? `En lista de espera: ${what}` : `Reservada: ${what}`),
       });
     },
     cancel: () => {
       start();
-      const run = () => cancel.mutate(session.my_booking_id!, { onSuccess: () => toast(`Cancelada: ${what}`) });
+      const run = () => cancel.mutate(session, { onSuccess: () => toast(`Cancelada: ${what}`) });
       if (session.my_status === 'booked' && session.late_cancel) {
         confirm('¿Cancelar fuera de plazo?', 'La clase contará como usada en tu tarifa.', 'Cancelar reserva', run);
       } else if (session.my_status === 'booked' && session.waitlisted > 0) {
@@ -115,7 +117,7 @@ export function ClassRow({ session, day }: { session: GymSession; day?: string }
             label={`${booking.full ? 'Esperar plaza' : 'Reservar'}: ${session.class_name} ${session.start_time}`} />
         )}
         {booking.canCancel && (
-          <Button small kind="secondary" title={session.my_status === 'waitlisted' ? 'Salir' : 'Cancelar'} busy={booking.busy} onPress={booking.cancel}
+          <Button small kind="secondary" title={session.my_status === 'waitlisted' ? 'Salir' : 'Cancelar'} busy={booking.busy} disabled={booking.settling} onPress={booking.cancel}
             label={`${session.my_status === 'waitlisted' ? 'Salir de la lista de espera' : 'Cancelar'}: ${session.class_name} ${session.start_time}`} />
         )}
       </View>
