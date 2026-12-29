@@ -18,7 +18,8 @@ const DONE: Record<string, string> = {
  */
 export default function PaymentReturn() {
   const { about = '', result = '', app } = useLocalSearchParams<{ about?: string; result?: string; app?: string }>();
-  const { home } = useAuth();
+  const { home, session } = useAuth();
+  const signedIn = !!session;
   const queryClient = useQueryClient();
   const toApp = Platform.OS === 'web' && !!app;
   const link = `appgym://payment?about=${encodeURIComponent(about)}&result=${encodeURIComponent(result)}`;
@@ -29,13 +30,14 @@ export default function PaymentReturn() {
       return;
     }
     if (Platform.OS === 'ios') void WebBrowser.dismissBrowser();
-    router.replace(home === '/pending' ? home : about === 'account' ? '/manage/payments' : '/profile');
+    // Con la sesión cerrada no hay pantalla de espera a la que ir, y esta se quedaría en blanco.
+    router.replace(!signedIn ? '/sign-in' : home === '/pending' ? home : about === 'account' ? '/manage/payments' : '/profile');
     if (result === 'cancelled') toast('No se ha cobrado nada');
     else if (DONE[about]) toast(DONE[about]);
     // El aviso de Stripe puede llegar un poco después que la persona.
     void queryClient.invalidateQueries();
     setTimeout(() => void queryClient.invalidateQueries(), 4000);
-  }, [toApp, link, home, about, result, queryClient]);
+  }, [toApp, link, home, signedIn, about, result, queryClient]);
 
   if (!toApp) return null;
   return (

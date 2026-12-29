@@ -112,12 +112,7 @@ jobs:
           curl -fsSL --retry 3 -o cloudflared https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64
           echo '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2  cloudflared' | sha256sum -c
           chmod +x cloudflared
-          nohup ./cloudflared tunnel --no-autoupdate --url http://127.0.0.1:54321 > tunnel.log 2>&1 &
-          for _ in $(seq 60); do
-            grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1 > direccion.txt && [ -s direccion.txt ] && exit 0
-            sleep 1
-          done
-          cat tunnel.log; exit 1
+          e2e/mobile/direccion.sh
       - uses: actions/upload-artifact@v4
         with: { name: servidor, path: direccion.txt, retention-days: 1 }
       - name: Esperar a que acabe el iPhone
@@ -134,7 +129,7 @@ jobs:
       # Si el iPhone no ha llegado al servidor, aquí se ve si la dirección provisional se cayó.
       - name: Lo que ha pasado con la dirección provisional
         if: always()
-        run: tail -40 tunnel.log || true
+        run: tail -n 40 tunnel-*.log || true
 
   iphone:
     name: iPhone
@@ -164,10 +159,11 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             COMPILER_INDEX_STORE_ENABLE=NO build > xcodebuild.log || { grep -E 'error:|FAILED' xcodebuild.log | head -40; tail -40 xcodebuild.log; exit 1; }
       - run: e2e/mobile/maestro.sh
+      # Puede tardar: mira e2e/mobile/direccion.sh.
       - name: Buscar el servidor de prueba
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          for _ in $(seq 60); do
+          for _ in $(seq 150); do
             gh run download "$GITHUB_RUN_ID" -n servidor && exit 0
             sleep 10
           done
