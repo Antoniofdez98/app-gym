@@ -30,5 +30,7 @@ export MAESTRO_DRIVER_STARTUP_TIMEOUT=600000
 result=0
 maestro --device "$phone" test --no-ansi -e PROXY=http://localhost:54321 --format junit --output "$out/informe.xml" --test-output-dir "$out" e2e/mobile || result=$?
 node e2e/mobile/que-se-veia.mjs "$out"
+node e2e/mobile/tiempos.mjs "$out" || true
+node e2e/mobile/barra-de-estado.mjs "$out" iphone || result=1
 cp ~/Library/Logs/DiagnosticReports/Barzen*.ips "$out/" 2>/dev/null && echo '::warning::La app se ha cerrado: mira el archivo .ips' || true
 exit $result
