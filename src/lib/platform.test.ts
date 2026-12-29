@@ -8,6 +8,7 @@ const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000).t
 const fine: PlatformStatus = {
   web: { at: before(5), ok: true, detail: 'HTTP 200' }, days: [], errors: [], jobs: [],
   push: { devices: 0, waiting: 0, retrying: 0 }, accounts: { total: 1, week: 0, unconfirmed: 0 },
+  payments: { gyms: 1, subscriptions: 4, processing: 0, late: 0, stale: 0 },
   backup: { at: before(600), bytes: 1_000_000 }, database: { bytes: 15_000_000, migration: '1' },
 };
 
@@ -26,6 +27,14 @@ test('lo grave va antes, y una tarea que ya se ha recuperado no cuenta', () => {
   const error = { id: '1', message: 'x', screen: '/', platform: 'web' as const, version: '1', times: 3, first_at: before(9000), last_at: before(10) };
   assert.deepEqual(problems({ ...fine, errors: [error], jobs: [{ ...job, failing: true }] }, now).map((p) => p.tone), ['danger', 'warning']);
   assert.deepEqual(problems({ ...fine, errors: [{ ...error, last_at: before(2000) }], jobs: [{ ...job, failing: false }] }, now), []);
+});
+
+test('avisa en rojo de los cobros que se quedan a medias, y no de los que siguen su curso', () => {
+  const both = problems({ ...fine, payments: { ...fine.payments, late: 1, stale: 2 } }, now);
+  assert.deepEqual(both.map((p) => p.tone), ['danger']);
+  assert.match(both[0].text, /^1 cuota lleva más de un día sin renovarse y 2 pagos llevan más de 15 días sin confirmar\. /);
+  assert.match(problems({ ...fine, payments: { ...fine.payments, late: 3 } }, now)[0].text, /^3 cuotas llevan más de un día sin renovarse\. /);
+  assert.deepEqual(problems({ ...fine, payments: { ...fine.payments, processing: 5 } }, now), []);
 });
 
 test('avisa si no hay copia de seguridad o se ha dejado de hacer', () => {
