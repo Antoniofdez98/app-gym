@@ -22,20 +22,32 @@ create trigger payments_status_at before update of status on public.payments
   for each row execute function private.stamp_payment_status();
 create index on public.payments (status_at) where status = 'processing';
 
--- Lo que se ha quedado a medias.
+-- Desde cuándo tiene el gimnasio la cuenta de ahora. De lo que cobraba con una anterior ya no llegan
+-- avisos: si la desconectó con una domiciliación en curso, ese pago se queda así y no es un aviso perdido.
+alter table public.gym_payment_accounts add column connected_at timestamptz not null default now();
+update public.gym_payment_accounts set connected_at = '-infinity';
+
+-- Los cobros, en cifras: gimnasios que cobran en la app, cuotas vivas, pagos sin confirmar y lo que
+-- se ha quedado a medias.
 --   * `late`: cuotas vivas que tenían que haberse renovado o cerrado. Stripe lo hace el día que toca
 --     y avisa en minutos; con más de un día de retraso, el aviso no ha llegado.
 --   * `stale`: pagos sin confirmar desde hace demasiado. Una domiciliación tarda hasta seis días
 --     hábiles, que con festivos no pasan de trece naturales.
-create function private.stuck_payments(out late int, out stale int)
+create function private.payment_health(out gyms int, out subscriptions int, out processing int, out late int, out stale int)
 language sql stable security definer set search_path = '' as $$
-  select
-    (select count(*)::int from public.subscriptions s join public.gyms g on g.id = s.gym_id
-      where private.is_live(s.status) and s.renews_on < (now() at time zone g.timezone)::date - 1),
-    (select count(*)::int from public.payments
-      where status = 'processing' and status_at < now() - interval '15 days');
+  with pending as (
+    select p.status_at from public.payments p join public.gym_payment_accounts a on a.gym_id = p.gym_id
+    where p.status = 'processing' and p.created_at >= a.connected_at
+  ), live as (
+    select s.renews_on, (now() at time zone g.timezone)::date as today
+    from public.subscriptions s join public.gyms g on g.id = s.gym_id where private.is_live(s.status)
+  )
+  select (select count(*)::int from public.gyms where online_payments),
+    (select count(*)::int from live), (select count(*)::int from pending),
+    (select count(*)::int from live where renews_on < today - 1),
+    (select count(*)::int from pending where status_at < now() - interval '15 days');
 $$;
-revoke all on function private.stamp_payment_status(), private.stuck_payments() from public;
+revoke all on function private.stamp_payment_status(), private.payment_health() from public;
 
 -- El estado de la plataforma, ahora con los cobros.
 create or replace function public.platform_status() returns jsonb
@@ -78,12 +90,7 @@ begin
       'retrying', (select count(*) from private.push_queue where sent_at is not null and request_id is null)),
     'accounts', (select jsonb_build_object('total', count(*), 'week', count(*) filter (where created_at > now() - interval '7 days'),
       'unconfirmed', count(*) filter (where email_confirmed_at is null)) from auth.users),
-    -- Centros que cobran en la app, cuotas vivas, pagos sin confirmar y lo que se ha quedado a medias.
-    'payments', (select jsonb_build_object(
-      'gyms', (select count(*) from public.gyms where online_payments),
-      'subscriptions', (select count(*) from public.subscriptions where private.is_live(status)),
-      'processing', (select count(*) from public.payments where status = 'processing'),
-      'late', k.late, 'stale', k.stale) from private.stuck_payments() k),
+    'payments', (select to_jsonb(h) from private.payment_health() h),
     'backup', (select jsonb_build_object('at', at, 'bytes', bytes) from private.backups order by at desc limit 1),
     'database', jsonb_build_object(
       'bytes', pg_catalog.pg_database_size(pg_catalog.current_database()),
@@ -114,7 +121,7 @@ begin
   ) then return false; end if;
 
   -- Un cobro se ha quedado a medias.
-  if (select late + stale > 0 from private.stuck_payments()) then return false; end if;
+  if (select late + stale > 0 from private.payment_health()) then return false; end if;
 
   -- La copia es diaria, y GitHub a veces la empieza con horas de retraso.
   return not coalesce((select max(at) < now() - interval '36 hours' from private.backups), false);

@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(21);
 
 delete from private.monitor;
 delete from private.web_checks;
@@ -47,6 +47,7 @@ insert into public.gyms (id, name, code, timezone) values (pg_temp.id(5, 1), 'A'
 insert into public.profiles (id, user_id, gym_id, email, full_name, role, status)
 values (pg_temp.id(2, 1), pg_temp.id(1, 1), pg_temp.id(5, 1), 'u1@t.test', 'Persona 1', 'athlete', 'active');
 insert into public.plans (gym_id, id, name, kind, price_cents) values (pg_temp.id(5, 1), pg_temp.id(4, 1), 'Libre', 'monthly', 5000);
+insert into public.gym_payment_accounts (gym_id, stripe_account, connected_at) values (pg_temp.id(5, 1), 'acct_a', now() - interval '60 days');
 
 insert into public.subscriptions (id, gym_id, profile_id, plan_id, plan_name, price_cents, status, renews_on, stripe_subscription)
 values (pg_temp.id(6, 1), pg_temp.id(5, 1), pg_temp.id(2, 1), pg_temp.id(4, 1), 'Libre', 5000, 'active', pg_temp.today() - 1, 'sub_1');
@@ -56,8 +57,8 @@ select ok(not public.platform_ok(), 'con más retraso, el aviso de Stripe no ha 
 update public.subscriptions set status = 'canceled';
 select ok(public.platform_ok(), 'una cuota cancelada ya no se renueva');
 
-insert into public.payments (gym_id, profile_id, plan_name, amount_cents, status, method, stripe_intent, status_at)
-values (pg_temp.id(5, 1), pg_temp.id(2, 1), 'Libre', 5000, 'processing', 'sepa_debit', 'pi_1', now() - interval '14 days');
+insert into public.payments (gym_id, profile_id, plan_name, amount_cents, status, method, stripe_intent, created_at, status_at)
+values (pg_temp.id(5, 1), pg_temp.id(2, 1), 'Libre', 5000, 'processing', 'sepa_debit', 'pi_1', now() - interval '14 days', now() - interval '14 days');
 select ok(public.platform_ok(), 'una domiciliación tarda hasta dos semanas en confirmarse');
 update public.payments set status_at = now() - interval '16 days';
 select ok(not public.platform_ok(), 'más tiempo sin confirmar es un aviso perdido');
@@ -69,6 +70,17 @@ select ok(public.platform_ok(), 'un pago fallido no está a medias');
 update public.payments set status_at = now() - interval '20 days';
 update public.payments set status = 'processing';
 select is((select status_at from public.payments), now(), 'al reintentarlo vuelve a estar en curso desde ese momento');
+
+-- El gimnasio desconecta su cuenta con ese pago en curso: ya no llegarán más avisos de él.
+update public.payments set status_at = now() - interval '16 days';
+select ok(not public.platform_ok(), 'el pago vuelve a llevar demasiado sin confirmar');
+select public.stripe_disconnect('acct_a');
+select ok(public.platform_ok(), 'lo que se cobraba con una cuenta desconectada no es un aviso perdido');
+select public.stripe_save_account(pg_temp.id(5, 1), 'acct_b');
+select ok(public.platform_ok(), 'tampoco al conectar otra cuenta');
+insert into public.payments (gym_id, profile_id, plan_name, amount_cents, status, method, stripe_intent, status_at)
+values (pg_temp.id(5, 1), pg_temp.id(2, 1), 'Libre', 5000, 'processing', 'sepa_debit', 'pi_2', now() - interval '16 days');
+select ok(not public.platform_ok(), 'los pagos de la cuenta nueva sí se vigilan');
 
 select hasnt_function('public', 'backup_dump', 'nadie prepara la copia entera en memoria');
 

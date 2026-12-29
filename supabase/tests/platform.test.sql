@@ -117,6 +117,7 @@ select is((select members from platform_usage() where name = 'A'), 0, 'tampoco c
 -- Los cobros, en cifras -------------------------------------------------------
 reset role;
 update gyms set online_payments = true where id = pg_temp.id(5, 1);
+insert into gym_payment_accounts (gym_id, stripe_account, connected_at) values (pg_temp.id(5, 1), 'acct_a', now() - interval '90 days');
 insert into subscriptions (gym_id, profile_id, plan_id, plan_name, price_cents, status, renews_on, stripe_subscription) values
   (pg_temp.id(5, 1), pg_temp.id(2, 2), pg_temp.id(4, 1), 'Libre', 5000, 'active', current_date + 20, 'sub_2'),
   (pg_temp.id(5, 1), pg_temp.id(2, 3), pg_temp.id(4, 1), 'Libre', 5000, 'past_due', current_date - 5, 'sub_3'),
@@ -125,6 +126,9 @@ insert into payments (gym_id, profile_id, plan_name, amount_cents, status, strip
   (pg_temp.id(5, 1), pg_temp.id(2, 2), 'Libre', 5000, 'processing', 'pi_1', now() - interval '2 days'),
   (pg_temp.id(5, 1), pg_temp.id(2, 3), 'Libre', 5000, 'processing', 'pi_2', now() - interval '30 days'),
   (pg_temp.id(5, 1), pg_temp.id(2, 3), 'Libre', 5000, 'paid', 'pi_3', now() - interval '30 days');
+-- Un pago que se quedó en curso con una cuenta anterior no cuenta: ya no llegan avisos de ella.
+insert into payments (gym_id, profile_id, plan_name, amount_cents, status, stripe_intent, created_at, status_at)
+values (pg_temp.id(5, 1), pg_temp.id(2, 2), 'Libre', 5000, 'processing', 'pi_0', now() - interval '120 days', now() - interval '120 days');
 set local role authenticated;
 select is(platform_status() -> 'payments', '{"gyms": 1, "subscriptions": 2, "processing": 2, "late": 1, "stale": 1}'::jsonb,
   'los cobros: centros que cobran, cuotas vivas, pagos sin confirmar y lo que se ha quedado a medias');

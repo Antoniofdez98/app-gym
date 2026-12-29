@@ -283,14 +283,14 @@ isOneToOne: true
                   ]
                 },"gym_payment_accounts": {
                   Row: {
-                    "gym_id": string,"stripe_account": string,"stripe_portal": string | null
+                    "connected_at": string,"gym_id": string,"stripe_account": string,"stripe_portal": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "gym_id": string,"stripe_account": string,"stripe_portal"?: string | null
+                    "connected_at"?: string,"gym_id": string,"stripe_account": string,"stripe_portal"?: string | null
                   }
                   Update: {
-                    "gym_id"?: string,"stripe_account"?: string,"stripe_portal"?: string | null
+                    "connected_at"?: string,"gym_id"?: string,"stripe_account"?: string,"stripe_portal"?: string | null
                   }
                   Relationships: [
                     {
