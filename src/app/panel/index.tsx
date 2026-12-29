@@ -45,7 +45,7 @@ function Problems({ status }: { status: PlatformStatus }) {
 }
 
 function Service({ status, ms }: { status: PlatformStatus; ms: number }) {
-  const { web, push, accounts, backup, database } = status;
+  const { web, push, accounts, payments, backup, database } = status;
   return (
     <>
       <Section title="Servicio">
@@ -55,6 +55,12 @@ function Service({ status, ms }: { status: PlatformStatus; ms: number }) {
           <Row title="Servidor" detail={`Ha contestado en ${ms} ms`} right={<Tag tone="success">Responde</Tag>} />
           <Row title="Base de datos" detail={`${megabytes(database.bytes)} de ${megabytes(DATABASE_LIMIT)} del plan gratuito`} />
           <Row title="Copia de seguridad" detail={backup ? `La última, ${ago(backup.at)}` : 'Todavía ninguna'} />
+          <Row title="Cobros" detail={payments.gyms ? [
+            `${plural(payments.gyms, 'centro cobra', 'centros cobran')} en la app`,
+            plural(payments.subscriptions, 'cuota activa', 'cuotas activas'),
+            payments.processing && plural(payments.processing, 'pago en curso', 'pagos en curso'),
+          ].filter(Boolean).join(', ') : 'Ningún centro cobra todavía en la app'}
+            right={payments.late + payments.stale > 0 && <Tag tone="danger">A medias</Tag>} />
           <Row title="Avisos al móvil" detail={`${plural(push.devices, 'móvil apuntado', 'móviles apuntados')}, ${plural(push.waiting, 'aviso', 'avisos')} por salir`} />
           <Row title="Cuentas" detail={[
             `${plural(accounts.total, 'cuenta', 'cuentas')}, ${accounts.week} de esta semana`,

@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(34);
+select plan(35);
 
 -- Dos gimnasios. 1 administra A, 2 y 3 son atletas de A y 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins, public.platform_docs, public.platform_roadmap, private.web_checks, private.app_errors, private.monitor cascade;
@@ -113,6 +113,25 @@ update profiles set role = 'coach' where id = pg_temp.id(2, 2);
 update profiles set status = 'blocked' where id = pg_temp.id(2, 3);
 set local role authenticated;
 select is((select members from platform_usage() where name = 'A'), 0, 'tampoco cuentan entrenadores ni cuentas bloqueadas');
+
+-- Los cobros, en cifras -------------------------------------------------------
+reset role;
+update gyms set online_payments = true where id = pg_temp.id(5, 1);
+insert into gym_payment_accounts (gym_id, stripe_account, connected_at) values (pg_temp.id(5, 1), 'acct_a', now() - interval '90 days');
+insert into subscriptions (gym_id, profile_id, plan_id, plan_name, price_cents, status, renews_on, stripe_subscription) values
+  (pg_temp.id(5, 1), pg_temp.id(2, 2), pg_temp.id(4, 1), 'Libre', 5000, 'active', current_date + 20, 'sub_2'),
+  (pg_temp.id(5, 1), pg_temp.id(2, 3), pg_temp.id(4, 1), 'Libre', 5000, 'past_due', current_date - 5, 'sub_3'),
+  (pg_temp.id(5, 1), pg_temp.id(2, 3), pg_temp.id(4, 1), 'Libre', 5000, 'canceled', current_date - 40, 'sub_0');
+insert into payments (gym_id, profile_id, plan_name, amount_cents, status, stripe_intent, status_at) values
+  (pg_temp.id(5, 1), pg_temp.id(2, 2), 'Libre', 5000, 'processing', 'pi_1', now() - interval '2 days'),
+  (pg_temp.id(5, 1), pg_temp.id(2, 3), 'Libre', 5000, 'processing', 'pi_2', now() - interval '30 days'),
+  (pg_temp.id(5, 1), pg_temp.id(2, 3), 'Libre', 5000, 'paid', 'pi_3', now() - interval '30 days');
+-- Un pago que se quedó en curso con una cuenta anterior no cuenta: ya no llegan avisos de ella.
+insert into payments (gym_id, profile_id, plan_name, amount_cents, status, stripe_intent, created_at, status_at)
+values (pg_temp.id(5, 1), pg_temp.id(2, 2), 'Libre', 5000, 'processing', 'pi_0', now() - interval '120 days', now() - interval '120 days');
+set local role authenticated;
+select is(platform_status() -> 'payments', '{"gyms": 1, "subscriptions": 2, "processing": 2, "late": 1, "stale": 1}'::jsonb,
+  'los cobros: centros que cobran, cuotas vivas, pagos en curso y lo que se ha quedado a medias');
 
 -- Vigilar la web --------------------------------------------------------------
 reset role;

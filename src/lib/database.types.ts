@@ -283,14 +283,14 @@ isOneToOne: true
                   ]
                 },"gym_payment_accounts": {
                   Row: {
-                    "gym_id": string,"stripe_account": string,"stripe_portal": string | null
+                    "connected_at": string,"gym_id": string,"stripe_account": string,"stripe_portal": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "gym_id": string,"stripe_account": string,"stripe_portal"?: string | null
+                    "connected_at"?: string,"gym_id": string,"stripe_account": string,"stripe_portal"?: string | null
                   }
                   Update: {
-                    "gym_id"?: string,"stripe_account"?: string,"stripe_portal"?: string | null
+                    "connected_at"?: string,"gym_id"?: string,"stripe_account"?: string,"stripe_portal"?: string | null
                   }
                   Relationships: [
                     {
@@ -467,14 +467,14 @@ isOneToOne: true
                   ]
                 },"payments": {
                   Row: {
-                    "amount_cents": number,"created_at": string,"gym_id": string,"id": string,"membership_id": string | null,"method": string | null,"plan_name": string,"profile_id": string | null,"refunded_cents": number,"status": string,"stripe_intent": string | null,"stripe_invoice": string | null,"subscription_id": string | null
+                    "amount_cents": number,"created_at": string,"gym_id": string,"id": string,"membership_id": string | null,"method": string | null,"plan_name": string,"profile_id": string | null,"refunded_cents": number,"status": string,"status_at": string,"stripe_intent": string | null,"stripe_invoice": string | null,"subscription_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at"?: string,"gym_id": string,"id"?: string,"membership_id"?: string | null,"method"?: string | null,"plan_name": string,"profile_id"?: string | null,"refunded_cents"?: number,"status": string,"stripe_intent"?: string | null,"stripe_invoice"?: string | null,"subscription_id"?: string | null
+                    "amount_cents": number,"created_at"?: string,"gym_id": string,"id"?: string,"membership_id"?: string | null,"method"?: string | null,"plan_name": string,"profile_id"?: string | null,"refunded_cents"?: number,"status": string,"status_at"?: string,"stripe_intent"?: string | null,"stripe_invoice"?: string | null,"subscription_id"?: string | null
                   }
                   Update: {
-                    "amount_cents"?: number,"created_at"?: string,"gym_id"?: string,"id"?: string,"membership_id"?: string | null,"method"?: string | null,"plan_name"?: string,"profile_id"?: string | null,"refunded_cents"?: number,"status"?: string,"stripe_intent"?: string | null,"stripe_invoice"?: string | null,"subscription_id"?: string | null
+                    "amount_cents"?: number,"created_at"?: string,"gym_id"?: string,"id"?: string,"membership_id"?: string | null,"method"?: string | null,"plan_name"?: string,"profile_id"?: string | null,"refunded_cents"?: number,"status"?: string,"status_at"?: string,"stripe_intent"?: string | null,"stripe_invoice"?: string | null,"subscription_id"?: string | null
                   }
                   Relationships: [
                     {

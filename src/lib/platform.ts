@@ -9,6 +9,8 @@ export type PlatformStatus = {
   jobs: { name: string; failed: number; last_at: string; failing: boolean; message: string | null }[];
   push: { devices: number; waiting: number; retrying: number };
   accounts: { total: number; week: number; unconfirmed: number };
+  /** Centros que cobran en la app, cuotas vivas y pagos en curso. `late` y `stale`: lo que se ha quedado a medias. */
+  payments: { gyms: number; subscriptions: number; processing: number; late: number; stale: number };
   /** La última copia de seguridad. Null: todavía ninguna. */
   backup: { at: string; bytes: number } | null;
   database: { bytes: number; migration: string };
@@ -66,7 +68,7 @@ export function percent(part: number): string {
 /** Lo que hay que mirar, empezando por lo más grave. Lo que va en rojo también lo mira `platform_ok`, que avisa sin abrir el panel. */
 export function problems(status: PlatformStatus, now = new Date()): Problem[] {
   const found: Problem[] = [];
-  const { web, jobs, push, errors, backup, database } = status;
+  const { web, jobs, push, errors, payments, backup, database } = status;
   if (web && minutesSince(web.at, now) > 25) {
     found.push({ tone: 'danger', text: `El servidor no comprueba la web desde ${ago(web.at, now)}. Puede que sus tareas estén paradas.` });
   } else if (web && !web.ok) {
@@ -74,6 +76,14 @@ export function problems(status: PlatformStatus, now = new Date()): Problem[] {
   }
   for (const job of jobs.filter((j) => j.failing)) {
     found.push({ tone: 'danger', text: `Falla una tarea del servidor: ${jobName(job.name)}.` });
+  }
+  // Stripe renueva cada cuota el día que toca y confirma una domiciliación en menos de dos semanas.
+  if (payments.late || payments.stale) {
+    const stuck = [
+      payments.late && `${plural(payments.late, 'cuota lleva', 'cuotas llevan')} más de un día sin renovarse`,
+      payments.stale && `${plural(payments.stale, 'pago lleva', 'pagos llevan')} más de 15 días en curso`,
+    ].filter(Boolean).join(' y ');
+    found.push({ tone: 'danger', text: `${stuck}. Puede que no haya llegado un aviso de Stripe: míralo allí, en Webhooks.` });
   }
   // Se hace una al día, y GitHub a veces la empieza con horas de retraso.
   if (backup && minutesSince(backup.at, now) > 36 * 60) {
