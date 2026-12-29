@@ -1,5 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey,
+} from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import type { Absence } from './absences';
@@ -567,11 +569,62 @@ function useDebounced(value: string) {
   return settled;
 }
 
-/** Una escritura que refresca todo: los datos son pocos y así nada queda desfasado. */
-export function useAction<Args = void, Result = unknown>(action: (args: Args) => Promise<Result>) {
+/**
+ * Una escritura que refresca todo: los datos son pocos y así nada queda desfasado.
+ * Con `first` termina en cuanto llegan esas consultas (ninguna, si va vacío), y el resto se refresca
+ * después sin hacer esperar: Android solo hace cinco peticiones a la vez. Sin él, espera a todo.
+ */
+export function useAction<Args = void, Result = unknown>(action: (args: Args) => Promise<Result>, { first, onDone }: {
+  first?: QueryKey[];
+  /** Con lo que contesta el servidor, antes de refrescar. */
+  onDone?: (queryClient: QueryClient, result: Result, args: Args) => void | Promise<void>;
+} = {}) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: action, onSettled: () => queryClient.invalidateQueries() });
+  return useMutation({
+    mutationFn: action,
+    onSuccess: (result, args) => onDone?.(queryClient, result, args),
+    onSettled: async () => {
+      if (!first) return queryClient.invalidateQueries();
+      await Promise.all(first.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+      void queryClient.invalidateQueries({
+        predicate: ({ queryKey }) => !first.some((key) => key.every((part, i) => queryKey[i] === part)),
+      });
+    },
+  });
 }
+
+/** Cambia una clase en las listas y en su ficha, sin esperar a volver a pedirla. */
+async function patchSession(queryClient: QueryClient, id: string, patch: (session: GymSession) => Partial<GymSession>) {
+  // Una respuesta pedida antes del cambio lo desharía.
+  await queryClient.cancelQueries({ queryKey: ['sessions'] });
+  const apply = (session: GymSession) => (session.id === id ? { ...session, ...patch(session) } : session);
+  queryClient.setQueriesData<GymSession[] | GymSession | null>({
+    queryKey: ['sessions'],
+    predicate: ({ queryKey }) => ['week', 'mine', 'one'].includes(queryKey[2] as string),
+  }, (data) => (Array.isArray(data) ? data.map(apply) : data && apply(data)));
+}
+
+/** Reservar para uno mismo. La clase se pinta reservada con la respuesta del servidor; el resto llega después. */
+export const useBook = () =>
+  useAction((session: string) => api.book({ session }), {
+    first: [],
+    onDone: (queryClient, status, id) => patchSession(queryClient, id, (s) => (status === 'waitlisted'
+      ? { my_status: status, my_position: s.waitlisted + 1, waitlisted: s.waitlisted + 1 }
+      : { my_status: status, my_position: null, occupied: s.occupied + 1 })),
+  });
+
+/** Cancelar la reserva propia de una clase. */
+export const useCancelBooking = () =>
+  useAction((session: GymSession) => api.cancelBooking(session.my_booking_id!), {
+    first: [],
+    // Si hay lista de espera, la plaza pasa a otra persona: cuántas quedan lo dice el servidor al refrescar.
+    onDone: (queryClient, status, { id, my_status }) => patchSession(queryClient, id, (s) => ({
+      my_status: status,
+      my_position: null,
+      ...(my_status === 'waitlisted' ? { waitlisted: Math.max(0, s.waitlisted - 1) }
+        : s.waitlisted ? {} : { occupied: Math.max(0, s.occupied - 1) }),
+    })),
+  });
 
 /** Una invitación creada: el final del enlace, que no se puede volver a consultar, y por qué no se ha enviado su correo. */
 export type NewInvite = { token: string; problem: unknown };

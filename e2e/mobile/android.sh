@@ -12,11 +12,10 @@ adb reverse tcp:54321 tcp:54331
 # Recién encendido va lento, y el aviso de que otra app no responde taparía la nuestra.
 adb shell settings put global hide_error_dialogs 1
 adb install -r android/app/build/outputs/apk/release/app-release.apk
-adb logcat -c
 
 result=0
 maestro test --no-ansi -e PROXY=http://localhost:54331 --format junit --output "$out/informe.xml" --test-output-dir "$out" e2e/mobile || result=$?
-adb logcat -d -b crash > "$out/cierres.txt" || true
-adb logcat -d | grep -E 'ReactNativeJS|AndroidRuntime' > "$out/registro.txt" || true
-if [ -s "$out/cierres.txt" ]; then echo '::group::La app se ha cerrado'; cat "$out/cierres.txt"; echo '::endgroup::'; fi
+# Maestro guarda el registro del móvil de cada recorrido: si la app se ha cerrado, ahí está el porqué.
+grep -hE -A 12 'FATAL EXCEPTION|ReactNativeJS: .*(Error|Exception)' "$out"/*/*/logs/device-logcat.txt > "$out/cierres.txt" || true
+if [ -s "$out/cierres.txt" ]; then echo '::group::Errores de la app en el móvil'; head -60 "$out/cierres.txt"; echo '::endgroup::'; fi
 exit $result

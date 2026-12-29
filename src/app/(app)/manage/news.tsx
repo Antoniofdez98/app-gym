@@ -13,7 +13,7 @@ import { api, useAction, useAnnouncements } from '@/lib/queries';
 export default function News() {
   const now = today(useGym().timezone);
   const news = useAnnouncements();
-  const remove = useAction(api.removeAnnouncement);
+  const remove = useAction(api.removeAnnouncement, { first: [['announcements']] });
   return (
     <Screen sub title="Avisos a los socios" columns onRefresh={news.refetch}>
       <Columns
@@ -53,7 +53,7 @@ function PostForm() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [until, setUntil] = useState(addDays(now, 7));
-  const post = useAction(api.postAnnouncement);
+  const post = useAction(api.postAnnouncement, { first: [['announcements']] });
   const publish = () => post.mutate({ gym: gym.id, title: title.trim(), body: body.trim(), until }, {
     onSuccess: () => {
       setTitle('');
