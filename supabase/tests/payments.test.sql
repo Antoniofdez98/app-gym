@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(35);
+select plan(43);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 y 4 son atletas de A, 5 lo entrena.
 truncate public.gyms, public.platform_admins cascade;
@@ -103,6 +103,31 @@ select stripe_sync_subscription('acct_b', 'sub_3', pg_temp.id(2, 3), pg_temp.id(
 select stripe_sync_payment('acct_b', 'pi_9', pg_temp.id(2, 3), pg_temp.id(4, 1), null, 'paid', 1, 'card');
 select is((select p.status || ' ' || s.status || ' ' || (select count(*) from payments)
   from payments p join subscriptions s on s.id = p.subscription_id), 'paid active 1', 'cada cuenta solo afecta a su gimnasio');
+
+-- A desconecta su cuenta con dos domiciliaciones en curso: la de una cuota y la de una tarifa suelta ---------
+insert into payments (id, gym_id, profile_id, membership_id, plan_name, amount_cents, status, stripe_intent)
+values (pg_temp.id(9, 2), pg_temp.id(5, 1), pg_temp.id(2, 4), pg_temp.id(8, 1), 'A en mano', 4000, 'processing', 'pi_4');
+insert into memberships (id, profile_id, plan_id, plan_name, kind, price_cents, starts_on, ends_on, paid, subscription_id) values
+  (pg_temp.id(8, 2), pg_temp.id(2, 3), pg_temp.id(4, 1), 'A en venta', 'monthly', 5000, current_date, current_date + 19, false, pg_temp.id(6, 1));
+insert into payments (id, gym_id, profile_id, membership_id, subscription_id, plan_name, amount_cents, status, stripe_intent)
+values (pg_temp.id(9, 3), pg_temp.id(5, 1), pg_temp.id(2, 3), pg_temp.id(8, 2), pg_temp.id(6, 1), 'A en venta', 5000, 'processing', 'pi_5');
+insert into payments (id, gym_id, profile_id, plan_name, amount_cents, status, stripe_intent)
+values (pg_temp.id(9, 4), pg_temp.id(5, 2), pg_temp.id(2, 2), 'B en venta', 5000, 'processing', 'pi_6');
+select ok(not private.is_owed(m), 'mientras el pago está en curso, no se reclama') from memberships m where id = pg_temp.id(8, 1);
+select stripe_disconnect('acct_a');
+select is((select array_agg(status order by id) from payments), array['paid', 'unknown', 'unknown', 'processing'],
+  'lo que estaba en curso queda sin confirmar, lo cobrado no cambia, y lo de otro gimnasio tampoco');
+select is((select status from subscriptions), 'disconnected', 'la cuota ya no se renueva');
+select is((select count(*)::int from memberships where private.is_owed(memberships)), 2, 'las dos tarifas siguen ahí, y están por cobrar');
+select is((select ends_on from memberships where id = pg_temp.id(8, 2)), current_date + 19, 'nadie pierde el mes que quizá haya pagado');
+
+set local role authenticated;
+select pg_temp.login(1);
+select is((select count(*)::int from get_pending_tasks(pg_temp.id(5, 1)) where kind = 'unpaid'), 2, 'el gimnasio las ve por atender');
+select is((select online_status from get_memberships(pg_temp.id(2, 3))), 'unknown', 'y sabe que el pago está sin confirmar');
+update memberships set paid = true, paid_with = 'transfer' where id = pg_temp.id(8, 2);
+select is((select paid from get_memberships(pg_temp.id(2, 3))), true, 'cuando lo comprueba, lo anota');
+reset role;
 
 select * from finish();
 rollback;
