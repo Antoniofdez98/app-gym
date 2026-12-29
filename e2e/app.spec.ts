@@ -74,6 +74,27 @@ test('una atleta reserva y cancela', async ({ page }) => {
   await expect(button(page, `Reservar: ${name}`)).toBeVisible();
 });
 
+test('reservar y cancelar se ven sin esperar a que se recargue la app', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await openTomorrow(page);
+  const book = page.getByRole('button', { name: /^Reservar: / }).first();
+  const name = (await book.getAttribute('aria-label'))!.replace('Reservar: ', '');
+  // Las recargas de después se quedan paradas hasta que se sueltan.
+  const hold = async (act: () => Promise<void>, seen: string) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    await page.route('**/rest/v1/rpc/get_sessions', async (route) => { await held; await route.continue().catch(() => {}); });
+    await act();
+    await expect(button(page, seen)).toBeVisible();
+    release();
+    await page.unroute('**/rest/v1/rpc/get_sessions');
+  };
+  await hold(() => book.click(), `Cancelar: ${name}`);
+  await expect(button(page, `Cancelar: ${name}`)).toBeEnabled();
+  await hold(() => button(page, `Cancelar: ${name}`).click(), `Reservar: ${name}`);
+});
+
 test('una entrenadora no ve correos y apunta a un socio', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'coach@demo.test');
