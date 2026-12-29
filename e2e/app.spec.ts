@@ -80,13 +80,68 @@ test('una entrenadora no ve correos y apunta a un socio', async ({ page }) => {
   await openTomorrow(page);
   await page.getByRole('link', { name: /Open Box/ }).first().click();
   await button(page, /^Apuntar a un socio/).click();
-  await field(page, 'Buscar por nombre').fill('atleta');
+  // Sin buscar ya sale la lista, por partes.
+  await button(page, 'Ver más socios').click();
+  await expect(button(page, 'Apuntar a Vera Campos')).toBeVisible();
+  await field(page, 'Buscar por nombre').fill('lucia atl');
+  await expect(button(page, 'Apuntar a Vera Campos')).toHaveCount(0);
   await button(page, 'Apuntar a Lucía Atleta').click();
   await expect(button(page, 'Quitar a Lucía Atleta')).toBeVisible();
   await expect(page.getByText('atleta@demo.test')).toHaveCount(0);
   await button(page, 'Quitar a Lucía Atleta').click();
   await button(page, 'Quitar').click(); // la confirmación
   await expect(button(page, 'Quitar a Lucía Atleta')).toHaveCount(0);
+});
+
+test('un planning que gusta se guarda y sirve para publicar un WOD', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'coach@demo.test');
+  await expect(week(page)).toBeVisible();
+  await page.goto('/planning');
+  await button(page, 'Generar planning').click();
+  await button(page, 'Guardar este planning').click();
+  await expect(button(page, 'Quitar de guardados')).toBeVisible();
+  await page.goto('/planning');
+  await expect(page.getByRole('heading', { name: 'Guardados' })).toBeVisible();
+  await page.goto('/manage/wod');
+  await button(page, /^Usar un planning guardado/).click();
+  await button(page, /^Usar /).click();
+  await expect(field(page, 'Título')).not.toHaveValue('');
+  await expect(field(page, 'Entrenamiento')).toHaveValue(/min\)/);
+});
+
+test('«Por atender» junta a varios en una fila que abre su lista', async ({ page }) => {
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(week(page)).toBeVisible();
+  const people = ['Ana', 'Berta', 'Carla', 'Diego'].map((full_name, i) => ({
+    kind: 'unpaid', profile_id: `00000000-0000-4000-9000-00000000000${i}`, full_name, ends_on: null,
+  }));
+  await page.route('**/rest/v1/rpc/get_pending_tasks*', (route) => (route.request().method() === 'OPTIONS' ? route.continue()
+    : route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: people })));
+  await page.goto('/manage');
+  await page.getByRole('link', { name: '4 socios tienen pagos pendientes Ana, Berta, Carla y 1 más' }).click();
+  await expect(page.getByRole('heading', { name: '4 socios' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Diego' })).toBeVisible();
+});
+
+test('sin cobros puestos en marcha, se explica en vez de dar error', async ({ page }) => {
+  await page.route('**/functions/v1/payments', (route) => (route.request().method() === 'OPTIONS' ? route.continue()
+    : route.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, json: { code: 'NOT_FOUND', message: 'Requested function was not found' } })));
+  await page.goto('/');
+  await signIn(page, 'admin@demo.test');
+  await expect(week(page)).toBeVisible();
+  await page.goto('/manage/payments');
+  await expect(page.getByText(/todavía no está disponible/)).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('«Volver» solo se pulsa en el texto', async ({ page }) => {
+  await page.goto('/forgot');
+  const back = (await button(page, 'Volver').boundingBox())!;
+  expect(back.width).toBeLessThan(140);
+  await page.mouse.click(back.x - 40, back.y + back.height / 2);
+  await expect(page).toHaveURL(/\/forgot/);
 });
 
 test('quien administra busca a un socio y lo encuentra', async ({ page }) => {

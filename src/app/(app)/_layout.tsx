@@ -50,6 +50,7 @@ export default function AppLayout() {
             <Stack.Screen name="manage/inactive" options={{ title: 'Dejan de venir' }} />
             <Stack.Screen name="manage/member/[id]" options={{ title: 'Ficha de socio' }} />
             <Stack.Screen name="manage/renew" options={{ title: 'Renovar tarifas' }} />
+            <Stack.Screen name="manage/tasks" options={({ route }) => ({ title: (route.params as { kind?: string } | undefined)?.kind === 'ending' ? 'Tarifas que acaban' : 'Pagos pendientes' })} />
             <Stack.Screen name="manage/news" options={{ title: 'Avisos a los socios' }} />
             <Stack.Screen name="manage/import" options={{ title: 'Importar socios' }} />
             <Stack.Screen name="manage/plans" options={{ title: 'Tarifas' }} />

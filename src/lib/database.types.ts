@@ -711,14 +711,14 @@ isOneToOne: false
                   ]
                 },"workout_plans": {
                   Row: {
-                    "created_at": string,"id": string,"options": NonNullable<Json>,"profile_id": string,"sessions": NonNullable<Json>
+                    "created_at": string,"id": string,"options": NonNullable<Json>,"profile_id": string,"saved": boolean,"sessions": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"options": NonNullable<Json>,"profile_id": string,"sessions": NonNullable<Json>
+                    "created_at"?: string,"id"?: string,"options": NonNullable<Json>,"profile_id": string,"saved"?: boolean,"sessions": NonNullable<Json>
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"options"?: NonNullable<Json>,"profile_id"?: string,"sessions"?: NonNullable<Json>
+                    "created_at"?: string,"id"?: string,"options"?: NonNullable<Json>,"profile_id"?: string,"saved"?: boolean,"sessions"?: NonNullable<Json>
                   }
                   Relationships: [
                     {

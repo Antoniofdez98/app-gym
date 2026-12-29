@@ -1,15 +1,25 @@
+import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
 import { GymPayments } from '@/components/payments';
 import { Toggles } from '@/components/toggles';
-import { Button, Card, Columns, ErrorNotice, Notice, QueryState, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Columns, Empty, ErrorNotice, Notice, QueryState, Screen, Section, Txt } from '@/components/ui';
 import { useGym } from '@/lib/auth';
 import { money } from '@/lib/format';
-import { billing, usePaymentAccount } from '@/lib/payments';
+import { billing, isNotReady, usePaymentAccount } from '@/lib/payments';
 import { useAction, usePlans } from '@/lib/queries';
 
 export default function Payments() {
   const account = usePaymentAccount();
+  if (isNotReady(account.error)) {
+    return (
+      <Screen sub title="Cobros online" onRefresh={account.refetch}>
+        <Empty action={<Button small title="Ver los socios" onPress={() => router.push('/manage/members')} />}>
+          Cobrar en la app todavía no está disponible: lo estamos preparando. Mientras tanto, apunta en la ficha de cada socio si ha pagado en efectivo, por TPV o por transferencia.
+        </Empty>
+      </Screen>
+    );
+  }
   return (
     <Screen sub title="Cobros online" columns onRefresh={account.refetch}>
       <Columns

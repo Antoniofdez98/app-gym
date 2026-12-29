@@ -225,7 +225,7 @@ export function Button({
       hitSlop={small ? 4 : 0}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.button, small && styles.buttonSmall, kind === 'plain' && small && { paddingHorizontal: 6 }, { backgroundColor: background },
+        styles.button, small && styles.buttonSmall, kind === 'plain' && (small ? { paddingHorizontal: 6 } : styles.buttonPlain), { backgroundColor: background },
         blocked && { opacity: 0.4 }, pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
       ]}>
       {/* El texto sigue ocupando su sitio para que el botón no cambie de ancho. */}
@@ -445,6 +445,8 @@ export const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   button: { minHeight: 52, borderRadius: 26, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   buttonSmall: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16 },
+  // Solo se pulsa el texto: al tocar el hueco de al lado para quitar el teclado, no debe pasar nada.
+  buttonPlain: { alignSelf: 'center' },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 50, minWidth: 0, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, fontFamily: fonts.regular, fontSize: 16 },
   chip: { minHeight: 44, minWidth: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },

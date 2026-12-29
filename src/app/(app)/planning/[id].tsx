@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { RefreshCw, Tv } from '@/components/icons';
+import { Bookmark, BookmarkCheck, RefreshCw, Tv } from '@/components/icons';
 import { PublishPlan } from '@/components/publish-plan';
-import { Button, Card, confirm, Empty, ErrorNotice, IconButton, QueryState, Screen, Section, styles, Txt } from '@/components/ui';
+import { Button, Card, confirm, Empty, ErrorNotice, IconButton, QueryState, Screen, Section, styles, toast, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import {
   focusText, levelLabel, modalityLabel, rerollBlock, sessionMinutes, studioModalities, swapItem, type Block, type PlanSession,
@@ -29,7 +29,9 @@ function Plan({ plan }: { plan: WorkoutPlan }) {
   const { isStaff, profile } = useAuth();
   const save = useAction(api.updateWorkoutPlan);
   const remove = useAction(api.deleteWorkoutPlan);
+  const keep = useAction(api.keepWorkoutPlan);
   const { id, options } = plan;
+  const saved = keep.isPending ? keep.variables.saved : plan.saved;
   // Mientras se guarda un cambio ya se ve puesto; si falla, vuelve lo anterior.
   const sessions = save.isPending ? save.variables.sessions : plan.sessions;
   const change = (next: PlanSession[]) => save.mutate({ id, sessions: next });
@@ -45,7 +47,12 @@ function Plan({ plan }: { plan: WorkoutPlan }) {
             : 'Los pesos son orientativos, hombre/mujer: ajústalos y pregunta a tu entrenador o entrenadora si tienes alguna molestia.'}`}
         </Txt>
       </View>
-      <ErrorNotice error={save.error ?? remove.error} />
+      <View style={{ alignItems: 'flex-start' }}>
+        <Button small kind="secondary" icon={saved ? BookmarkCheck : Bookmark} title={saved ? 'Guardado' : 'Guardar'}
+          label={saved ? 'Quitar de guardados' : 'Guardar este planning'} disabled={keep.isPending}
+          onPress={() => keep.mutate({ id, saved: !saved }, { onSuccess: () => toast(saved ? 'Quitado de guardados' : 'Guardado en Planning') })} />
+      </View>
+      <ErrorNotice error={save.error ?? keep.error ?? remove.error} />
       {sessions.map((session, s) => (
         <Section key={s} title={sessions.length > 1 ? `Día ${s + 1}: ${focusText(session.focus).toLowerCase()}` : `${sessionMinutes(session)} minutos`}
           action={<Button small kind="secondary" icon={Tv} title="Pizarra" label={`Ver el día ${s + 1} en la pizarra`}

@@ -3,15 +3,15 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Toggles } from '@/components/toggles';
-import { Button, Choice, Columns, Disclosure, ErrorNotice, List, QueryState, Row, Screen, Section, styles, useWide } from '@/components/ui';
+import { Button, Choice, Columns, Disclosure, Empty, ErrorNotice, List, QueryState, Row, Screen, Section, styles, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { longDay, plural, today } from '@/lib/format';
 import type { Level, Modality } from '@/lib/planner/exercises';
 import {
-  blockName, blocksFor, focusesFor, focusLabel, focusText, formatLabel, gearFor, gearLabel, generatePlan, levelLabel, modalityLabel, presets,
+  blockName, blocksFor, focusesFor, focusLabel, focusText, formatLabel, gearFor, gearLabel, generatePlan, levelLabel, modalityLabel, presets, sessionGist,
   type Focus, type PlanOptions,
 } from '@/lib/planner/generate';
-import { api, useAction, useWorkoutPlans } from '@/lib/queries';
+import { api, useAction, useWorkoutPlans, type WorkoutPlan } from '@/lib/queries';
 import { useWords } from '@/lib/words';
 
 const choices = <T extends string>(labels: Record<T, string>) =>
@@ -36,8 +36,8 @@ function PlanningForm() {
   const add = useAction(api.addWorkoutPlan);
   const plans = useWorkoutPlans();
   const wide = useWide();
-  const { timezone } = useGym();
-  const dayOf = (moment: string) => longDay(today(timezone, new Date(moment)), today(timezone));
+  const saved = plans.data?.filter((plan) => plan.saved) ?? [];
+  const latest = plans.data?.filter((plan) => !plan.saved) ?? [];
   const set = (values: Partial<PlanOptions>) => setOptions({ ...options, ...values });
   const { modality, blocks, format, focus, days, minutes, level, gear } = options;
 
@@ -97,19 +97,29 @@ function PlanningForm() {
           </>
         )}
         aside={(
-          <Section title="Tus últimos plannings">
-            <QueryState query={plans} empty="Los que generes se guardan aquí. Solo los ves tú." />
-            {!!plans.data?.length && (
-              <List>
-                {plans.data.map((plan) => (
-                  <Row key={plan.id} href={{ pathname: '/planning/[id]', params: { id: plan.id } }}
-                    title={`${modalityLabel[plan.options.modality]}: ${focusText(plan.options.focus).toLowerCase()}`}
-                    detail={`${dayOf(plan.created_at)}, ${plural(plan.options.days, 'día', 'días')} de ${plan.options.minutes} min`} />
-                ))}
-              </List>
-            )}
-          </Section>
+          <>
+            {saved.length > 0 && <Section title="Guardados"><PlanList plans={saved} /></Section>}
+            <Section title="Tus últimos plannings">
+              <QueryState query={plans} />
+              {plans.data && !latest.length && <Empty>Los que generes salen aquí, y solo los ves tú. Guarda los que te gusten para tenerlos siempre a mano.</Empty>}
+              {latest.length > 0 && <PlanList plans={latest} />}
+            </Section>
+          </>
         )} />
     </Screen>
+  );
+}
+
+function PlanList({ plans }: { plans: WorkoutPlan[] }) {
+  const { timezone } = useGym();
+  const dayOf = (moment: string) => longDay(today(timezone, new Date(moment)), today(timezone));
+  return (
+    <List>
+      {plans.map((plan) => (
+        <Row key={plan.id} href={{ pathname: '/planning/[id]', params: { id: plan.id } }}
+          title={`${modalityLabel[plan.options.modality]}: ${focusText(plan.options.focus).toLowerCase()}`}
+          detail={`${plan.saved && plan.sessions[0]?.blocks.length ? `${sessionGist(plan.sessions[0])}. ` : ''}${dayOf(plan.created_at)}, ${plural(plan.options.days, 'día', 'días')} de ${plan.options.minutes} min`} />
+      ))}
+    </List>
   );
 }

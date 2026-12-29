@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { CalendarPlus, Clock, CreditCard, Dumbbell, Megaphone, NotebookPen, RefreshCw, Settings, Tag, UserMinus, Users } from '@/components/icons';
@@ -7,7 +6,7 @@ import { SetupGuide } from '@/components/setup-guide';
 import { Button, Columns, Empty, List, QueryState, Row, Screen, Section } from '@/components/ui';
 import { isSnoozed } from '@/lib/absences';
 import { useAuth, useGym } from '@/lib/auth';
-import { listText, longDay, plural, today } from '@/lib/format';
+import { listText, plural, today, whenText } from '@/lib/format';
 import { useAbsences, useContractToAccept, usePendingTasks } from '@/lib/queries';
 import { useWords } from '@/lib/words';
 import { useColors } from '@/theme';
@@ -58,21 +57,18 @@ export default function Manage() {
 
 const Glyph = ({ icon: Icon }: { icon: typeof Users }) => <Icon color={useColors().text} size={22} />;
 
-/** Cuántas personas se ven de cada tipo sin pulsar: a fin de mes, o al renovar a todos, puede salir el box entero. */
-const SHORT = 5;
-
-/** Lo que alguien tiene que resolver: altas, cobros y renovaciones, y a quién hay que recuperar. */
+/**
+ * Lo que alguien tiene que resolver: altas, cobros y renovaciones, y a quién hay que recuperar.
+ * Una fila por asunto, haya una persona o el centro entero: con varias, la fila abre su lista.
+ */
 function Pending() {
   const tasks = usePendingTasks();
   const contract = useContractToAccept().data;
   const now = today(useGym().timezone);
-  const [all, setAll] = useState(false);
   const away = useAbsences().data?.filter((a) => !isSnoozed(a, now)) ?? [];
   const requests = tasks.data?.filter((t) => t.kind === 'request') ?? [];
   const unpaid = tasks.data?.filter((t) => t.kind === 'unpaid') ?? [];
   const ending = tasks.data?.filter((t) => t.kind === 'ending') ?? [];
-  const short = <T,>(rows: T[]) => (all ? rows : rows.slice(0, SHORT));
-  const more = unpaid.length + ending.length - short(unpaid).length - short(ending).length;
 
   return (
     <Section title="Por atender">
@@ -86,36 +82,32 @@ function Pending() {
           )}
           {requests.length > 0 && (
             <Row href={{ pathname: '/manage/members', params: { filter: 'pending' } }} left={<Badge tone="danger" />}
-              title={plural(requests.length, 'alta por aceptar', 'altas por aceptar')} detail={requests.map((m) => m.full_name).join(', ')} />
+              title={plural(requests.length, 'alta por aceptar', 'altas por aceptar')} detail={names(requests.map((m) => m.full_name))} />
           )}
           {away.length > 0 && (
             <Row href="/manage/inactive" left={<Badge tone="warning" />}
               title={plural(away.length, 'socio está dejando de venir', 'socios están dejando de venir')} detail={names(away.map((a) => a.full_name))} />
           )}
-          {short(unpaid).map((m) => (
-            <Row key={`u${m.profile_id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.profile_id } }} left={<Badge tone="warning" />}
-              title={m.full_name} detail="Tiene una tarifa pendiente de pago" />
-          ))}
-          {ending.length > 1 && (
-            <Row href="/manage/renew" left={<Badge tone="muted" />} title={`${ending.length} tarifas acaban esta semana`} detail="Renuévalas a la vez" />
+          {unpaid.length === 1 && (
+            <Row href={{ pathname: '/manage/member/[id]', params: { id: unpaid[0].profile_id } }} left={<Badge tone="warning" />}
+              title={unpaid[0].full_name} detail="Tiene una tarifa pendiente de pago" />
           )}
-          {short(ending).map((m) => (
-            <Row key={`e${m.profile_id}`} href={{ pathname: '/manage/member/[id]', params: { id: m.profile_id } }} left={<Badge tone="muted" />}
-              title={m.full_name} detail={`Su tarifa termina ${whenText(m.ends_on, now)}`} />
-          ))}
+          {unpaid.length > 1 && (
+            <Row href={{ pathname: '/manage/tasks', params: { kind: 'unpaid' } }} left={<Badge tone="warning" />}
+              title={`${unpaid.length} socios tienen pagos pendientes`} detail={names(unpaid.map((m) => m.full_name))} />
+          )}
+          {ending.length === 1 && (
+            <Row href={{ pathname: '/manage/member/[id]', params: { id: ending[0].profile_id } }} left={<Badge tone="muted" />}
+              title={ending[0].full_name} detail={`Su tarifa termina ${whenText(ending[0].ends_on, now)}`} />
+          )}
+          {ending.length > 1 && (
+            <Row href={{ pathname: '/manage/tasks', params: { kind: 'ending' } }} left={<Badge tone="muted" />}
+              title={`${ending.length} tarifas acaban esta semana`} detail={names(ending.map((m) => m.full_name))} />
+          )}
         </List>
-      )}
-      {more > 0 && (
-        <Button small kind="secondary" title={`Ver ${more} más`} onPress={() => setAll(true)} />
       )}
     </Section>
   );
-}
-
-/** «hoy», «mañana» o «el lunes 28 de diciembre». */
-function whenText(day: string, now: string) {
-  const text = longDay(day, now).toLowerCase();
-  return text.includes(' ') ? `el ${text}` : text;
 }
 
 const names = (all: string[]) => (all.length > 3 ? `${all.slice(0, 3).join(', ')} y ${all.length - 3} más` : listText(all));
