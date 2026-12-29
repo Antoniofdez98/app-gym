@@ -30,11 +30,10 @@ export default function NewClass() {
         }, { onSuccess: (id) => { toast('Clase creada'); router.replace({ pathname: '/class/[id]', params: { id } }); } })} />
     )}>
       {picker}
-      <View style={styles.fields}>
-        <DateField label="Día" value={day} onChange={setDay} min={now} />
-        <Field label="Hora" value={time} onChangeText={setTime} placeholder="18:00"
-          error={!!time.trim() && !values.time && 'Escríbela así: 18:00'} />
-      </View>
+      {/* El día va solo: junto a la hora no cabía en un móvil y se cortaba el mes. */}
+      <DateField label="Día" value={day} onChange={setDay} min={now} />
+      <Field label="Hora" value={time} onChangeText={setTime} placeholder="18:00"
+        error={!!time.trim() && !values.time && 'Escríbela así: 18:00'} />
       <View style={styles.fields}>
         <Field label="Duración (min)" value={duration} onChangeText={setDuration} inputMode="numeric" />
         <Field label="Plazas" value={capacity} onChangeText={setCapacity} inputMode="numeric" />

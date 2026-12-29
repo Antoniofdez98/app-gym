@@ -62,6 +62,15 @@ jobs:
                 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://barzen.app/$file")
                 [ "$code" = 200 ] || { echo "/$file contesta $code"; exit 1; }
               done
+              # El navegador guarda un año lo que lleva huella en el nombre. Si uno que no existe contestara con
+              # la app en vez de con un 404 (`hosting/not-found.js`), se quedaría guardada con ese nombre.
+              entry=$(cd dist && find _expo/static/js -name 'entry-*.js' | head -n 1)
+              curl -fsS -o /dev/null -D /tmp/headers --max-time 20 "https://barzen.app/$entry"
+              grep -qi '^cache-control: .*immutable' /tmp/headers || { echo "/$entry no se guarda en el navegador"; exit 1; }
+              for file in _expo/static/js/web/entry-00000000000000000000000000000000.js assets/falta.00000000000000000000000000000000.ttf; do
+                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://barzen.app/$file")
+                [ "$code" = 404 ] || { echo "/$file no existe y contesta $code"; exit 1; }
+              done
               # Sin estos dos, los enlaces no abren la app. Si faltaran, contestaría `index.html`.
               for file in apple-app-site-association assetlinks.json; do
                 curl -fsS --max-time 20 -D /tmp/headers "https://barzen.app/.well-known/$file" | cmp - "dist/.well-known/$file"

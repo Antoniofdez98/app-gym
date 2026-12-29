@@ -15,7 +15,7 @@ import { SetupGuide } from '@/components/setup-guide';
 import { Avatar, Button, Columns, Empty, IconButton, Notice, Option, QueryState, Screen, Section, Segments, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
 import { addDays, compactDate, dayNumber, isoWeekday, longDay, openingText, shortWeekday, today, weekStart, type Day } from '@/lib/format';
-import { useMemberships, useMySessions, useWeekSessions, type GymSession } from '@/lib/queries';
+import { useAnnouncements, useManageAhead, useMemberships, useMySessions, useWeekSessions, type GymSession } from '@/lib/queries';
 import { useColors } from '@/theme';
 
 type Mode = 'all' | 'mine';
@@ -26,11 +26,16 @@ const isNext = (s: GymSession) =>
 export default function Classes() {
   const { view = 'all' } = useLocalSearchParams<{ view?: Mode }>();
   const gym = useGym();
-  const { isAdmin, profiles } = useAuth();
+  const { isAdmin, profile, profiles } = useAuth();
   const now = today(gym.timezone);
   const mine = useMySessions(addDays(now, -30));
   const next = mine.data?.find(isNext);
   const wide = useWide();
+  // Encima del horario van la próxima clase, la tarifa y los avisos, y cada uno llega a su tiempo. Pintando según
+  // llegan, el horario salía el primero y bajaba dos veces, justo cuando se iba a pulsar «Reservar». Hasta tenerlos
+  // no se pinta nada, y el horario se va pidiendo mientras tanto.
+  const waiting = [mine, useMemberships(profile!.id), useAnnouncements()].some((query) => query.isPending);
+  useManageAhead(isAdmin && !waiting);
 
   return (
     <Screen title="Clases" action={!wide && (
@@ -39,6 +44,12 @@ export default function Classes() {
         <GymLogo gym={gym} height={44} fallback={profiles.length > 1 && <Avatar name={gym.name} size={44} />} />
       </GymMenu>
     )} columns onRefresh={mine.refetch}>
+      {waiting ? (
+        <>
+          <WeekAhead monday={weekStart(now)} />
+          <QueryState query={{ isPending: true, error: null, data: undefined, refetch: mine.refetch }} />
+        </>
+      ) : (
       <Columns asideFirst
         main={(
           <>
@@ -52,8 +63,15 @@ export default function Classes() {
           </>
         )}
         aside={next && view === 'all' ? <><NextClass session={next} day={longDay(next.day, now)} /><Plan now={now} /></> : <Plan now={now} />} />
+      )}
     </Screen>
   );
+}
+
+/** Pide el horario de la semana antes de que haya dónde pintarlo. */
+function WeekAhead({ monday }: { monday: Day }) {
+  useWeekSessions(monday);
+  return null;
 }
 
 /** Cuántas clases quedan, para no descubrirlo al reservar. */

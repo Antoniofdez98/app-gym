@@ -4,7 +4,9 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import type { Tables } from './database.types';
 import { openedGym } from './opened-gym';
-import { supabase } from './supabase';
+import { appVersion } from './report';
+import { forgetQueries, restoreQueries } from './saved-queries';
+import { storedSession, supabase } from './supabase';
 
 export type Gym = Tables<'gyms'>;
 /** La ficha de la persona en un gimnasio. Puede tener varias, una por gimnasio. */
@@ -53,12 +55,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id;
 
   useEffect(() => {
+    // La sesión guardada dice quién es antes de que el servidor la renueve, y con ella vuelve lo último que vio:
+    // la app se abre con eso y se pone al día después.
+    const remember = async () => {
+      const stored = await storedSession();
+      if (stored) restoreQueries(queryClient, localStorage, appVersion, stored.user.id);
+      else forgetQueries(localStorage);
+      return stored;
+    };
+    void remember().then((stored) => setSession((current) => (current === undefined && stored ? stored : current)));
+
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'SIGNED_OUT') {
         queryClient.clear();
+        forgetQueries(localStorage);
         setOpened(null);
       }
-      setSession(next);
+      if (event === 'INITIAL_SESSION' && !next) {
+        // Sin conexión no ha podido renovarla, pero sigue guardada: no es haber salido. Vale la que había, y las
+        // consultas fallan como lo que es, falta de conexión, hasta que el servidor conteste.
+        void remember().then((stored) => setSession((current) => (stored ? current ?? stored : null)));
+        return;
+      }
+      // Lo que falló mientras no había conexión se vuelve a pedir en cuanto la sesión está renovada.
+      if (event === 'TOKEN_REFRESHED') void queryClient.refetchQueries({ type: 'active', predicate: (query) => query.state.status === 'error' });
+      // Al arrancar, Supabase da dos veces la misma sesión que ya se había leído: cambiarla por una copia
+      // volvería a pintar toda la app para nada.
+      const again = event === 'SIGNED_IN' || event === 'INITIAL_SESSION';
+      setSession((current) => (again && current && current.access_token === next?.access_token ? current : next));
     });
     return () => data.subscription.unsubscribe();
   }, [queryClient]);

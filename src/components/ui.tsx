@@ -353,8 +353,10 @@ export function Choice<T extends string | number | boolean | null>({
 }
 
 /** Para pasar de una vista a otra de la misma pantalla. */
-export function Segments<T extends string | number>({ label, options, value, onChange }: {
+export function Segments<T extends string | number>({ label, options, value, onChange, fit }: {
   label: string; options: { value: T; label: string; spoken?: string }[]; value: T; onChange: (value: T) => void;
+  /** Cada opción, tan ancha como su nombre. Para cuando son muchas y de largo distinto: a partes iguales no caben. */
+  fit?: boolean;
 }) {
   const colors = useColors();
   return (
@@ -363,7 +365,7 @@ export function Segments<T extends string | number>({ label, options, value, onC
         const checked = option.value === value;
         return (
           <Option key={option.value} role="radio" checked={checked} label={option.spoken} onPress={() => onChange(option.value)}
-            style={[styles.segment, checked && { backgroundColor: colors.primary, borderColor: colors.primaryEdge }]}>
+            style={[styles.segment, fit && styles.segmentFit, checked && { backgroundColor: colors.primary, borderColor: colors.primaryEdge }]}>
             <Txt variant="small" numberOfLines={1} style={{ fontFamily: fonts.semibold, color: checked ? colors.onPrimary : colors.muted }}>{option.label}</Txt>
           </Option>
         );
@@ -454,6 +456,7 @@ export const styles = StyleSheet.create({
   chip: { minHeight: 44, minWidth: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
   segments: { flexDirection: 'row', borderRadius: 26, padding: 4, gap: 4 },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 1, alignItems: 'center', justifyContent: 'center' },
+  segmentFit: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingHorizontal: 2 },
   tag: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
   notice: { borderRadius: 18, padding: 14 },
 });
