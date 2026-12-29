@@ -1,10 +1,13 @@
-// La web en Cloudflare Workers, solo con archivos: `npx wrangler@4 deploy` publica lo que haya en `dist/`.
+// La web en Cloudflare Workers: `npx wrangler@4 deploy` publica lo que haya en `dist/`. Son solo archivos;
+// `hosting/not-found.js` contesta únicamente cuando se pide uno que no existe.
 {
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "barzen",
   "compatibility_date": "2026-12-01",
+  "main": "./hosting/not-found.js",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Las rutas de la app no son archivos: contesta `index.html`. `/boxes` sí lo es (`boxes.html`).
     "not_found_handling": "single-page-application"
   },

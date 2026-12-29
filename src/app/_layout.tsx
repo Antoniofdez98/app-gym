@@ -1,4 +1,8 @@
-import { Figtree_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold } from '@expo-google-fonts/figtree';
+// Cada grosor desde su carpeta: desde la raíz del paquete entrarían en la app los catorce que trae.
+import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
+import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
+import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { Figtree_800ExtraBold } from '@expo-google-fonts/figtree/800ExtraBold';
 import { focusManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack, type Href } from 'expo-router';
@@ -13,7 +17,8 @@ import { Button, Notice, Screen } from '@/components/ui';
 import { useSystemAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { usePushDevice, useTappedPush } from '@/lib/push';
-import { reportServerError, useErrorReports } from '@/lib/report';
+import { appVersion, reportServerError, useErrorReports } from '@/lib/report';
+import { keepQueriesSaved } from '@/lib/saved-queries';
 import { useAppUpdates } from '@/lib/updates';
 import { BrandContext, useColors } from '@/theme';
 
@@ -30,13 +35,27 @@ const queryClient = new QueryClient({
     },
   },
 });
+// Lo que pinta la pantalla de inicio se guarda en el dispositivo: `AuthProvider` lo recupera al abrir la app.
+const saveQueriesNow = keepQueriesSaved(queryClient, localStorage, appVersion);
 
 export default function RootLayout() {
   useSystemAppearance();
   useAppUpdates();
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    const subscription = AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+    if (Platform.OS === 'web') {
+      // Al cerrar la pestaña, recargar o cambiar de app.
+      const onHide = () => { if (document.visibilityState === 'hidden') saveQueriesNow(); };
+      document.addEventListener('visibilitychange', onHide);
+      window.addEventListener('pagehide', saveQueriesNow);
+      return () => {
+        document.removeEventListener('visibilitychange', onHide);
+        window.removeEventListener('pagehide', saveQueriesNow);
+      };
+    }
+    const subscription = AppState.addEventListener('change', (state) => {
+      focusManager.setFocused(state === 'active');
+      if (state !== 'active') saveQueriesNow();
+    });
     return () => subscription.remove();
   }, []);
 

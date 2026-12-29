@@ -84,9 +84,13 @@ export const useColors = (): Colors => {
   const base = isDark ? dark : light;
   if (!brand) return base;
   const key = `${brand}${isDark}`;
-  const own = brandColors(brand, base);
-  const colors = branded.get(key) ?? { ...base, ...own, spark: own.onPrimary, onSpark: own.primary };
-  branded.set(key, colors);
+  let colors = branded.get(key);
+  // Las cuentas se hacen una vez por color: esto lo llama casi todo lo que se pinta, cada vez que se pinta.
+  if (!colors) {
+    const own = brandColors(brand, base);
+    colors = { ...base, ...own, spark: own.onPrimary, onSpark: own.primary };
+    branded.set(key, colors);
+  }
   return colors;
 };
 

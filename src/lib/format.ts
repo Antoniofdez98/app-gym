@@ -12,17 +12,29 @@ const MONTHS = [
 
 const utc = (day: Day) => new Date(`${day}T00:00:00Z`);
 
+// Crear uno de estos es de lo más lento que hace el móvil, y se pide el día en cada pantalla: uno por zona horaria.
+const formats = new Map<string, Intl.DateTimeFormat>();
+function format(timeZone: string, kind: 'day' | 'clock') {
+  const key = `${kind} ${timeZone}`;
+  let made = formats.get(key);
+  if (!made) {
+    made = kind === 'day'
+      ? new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+      : new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    formats.set(key, made);
+  }
+  return made;
+}
+
 export function today(timeZone: string, now = new Date()): Day {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(now);
+  const parts = format(timeZone, 'day').formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)!.value;
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
 /** Lo que falta para un día y una hora del gimnasio; negativo si ya ha pasado. */
 export function minutesUntil(day: Day, time: string, timeZone: string, now = new Date()): number {
-  const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  const clock = format(timeZone, 'clock').format(now);
   const at = (d: Day, t: string) => Date.parse(`${d}T${t.slice(0, 5)}:00Z`);
   return (at(day, time) - at(today(timeZone, now), clock)) / 60_000;
 }

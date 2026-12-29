@@ -29,7 +29,7 @@ export default function Wods() {
       action={(
         <View style={[styles.row, { gap: 4 }]}>
           <IconButton icon={Timer} label="Cronómetro" onPress={() => router.push('/timer')} />
-          {isStaff && view === 'wod' && <Button small icon={Plus} title="Añadir" label={words.new} onPress={add} />}
+          {isStaff && view === 'wod' && <Button small icon={Plus} title="Añadir" label={words.add} onPress={add} />}
         </View>
       )}>
       {words.scored && (
