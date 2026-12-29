@@ -23,15 +23,15 @@ create trigger payments_status_at before update of status on public.payments
 create index on public.payments (status_at) where status = 'processing';
 
 -- Desde cuándo tiene el gimnasio la cuenta de ahora. De lo que cobraba con una anterior ya no llegan
--- avisos: si la desconectó con una domiciliación en curso, ese pago se queda así y no es un aviso perdido.
+-- avisos, así que un pago suyo que siga en curso no es un aviso perdido.
 alter table public.gym_payment_accounts add column connected_at timestamptz not null default now();
 update public.gym_payment_accounts set connected_at = '-infinity';
 
--- Los cobros, en cifras: gimnasios que cobran en la app, cuotas vivas, pagos sin confirmar y lo que
+-- Los cobros, en cifras: gimnasios que cobran en la app, cuotas vivas, pagos en curso y lo que
 -- se ha quedado a medias.
 --   * `late`: cuotas vivas que tenían que haberse renovado o cerrado. Stripe lo hace el día que toca
 --     y avisa en minutos; con más de un día de retraso, el aviso no ha llegado.
---   * `stale`: pagos sin confirmar desde hace demasiado. Una domiciliación tarda hasta seis días
+--   * `stale`: pagos en curso desde hace demasiado. Una domiciliación tarda hasta seis días
 --     hábiles, que con festivos no pasan de trece naturales.
 create function private.payment_health(out gyms int, out subscriptions int, out processing int, out late int, out stale int)
 language sql stable security definer set search_path = '' as $$

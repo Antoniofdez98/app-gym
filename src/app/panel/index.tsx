@@ -58,7 +58,7 @@ function Service({ status, ms }: { status: PlatformStatus; ms: number }) {
           <Row title="Cobros" detail={payments.gyms ? [
             `${plural(payments.gyms, 'centro cobra', 'centros cobran')} en la app`,
             plural(payments.subscriptions, 'cuota activa', 'cuotas activas'),
-            payments.processing && plural(payments.processing, 'pago sin confirmar', 'pagos sin confirmar'),
+            payments.processing && plural(payments.processing, 'pago en curso', 'pagos en curso'),
           ].filter(Boolean).join(', ') : 'Ningún centro cobra todavía en la app'}
             right={payments.late + payments.stale > 0 && <Tag tone="danger">A medias</Tag>} />
           <Row title="Avisos al móvil" detail={`${plural(push.devices, 'móvil apuntado', 'móviles apuntados')}, ${plural(push.waiting, 'aviso', 'avisos')} por salir`} />

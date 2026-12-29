@@ -61,7 +61,7 @@ insert into public.payments (gym_id, profile_id, plan_name, amount_cents, status
 values (pg_temp.id(5, 1), pg_temp.id(2, 1), 'Libre', 5000, 'processing', 'sepa_debit', 'pi_1', now() - interval '14 days', now() - interval '14 days');
 select ok(public.platform_ok(), 'una domiciliación tarda hasta dos semanas en confirmarse');
 update public.payments set status_at = now() - interval '16 days';
-select ok(not public.platform_ok(), 'más tiempo sin confirmar es un aviso perdido');
+select ok(not public.platform_ok(), 'más tiempo en curso es un aviso perdido');
 update public.payments set status = 'processing';
 select ok(not public.platform_ok(), 'que Stripe repita el mismo estado no empieza el plazo de nuevo');
 update public.payments set status = 'failed';
@@ -73,7 +73,7 @@ select is((select status_at from public.payments), now(), 'al reintentarlo vuelv
 
 -- El gimnasio desconecta su cuenta con ese pago en curso: ya no llegarán más avisos de él.
 update public.payments set status_at = now() - interval '16 days';
-select ok(not public.platform_ok(), 'el pago vuelve a llevar demasiado sin confirmar');
+select ok(not public.platform_ok(), 'el pago vuelve a llevar demasiado en curso');
 select public.stripe_disconnect('acct_a');
 select ok(public.platform_ok(), 'lo que se cobraba con una cuenta desconectada no es un aviso perdido');
 select public.stripe_save_account(pg_temp.id(5, 1), 'acct_b');

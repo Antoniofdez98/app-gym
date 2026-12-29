@@ -9,7 +9,7 @@ export type PlatformStatus = {
   jobs: { name: string; failed: number; last_at: string; failing: boolean; message: string | null }[];
   push: { devices: number; waiting: number; retrying: number };
   accounts: { total: number; week: number; unconfirmed: number };
-  /** Centros que cobran en la app, cuotas vivas y pagos sin confirmar. `late` y `stale`: lo que se ha quedado a medias. */
+  /** Centros que cobran en la app, cuotas vivas y pagos en curso. `late` y `stale`: lo que se ha quedado a medias. */
   payments: { gyms: number; subscriptions: number; processing: number; late: number; stale: number };
   /** La última copia de seguridad. Null: todavía ninguna. */
   backup: { at: string; bytes: number } | null;
@@ -81,7 +81,7 @@ export function problems(status: PlatformStatus, now = new Date()): Problem[] {
   if (payments.late || payments.stale) {
     const stuck = [
       payments.late && `${plural(payments.late, 'cuota lleva', 'cuotas llevan')} más de un día sin renovarse`,
-      payments.stale && `${plural(payments.stale, 'pago lleva', 'pagos llevan')} más de 15 días sin confirmar`,
+      payments.stale && `${plural(payments.stale, 'pago lleva', 'pagos llevan')} más de 15 días en curso`,
     ].filter(Boolean).join(' y ');
     found.push({ tone: 'danger', text: `${stuck}. Puede que no haya llegado un aviso de Stripe: míralo allí, en Webhooks.` });
   }

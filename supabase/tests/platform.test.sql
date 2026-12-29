@@ -131,7 +131,7 @@ insert into payments (gym_id, profile_id, plan_name, amount_cents, status, strip
 values (pg_temp.id(5, 1), pg_temp.id(2, 2), 'Libre', 5000, 'processing', 'pi_0', now() - interval '120 days', now() - interval '120 days');
 set local role authenticated;
 select is(platform_status() -> 'payments', '{"gyms": 1, "subscriptions": 2, "processing": 2, "late": 1, "stale": 1}'::jsonb,
-  'los cobros: centros que cobran, cuotas vivas, pagos sin confirmar y lo que se ha quedado a medias');
+  'los cobros: centros que cobran, cuotas vivas, pagos en curso y lo que se ha quedado a medias');
 
 -- Vigilar la web --------------------------------------------------------------
 reset role;

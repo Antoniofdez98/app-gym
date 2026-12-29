@@ -32,7 +32,7 @@ test('lo grave va antes, y una tarea que ya se ha recuperado no cuenta', () => {
 test('avisa en rojo de los cobros que se quedan a medias, y no de los que siguen su curso', () => {
   const both = problems({ ...fine, payments: { ...fine.payments, late: 1, stale: 2 } }, now);
   assert.deepEqual(both.map((p) => p.tone), ['danger']);
-  assert.match(both[0].text, /^1 cuota lleva más de un día sin renovarse y 2 pagos llevan más de 15 días sin confirmar\. /);
+  assert.match(both[0].text, /^1 cuota lleva más de un día sin renovarse y 2 pagos llevan más de 15 días en curso\. /);
   assert.match(problems({ ...fine, payments: { ...fine.payments, late: 3 } }, now)[0].text, /^3 cuotas llevan más de un día sin renovarse\. /);
   assert.deepEqual(problems({ ...fine, payments: { ...fine.payments, processing: 5 } }, now), []);
 });
