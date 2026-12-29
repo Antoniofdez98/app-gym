@@ -107,6 +107,17 @@ jobs:
       - run: |
           sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           npx supabase start -x $SUPABASE_SIN > /dev/null
+      # Dos veces la dirección provisional ha dejado de existir mientras el iPhone compilaba, sin que nadie la usara
+      # en más de quince minutos. Por eso se pide cuando ya ha compilado.
+      - name: Esperar a que compile el iPhone
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for _ in $(seq 180); do
+            compiled=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[] | select(.name == "iPhone") | .status == "completed" or any(.steps[]; .name == "Compilar" and .status == "completed")' || true)
+            [ "$compiled" = true ] && exit 0
+            sleep 15
+          done
+          exit 1
       - name: Dirección provisional
         run: |
           curl -fsSL --retry 3 -o cloudflared https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64
