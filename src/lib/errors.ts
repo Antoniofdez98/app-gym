@@ -29,6 +29,7 @@ const messages: Record<string, string> = {
   email_already_sent: 'Esta invitación ya se ha enviado.',
   email_too_many: 'A esa persona ya le han llegado varias invitaciones hoy.',
   email_limit: 'Por hoy no se pueden enviar más invitaciones por correo.',
+  alert_limit: 'Ya has pedido tres correos de prueba en un día. Mañana podrás pedir otro.',
   last_platform_admin: 'Eres la única persona que lleva la plataforma. Añade a otra antes de borrar tu cuenta.',
   class_not_started: 'Podrás pasar lista desde 30 minutos antes de la clase.',
   invalid_score: 'El tiempo tiene que ser mayor que 0:00.',

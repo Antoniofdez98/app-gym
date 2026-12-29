@@ -11,6 +11,8 @@ export type PlatformStatus = {
   accounts: { total: number; week: number; unconfirmed: number };
   /** Centros que cobran en la app, cuotas vivas y pagos en curso. `late` y `stale`: lo que se ha quedado a medias. */
   payments: { gyms: number; subscriptions: number; processing: number; late: number; stale: number };
+  /** Los correos que avisan de un fallo: si están activados, cuándo salió el último, los que esperan y los que llevan media hora esperando. */
+  alerts: { on: boolean; last_at: string | null; waiting: number; stuck: number };
   /** La última copia de seguridad. Null: todavía ninguna. */
   backup: { at: string; bytes: number } | null;
   database: { bytes: number; migration: string };
@@ -36,6 +38,7 @@ const JOBS: Record<string, string> = {
   'generate-sessions': 'crear las clases del horario',
   'notify-absences': 'avisar de quién deja de venir',
   'check-web': 'comprobar la web',
+  'watch-health': 'avisar por correo si algo falla',
 };
 export const jobName = (name: string) => JOBS[name] ?? (name.startsWith('clean-') ? 'borrar datos antiguos' : name);
 
@@ -68,7 +71,7 @@ export function percent(part: number): string {
 /** Lo que hay que mirar, empezando por lo más grave. Lo que va en rojo también lo mira `platform_ok`, que avisa sin abrir el panel. */
 export function problems(status: PlatformStatus, now = new Date()): Problem[] {
   const found: Problem[] = [];
-  const { web, jobs, push, errors, payments, backup, database } = status;
+  const { web, jobs, push, errors, payments, alerts, backup, database } = status;
   if (web && minutesSince(web.at, now) > 25) {
     found.push({ tone: 'danger', text: `El servidor no comprueba la web desde ${ago(web.at, now)}. Puede que sus tareas estén paradas.` });
   } else if (web && !web.ok) {
@@ -84,6 +87,10 @@ export function problems(status: PlatformStatus, now = new Date()): Problem[] {
       payments.stale && `${plural(payments.stale, 'pago lleva', 'pagos llevan')} más de 15 días en curso`,
     ].filter(Boolean).join(' y ');
     found.push({ tone: 'danger', text: `${stuck}. Puede que no haya llegado un aviso de Stripe: míralo allí, en Webhooks.` });
+  }
+  // Salen en segundos: si uno espera media hora, es que no puede salir.
+  if (alerts.stuck) {
+    found.push({ tone: 'danger', text: `${plural(alerts.stuck, 'correo de aviso lleva', 'correos de aviso llevan')} más de media hora sin salir. Puede que se haya acabado el cupo de correos de hoy: míralo en Resend.` });
   }
   // Se hace una al día, y GitHub a veces la empieza con horas de retraso.
   if (backup && minutesSince(backup.at, now) > 36 * 60) {
