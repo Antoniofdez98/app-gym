@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { INK, inkOn, WHITE } from '@/lib/contrast';
 import { usePageTitle } from '@/lib/page-title';
 import { useGymByCode, useGymLogo } from '@/lib/queries';
+import { useStatusBarOver } from '@/lib/status-bar';
 import { BrandContext, useColors } from '@/theme';
 
 import { LogoTile, Wordmark } from './brand';
@@ -28,11 +29,13 @@ export function AuthForm({ code, title, intro, children }: { code?: string; titl
   const logo = code ? found?.logo : own;
   const cover = (logo && gym?.brand_color) || INK;
   const ink = inkOn(cover);
+  const bar = ink === WHITE ? 'light' : 'dark';
   usePageTitle(title);
+  // En el móvil la barra de estado cae sobre la portada, que no cambia con el tema.
+  useStatusBarOver(wide ? null : bar);
   return (
     <View role="main" style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.background }}>
-      {/* En el móvil la barra de estado cae sobre la portada, que no cambia con el tema. */}
-      {!wide && <StatusBar style={ink === WHITE ? 'light' : 'dark'} />}
+      {!wide && <StatusBar style={bar} />}
       <View style={[styles.cover, { backgroundColor: cover }, wide ? styles.coverWide : { height: 128 + insets.top, paddingTop: insets.top }]}>
         {gym
           ? <Txt variant={wide ? 'display' : 'title'} accessibilityRole="text" style={{ flexShrink: 1, color: ink }}>{gym.name}</Txt>

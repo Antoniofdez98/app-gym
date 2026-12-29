@@ -1,0 +1,26 @@
+# Cierra la app y la vuelve a abrir con un servidor que tarda 45 segundos en contestar cada cosa: tiene que
+# pintar los centros de la persona y Clases con lo último que se vio (`src/lib/saved-queries.ts`), sin esperar
+# a que conteste.
+appId: app.barzen
+name: volver-a-abrir
+onFlowComplete:
+  - evalScript: ${http.get(PROXY + '/retraso/0')}
+---
+- runFlow: { file: pasos/entrar.yaml, env: { CORREO: atleta@demo.test, CENTRO: Box Demo } }
+- extendedWaitUntil: { visible: Activar avisos, timeout: 15000 }
+- extendedWaitUntil: { visible: '.*WOD por parejas', timeout: 15000 }
+# Lo recibido se guarda un cuarto de segundo después de la última consulta.
+- evalScript: ${http.get(PROXY + '/espera/3000')}
+- evalScript: ${http.get(PROXY + '/retraso/45000')}
+# Como la primera vez, pero sin borrar lo que la app tiene guardado.
+- launchApp:
+    permissions: { all: deny }
+# Quien está en varios centros elige uno cada vez que abre la app. Sus centros y el aviso del centro llegan del
+# servidor: si se ven antes de que este conteste, es que estaban guardados.
+- extendedWaitUntil: { visible: '¿En qué centro entras\?', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: elegir-centro-al-volver
+- tapOn: Box Demo.*
+- extendedWaitUntil: { visible: '.*WOD por parejas', timeout: 30000 }
+- assertVisible: Esta semana
+- takeScreenshot: abierta-con-lo-guardado

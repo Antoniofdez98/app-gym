@@ -21,6 +21,8 @@ appId: app.barzen
       - eraseText: 20
       - inputText: demo1234
 - assertVisible: '(?-i)demo1234'
+# La portada es oscura con cualquier tema: en esta captura y en la de elegir centro se mira que la hora se lea.
+- takeScreenshot: entrar
 - pressKey: Enter
 # El iPhone se ofrece a guardar la contraseña, y su ventana tapa la app.
 - runFlow:
@@ -32,5 +34,7 @@ appId: app.barzen
     when: { true: "${CENTRO != ''}" }
     commands:
       - extendedWaitUntil: { visible: '¿En qué centro entras\?', timeout: 60000 }
+      - waitForAnimationToEnd: { timeout: 3000 }
+      - takeScreenshot: elegir-centro
       - tapOn: ${CENTRO}.*
 - extendedWaitUntil: { visible: Esta semana, timeout: 60000 }

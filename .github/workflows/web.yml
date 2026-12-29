@@ -53,30 +53,35 @@ jobs:
           npx --yes wrangler@4.177.0 deploy -c hosting/www/wrangler.jsonc
       - name: Comprobar que es la nueva
         run: |
-          # El certificado de un dominio recién añadido tarda unos minutos.
+          # Lo que tiene que cumplir barzen.app. Dice lo primero que no cumple.
+          check() {
+            curl -fsS --max-time 20 https://barzen.app/ | cmp -s - dist/index.html || { echo 'no enseña lo que se acaba de publicar'; return 1; }
+            # Ningún archivo puede redirigir ni faltar. Los `.html` sí: se sirven sin la extensión.
+            while read -r file; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://barzen.app/$file")
+              [ "$code" = 200 ] || { echo "/$file contesta $code"; return 1; }
+            done < <(cd dist && find _expo assets boxes-files -type f)
+            # El navegador guarda un año lo que lleva huella en el nombre. Si uno que no existe contestara con
+            # la app en vez de con un 404 (`hosting/not-found.js`), se quedaría guardada con ese nombre.
+            entry=$(cd dist && find _expo/static/js -name 'entry-*.js' | head -n 1)
+            curl -fsS -o /dev/null -D /tmp/headers --max-time 20 "https://barzen.app/$entry" || { echo "/$entry no contesta"; return 1; }
+            grep -qi '^cache-control: .*immutable' /tmp/headers || { echo "/$entry no se guarda en el navegador"; return 1; }
+            for file in _expo/static/js/web/entry-00000000000000000000000000000000.js assets/falta.00000000000000000000000000000000.ttf; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://barzen.app/$file")
+              [ "$code" = 404 ] || { echo "/$file no existe y contesta $code"; return 1; }
+            done
+            # Sin estos dos, los enlaces no abren la app. Si faltaran, contestaría `index.html`.
+            for file in apple-app-site-association assetlinks.json; do
+              curl -fsS --max-time 20 -D /tmp/headers "https://barzen.app/.well-known/$file" | cmp -s - "dist/.well-known/$file" || { echo "$file no es el publicado"; return 1; }
+              grep -qi '^content-type: application/json' /tmp/headers || { echo "$file no se sirve como JSON"; return 1; }
+            done
+          }
+          # Una versión tarda unos segundos en llegar a todos los servidores de Cloudflare, y el certificado de un
+          # dominio recién añadido, unos minutos. Mientras, unos contestan con la nueva y otros con la anterior:
+          # se repite entera hasta que pasa.
           for wait in 0 5 15 30 60 120 180; do
             sleep "$wait"
-            if curl -fsS --max-time 20 https://barzen.app/ | cmp -s - dist/index.html; then
-              # Ningún archivo puede redirigir ni faltar. Los `.html` sí: se sirven sin la extensión.
-              (cd dist && find _expo assets boxes-files -type f) | while read -r file; do
-                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://barzen.app/$file")
-                [ "$code" = 200 ] || { echo "/$file contesta $code"; exit 1; }
-              done
-              # El navegador guarda un año lo que lleva huella en el nombre. Si uno que no existe contestara con
-              # la app en vez de con un 404 (`hosting/not-found.js`), se quedaría guardada con ese nombre.
-              entry=$(cd dist && find _expo/static/js -name 'entry-*.js' | head -n 1)
-              curl -fsS -o /dev/null -D /tmp/headers --max-time 20 "https://barzen.app/$entry"
-              grep -qi '^cache-control: .*immutable' /tmp/headers || { echo "/$entry no se guarda en el navegador"; exit 1; }
-              for file in _expo/static/js/web/entry-00000000000000000000000000000000.js assets/falta.00000000000000000000000000000000.ttf; do
-                code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://barzen.app/$file")
-                [ "$code" = 404 ] || { echo "/$file no existe y contesta $code"; exit 1; }
-              done
-              # Sin estos dos, los enlaces no abren la app. Si faltaran, contestaría `index.html`.
-              for file in apple-app-site-association assetlinks.json; do
-                curl -fsS --max-time 20 -D /tmp/headers "https://barzen.app/.well-known/$file" | cmp - "dist/.well-known/$file"
-                grep -qi '^content-type: application/json' /tmp/headers || { echo "$file no se sirve como JSON"; exit 1; }
-              done
-              echo 'Publicada.'; exit 0
-            fi
+            if problem=$(check); then echo 'Publicada.'; exit 0; fi
+            echo "barzen.app $problem."
           done
-          echo 'barzen.app no enseña lo que se acaba de publicar.'; exit 1
+          exit 1

@@ -62,11 +62,15 @@ export function Screen({ title, page = title, sub, action, footer, columns, onRe
   const wide = useWide();
   const width = [styles.screen, wide && styles.screenWide, columns && { maxWidth: 1160 }];
   const showTitle = title && (!sub || wide);
+  // Sin cabecera del navegador encima, la pantalla llega hasta arriba del todo.
+  const top = !!title && !sub;
   usePageTitle(page);
   return (
     <View role="main" style={{ flex: 1, backgroundColor: colors.background }}>
+      {/* Fuera de lo que se desplaza: si no, al bajar pasaría por debajo de la hora y la batería. */}
+      {top && <View style={{ height: insets.top }} />}
       <ScrollView
-        contentContainerStyle={[width, !!title && !sub && { paddingTop: insets.top + (wide ? 32 : 16) }, sub && !footer && { paddingBottom: 40 + insets.bottom }]}
+        contentContainerStyle={[width, top && { paddingTop: wide ? 32 : 16 }, sub && !footer && { paddingBottom: 40 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         refreshControl={
