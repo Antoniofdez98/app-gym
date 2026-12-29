@@ -9,6 +9,8 @@ node e2e/mobile/proxy.mjs 54331 http://127.0.0.1:54321 &
 trap 'kill %1' EXIT
 # «localhost» en el móvil es este ordenador.
 adb reverse tcp:54321 tcp:54331
+# Recién encendido va lento, y el aviso de que otra app no responde taparía la nuestra.
+adb shell settings put global hide_error_dialogs 1
 adb install -r android/app/build/outputs/apk/release/app-release.apk
 adb logcat -c
 

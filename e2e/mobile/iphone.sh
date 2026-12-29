@@ -17,6 +17,8 @@ phone=$(xcrun simctl list devices available -j | node -e '
   console.log(phones.at(-1).udid);')
 xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone"
+# Que no se ofrezca a guardar contraseñas. No siempre hace caso: `pasos/entrar.yaml` cierra la ventana si sale.
+xcrun simctl spawn "$phone" defaults write com.apple.WebUI AutoFillPasswords -bool NO
 xcrun simctl install "$phone" ios/build/Build/Products/Release-iphonesimulator/Barzen.app
 
 result=0
