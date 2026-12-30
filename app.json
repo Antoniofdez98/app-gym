@@ -2,7 +2,7 @@
   "expo": {
     "name": "Barzen",
     "slug": "app-gym",
-    "version": "1.1.0",
+    "version": "1.0.0",
     "runtimeVersion": { "policy": "appVersion" },
     "updates": { "url": "https://u.expo.dev/4dafbac9-50c4-48c5-ab5d-0dc84e08780f" },
     "orientation": "portrait",
@@ -12,7 +12,6 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.barzen",
-      "associatedDomains": ["applinks:barzen.app"],
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -30,19 +29,7 @@
       "allowBackup": false,
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "predictiveBackGestureEnabled": false,
-      "package": "app.barzen",
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "autoVerify": true,
-          "data": [
-            { "scheme": "https", "host": "barzen.app", "pathPrefix": "/invite/" },
-            { "scheme": "https", "host": "barzen.app", "pathPrefix": "/join/" },
-            { "scheme": "https", "host": "barzen.app", "path": "/confirm-email" }
-          ],
-          "category": ["BROWSABLE", "DEFAULT"]
-        }
-      ]
+      "package": "app.barzen"
     },
     "web": {
       "output": "single",
@@ -50,7 +37,6 @@
       "lang": "es"
     },
     "plugins": [
-      "./plugins/autofill",
       ["expo-router", { "asyncRoutes": { "web": false } }],
       [
         "expo-splash-screen",
