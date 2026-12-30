@@ -89,7 +89,7 @@ function Detail({ member }: { member: Tables<'profiles'> }) {
                 ]} />
                 {member.photo && (
                   <Button title="Quitar su foto" kind="secondary" busy={removePhoto.isPending}
-                    onPress={() => confirm(`¿Quitar la foto de ${member.full_name}?`, 'Podrá poner otra cuando quiera.', 'Quitar foto',
+                    onPress={() => confirm(`¿Quitar la foto de ${member.full_name}?`, 'Se quita en todos sus centros. Podrá poner otra cuando quiera.', 'Quitar foto',
                       () => removePhoto.mutate({ profile: member.id, image: null }, { onSuccess: () => toast('Foto quitada') }))} />
                 )}
                 {member.status === 'active' ? (

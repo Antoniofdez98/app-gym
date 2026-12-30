@@ -47,7 +47,7 @@ function ReportCard({ report: r }: { report: ContentReport }) {
           onPress={() => router.push({ pathname: '/manage/member/[id]', params: { id: r.profile_id } })} />
         {r.photo && (
           <Button small kind="secondary" title="Quitar su foto" label={`Quitar la foto de ${r.full_name}`} busy={removePhoto.isPending}
-            onPress={() => confirm(`¿Quitar la foto de ${r.full_name}?`, 'Podrá poner otra cuando quiera.', 'Quitar foto',
+            onPress={() => confirm(`¿Quitar la foto de ${r.full_name}?`, 'Se quita en todos sus centros. Podrá poner otra cuando quiera.', 'Quitar foto',
               () => removePhoto.mutate({ profile: r.profile_id, image: null }, { onSuccess: () => toast('Foto quitada') }))} />
         )}
       </View>

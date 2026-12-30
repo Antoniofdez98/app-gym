@@ -1,13 +1,14 @@
 import { View } from 'react-native';
 
-import type { Profile } from '@/lib/auth';
+import { useAuth, type Profile } from '@/lib/auth';
 import { pickPhoto } from '@/lib/photo';
 import { api, useAction } from '@/lib/queries';
 
 import { Avatar, Button, confirm, ErrorNotice, styles, toast, Txt } from './ui';
 
-/** La foto de esta persona en este centro. Se guarda al elegirla. */
+/** La foto de esta persona, la misma en todos sus centros. Se guarda al elegirla. */
 export function PhotoEditor({ profile }: { profile: Profile }) {
+  const several = useAuth().profiles.length > 1;
   const save = useAction(async () => {
     const image = await pickPhoto();
     if (image) await api.setPhoto({ profile: profile.id, image });
@@ -28,7 +29,7 @@ export function PhotoEditor({ profile }: { profile: Profile }) {
                   () => remove.mutate({ profile: profile.id, image: null }, { onSuccess: () => toast('Foto quitada') }))} />
             )}
           </View>
-          <Txt variant="small" tone="muted">{`La ${profile.photo ? 've' : 'verá'} la gente de ${profile.gyms.name}.`}</Txt>
+          <Txt variant="small" tone="muted">{`La ${profile.photo ? 've' : 'verá'} la gente de ${several ? 'todos tus centros' : profile.gyms.name}.`}</Txt>
         </View>
       </View>
       <ErrorNotice error={save.error ?? remove.error} />

@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(134);
+select plan(146);
 
 -- Dos gimnasios, A y B. Administran 1 (A) y 2 (B); 3 es atleta de A; 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins cascade;
@@ -291,10 +291,39 @@ select pg_temp.login(3);
 select set_photo(pg_temp.id(2, 3), pg_temp.photo(10, 10));
 select set_photo(pg_temp.id(2, 3), pg_temp.photo(20, 20));
 select is(pg_temp.photos(), 1, 'la anterior no se guarda');
+
+-- Una por persona: la misma en todos sus centros. La 3 entra ahora también en B.
+reset role;
+insert into profiles (id, user_id, gym_id, email, full_name, status) values (pg_temp.id(2, 9), pg_temp.id(1, 3), pg_temp.id(5, 2), 'u3@t.test', 'Persona 3', 'active');
+set local role authenticated;
+select is(pg_temp.photo_of(9), pg_temp.photo_of(3), 'en un centro nuevo entra con su foto');
+select pg_temp.login(2);
+select is((select image from get_photos(array[pg_temp.photo_of(3)])), pg_temp.photo(20, 20), 'y allí también se ve');
+select pg_temp.login(3);
+select lives_ok($$select set_photo(pg_temp.id(2, 9), pg_temp.photo(30, 30))$$, 'la cambia desde cualquiera');
+select is(pg_temp.photo_of(3), pg_temp.photo_of(9), 'y cambia en los dos');
+select is((select image from get_photos(array[pg_temp.photo_of(3)])), pg_temp.photo(30, 30), 'por la nueva');
+select is(pg_temp.photos(), 1, 'que se guarda una sola vez');
+select is(pg_temp.photo_of(1), null, 'las demás personas siguen como estaban');
+select pg_temp.login(2);
+select lives_ok($$select set_photo(pg_temp.id(2, 9), null)$$, 'la administración de un centro la quita');
+select is(coalesce(pg_temp.photo_of(3), pg_temp.photo_of(9)), null, 'de todos');
+select is(pg_temp.photos(), 0, 'y deja de guardarse');
+select pg_temp.login(3);
+select set_photo(pg_temp.id(2, 3), pg_temp.photo(10, 10));
+reset role;
+delete from profiles where id = pg_temp.id(2, 9);
+set local role authenticated;
+select is(pg_temp.photos(), 1, 'dejar un centro no la borra');
 reset role;
 delete from profiles where id = pg_temp.id(2, 3);
+insert into profiles (id, user_id, gym_id, email, full_name, status) values (pg_temp.id(2, 3), pg_temp.id(1, 3), pg_temp.id(5, 1), 'u3@t.test', 'Persona 3', 'active');
 set local role authenticated;
-select is(pg_temp.photos(), 0, 'y se borra con la ficha');
+select isnt(pg_temp.photo_of(3), null, 'y al volver la recupera');
+reset role;
+delete from auth.users where id = pg_temp.id(1, 3);
+set local role authenticated;
+select is(pg_temp.photos(), 0, 'se borra con la cuenta');
 
 -- Adivinar códigos -------------------------------------------------------------
 select pg_temp.login(2);

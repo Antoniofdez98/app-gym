@@ -619,23 +619,17 @@ isOneToOne: false
                   ]
                 },"profile_photos": {
                   Row: {
-                    "id": string,"image": string,"profile_id": string
+                    "id": string,"image": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"image": string,"profile_id": string
+                    "id"?: string,"image": string,"user_id": string
                   }
                   Update: {
-                    "id"?: string,"image"?: string,"profile_id"?: string
+                    "id"?: string,"image"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    {
-      foreignKeyName: "profile_photos_profile_id_fkey"
-      columns: ["profile_id"]
-isOneToOne: true
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 },"profiles": {
                   Row: {

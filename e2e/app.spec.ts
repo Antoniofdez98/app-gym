@@ -534,6 +534,28 @@ test('una atleta pone su foto, la ven en su centro y la administración la quita
   await expect(photo(page)).toHaveCount(0);
 });
 
+test('la foto es la misma en todos los centros de una persona', async ({ page }) => {
+  const photo = page.locator('img[src^="data:image/jpeg"]').filter({ visible: true });
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test'); // entra en Box Demo
+  await expect(week(page)).toBeVisible();
+  await page.goto('/profile');
+  await expect(page.getByText('La verá la gente de todos tus centros.')).toBeVisible();
+  const choosing = page.waitForEvent('filechooser');
+  await button(page, 'Poner foto').click();
+  await (await choosing).setFiles('public/share.png');
+  await expect(page.getByText('Foto guardada')).toBeVisible();
+  await page.getByRole('radio', { name: 'Norte Training' }).filter({ visible: true }).click();
+  await expect(page.getByRole('radio', { name: 'Norte Training' }).filter({ visible: true })).toBeChecked();
+  await expect(photo.first()).toBeVisible();
+  // Y se quita de los dos.
+  await button(page, 'Quitar foto').click();
+  await button(page, 'Quitar foto').click(); // la confirmación
+  await expect(page.getByText('Foto quitada')).toBeVisible();
+  await page.getByRole('radio', { name: 'Box Demo' }).filter({ visible: true }).click();
+  await expect(button(page, 'Poner foto')).toBeVisible();
+});
+
 test('un socio denuncia a otro y la administración lo revisa', async ({ page, browser }) => {
   await page.goto('/');
   await signIn(page, 'atleta@demo.test');
