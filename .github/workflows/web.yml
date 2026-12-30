@@ -22,10 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Las tres son públicas: están en la web.
+      # Son públicas: están en la web.
       EXPO_PUBLIC_SUPABASE_URL: https://jzcnmdgechuwjkwooxfp.supabase.co
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_im4g90N1pB3laGKgPNnlUg_LdMrwPsP
       EXPO_PUBLIC_WEB_URL: https://barzen.app
+      # El enlace público del grupo «Centros» de TestFlight, para la página de instalar.
+      LANDING_TESTFLIGHT: https://testflight.apple.com/join/TFz8qsK9
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
