@@ -28,6 +28,12 @@ export default function SignUp() {
         return;
       }
     }
+    const allowed = await supabase.rpc('is_name_allowed', { p_name: name });
+    if (allowed.error || !allowed.data) {
+      setError(allowed.error ?? { message: 'offensive_text' });
+      setBusy(false);
+      return;
+    }
     const result = await supabase.auth.signUp({
       email: email.trim(),
       password,

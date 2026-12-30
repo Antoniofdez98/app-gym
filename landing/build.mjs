@@ -1,5 +1,5 @@
 // Compila las páginas públicas: la de los centros (`boxes.html`) y las que piden las tiendas de apps
-// (`privacidad.html`, `ayuda.html` y `borrar-cuenta.html`, de `landing/pages/`), además de cómo instalarla
+// (`privacidad.html`, `normas.html`, `ayuda.html` y `borrar-cuenta.html`, de `landing/pages/`), además de cómo instalarla
 // (`instalar.html`). Comparten `boxes-files/`.
 //
 //   node landing/build.mjs             en `dist/`, junto a la app. Sin los datos de quien responde no la publica.

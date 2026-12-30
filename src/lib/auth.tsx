@@ -28,6 +28,8 @@ type Auth = {
   isStaff: boolean;
   isAdmin: boolean;
   isPlatformAdmin: boolean;
+  /** No ha aceptado las normas de uso, o han cambiado: se le enseñan antes de entrar. */
+  needsTerms: boolean;
   selectGym: (gymId: string) => void;
   refresh: () => Promise<{ data?: { profiles: Profile[] } }>;
   signOut: () => Promise<void>;
@@ -39,11 +41,12 @@ const GYM_KEY = 'gym';
 const isUsable = (p: Profile) => p.status === 'active' && p.gyms.active;
 
 async function loadAccount(userId: string) {
-  const [profiles, platform] = await Promise.all([
+  const [profiles, platform, terms] = await Promise.all([
     supabase.from('profiles').select('*, gyms!profiles_gym_id_fkey (*)').eq('user_id', userId).order('created_at').throwOnError(),
     supabase.rpc('is_platform_admin').throwOnError(),
+    supabase.rpc('terms_accepted').throwOnError(),
   ]);
-  return { profiles: profiles.data as Profile[], isPlatformAdmin: platform.data };
+  return { profiles: profiles.data as Profile[], isPlatformAdmin: platform.data, termsAccepted: terms.data };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -117,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isStaff: active && profile.role !== 'athlete',
         isAdmin: active && profile.role === 'admin',
         isPlatformAdmin: !!account.data?.isPlatformAdmin,
+        needsTerms: account.data?.termsAccepted === false,
         selectGym: (id) => {
           localStorage.setItem(GYM_KEY, id);
           setGymId(id);

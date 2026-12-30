@@ -738,6 +738,7 @@ export const api = {
   reportContent: async (p: { gym: string; kind: ReportKind; id: string | null; reason: Reason; details: string }) =>
     // Los tipos generados no saben que admite null.
     supabase.rpc('report_content', { p_gym: p.gym, p_kind: p.kind, p_target: p.id as string, p_reason: p.reason, p_details: p.details }).throwOnError(),
+  acceptTerms: async () => supabase.rpc('accept_terms').throwOnError(),
   resolveReport: async (id: string) => supabase.rpc('resolve_report', { p_id: id }).throwOnError(),
   addRecord: async (row: TablesInsert<'personal_records'>) => supabase.from('personal_records').insert(row).throwOnError(),
   deleteRecord: async (id: string) => supabase.from('personal_records').delete().eq('id', id).throwOnError(),
