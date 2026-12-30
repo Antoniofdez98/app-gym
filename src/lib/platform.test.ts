@@ -9,6 +9,7 @@ const fine: PlatformStatus = {
   web: { at: before(5), ok: true, detail: 'HTTP 200' }, days: [], errors: [], jobs: [],
   push: { devices: 0, waiting: 0, retrying: 0 }, accounts: { total: 1, week: 0, unconfirmed: 0 },
   payments: { gyms: 1, subscriptions: 4, processing: 0, late: 0, stale: 0 },
+  alerts: { on: true, last_at: null, waiting: 0, stuck: 0 },
   backup: { at: before(600), bytes: 1_000_000 }, database: { bytes: 15_000_000, migration: '1' },
 };
 
@@ -35,6 +36,14 @@ test('avisa en rojo de los cobros que se quedan a medias, y no de los que siguen
   assert.match(both[0].text, /^1 cuota lleva más de un día sin renovarse y 2 pagos llevan más de 15 días en curso\. /);
   assert.match(problems({ ...fine, payments: { ...fine.payments, late: 3 } }, now)[0].text, /^3 cuotas llevan más de un día sin renovarse\. /);
   assert.deepEqual(problems({ ...fine, payments: { ...fine.payments, processing: 5 } }, now), []);
+});
+
+test('avisa en rojo de un correo de aviso que no sale, y no de los que esperan su turno ni de tenerlos apagados', () => {
+  const stuck = problems({ ...fine, alerts: { ...fine.alerts, waiting: 2, stuck: 1 } }, now);
+  assert.deepEqual(stuck.map((p) => p.tone), ['danger']);
+  assert.match(stuck[0].text, /^1 correo de aviso lleva más de media hora sin salir\. /);
+  assert.deepEqual(problems({ ...fine, alerts: { ...fine.alerts, waiting: 1 } }, now), []);
+  assert.deepEqual(problems({ ...fine, alerts: { ...fine.alerts, on: false } }, now), []);
 });
 
 test('avisa si no hay copia de seguridad o se ha dejado de hacer', () => {

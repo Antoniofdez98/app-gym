@@ -3,7 +3,7 @@ begin;
 alter default privileges grant execute on functions to public;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(35);
+select plan(47);
 
 -- Dos gimnasios. 1 administra A, 2 y 3 son atletas de A y 4 lleva la plataforma.
 truncate public.gyms, public.platform_admins, public.platform_docs, public.platform_roadmap, private.web_checks, private.app_errors, private.monitor cascade;
@@ -140,6 +140,39 @@ select is((select count(*)::int from private.web_checks where request_id is not 
 insert into private.web_checks (at, request_id) values (now() - interval '5 minutes', -1);
 select private.read_web_checks();
 select is((select detail from private.web_checks where at = now() - interval '5 minutes' and not ok), 'Sin respuesta', 'una petición perdida cuenta como fallo');
+
+-- Los correos de aviso --------------------------------------------------------
+delete from private.alerts;
+set local role authenticated;
+select is(platform_status() -> 'alerts', '{"on": false, "last_at": null, "waiting": 0, "stuck": 0}'::jsonb,
+  'sin la dirección de la función que los manda, los correos de aviso están apagados');
+select throws_ok($$select test_alert()$$, 'email_unavailable', 'y no se pueden probar');
+reset role;
+insert into private.monitor (web_url, alert_url) values ('https://demo.test', 'https://demo.test/functions/v1/health-alert');
+set local role anon;
+select throws_ok($$select public.test_alert()$$, '42501', null, 'sin sesión no se pide un correo de prueba');
+set local role authenticated;
+select pg_temp.login(1);
+select throws_ok($$select test_alert()$$, 'not_allowed', 'ni administrando un gimnasio');
+select pg_temp.login(4);
+select lives_ok($$select test_alert()$$, 'quien lleva la plataforma, sí');
+select test_alert();
+select test_alert();
+select throws_ok($$select test_alert()$$, 'alert_limit', 'tres al día como mucho');
+select is(platform_status() -> 'alerts', '{"on": true, "last_at": null, "waiting": 3, "stuck": 0}'::jsonb, 'el panel cuenta los que esperan');
+reset role;
+select is((select count(*)::int from net.http_request_queue where method = 'POST' and url = 'https://demo.test/functions/v1/health-alert'),
+  3, 'cada prueba llama a la función que manda el correo');
+set local role service_role;
+select is(public.take_alerts() -> 'to', '["u4@t.test"]'::jsonb, 'que lo recoge con la clave secreta, para quien lleva la plataforma');
+reset role;
+select public.alert_result((select min(id) from private.alerts), true);
+update private.alerts set created_at = now() - interval '40 minutes' where id = (select max(id) from private.alerts);
+set local role authenticated;
+select is((platform_status() -> 'alerts') - 'last_at'::text, '{"on": true, "waiting": 2, "stuck": 1}'::jsonb, 'y dice si alguno no consigue salir');
+select is(platform_status() -> 'alerts' ->> 'last_at', to_jsonb(now()) #>> '{}', 'y cuándo salió el último');
+select ok(platform_status()::text !~ 't\.test', 'sin la dirección de nadie');
+reset role;
 
 select * from finish();
 rollback;

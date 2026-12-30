@@ -767,6 +767,8 @@ export const api = {
   setContractWaiver: async (p: { gym: string; waived: boolean }) =>
     supabase.rpc('set_contract_waiver', { p_gym: p.gym, p_waived: p.waived }).throwOnError(),
   clearError: async (id: string) => supabase.rpc('clear_error', { p_id: id }).throwOnError(),
+  /** Un correo de prueba, por el mismo camino que los avisos de que algo falla. */
+  testAlert: async () => supabase.rpc('test_alert').throwOnError(),
   setGymActive: async (args: Functions['set_gym_active']['Args']) => supabase.rpc('set_gym_active', args).throwOnError(),
   saveWod: async ({ id, ...row }: TablesInsert<'wods'>) =>
     id

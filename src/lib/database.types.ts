@@ -750,6 +750,9 @@ isOneToOne: false
 "add_gym_admin":
 { Args: { "p_email": string,"p_gym": string }; Returns: string
                            },
+"alert_result":
+{ Args: { "p_id": number,"p_sent": boolean }; Returns: undefined
+                           },
 "assign_membership":
 { Args: { "p_paid": boolean,"p_paid_with"?: string,"p_plan": string,"p_profile": string,"p_starts_on": string }; Returns: string
                            },
@@ -998,6 +1001,12 @@ isOneToOne: false
                            },
 "subscription_ref":
 { Args: { "p_renew"?: boolean,"p_subscription": string }; Returns: Json
+                           },
+"take_alerts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"test_alert":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "update_member":
 { Args: { "p_profile": string,"p_role": Database["public"]['Enums']["member_role"],"p_status": Database["public"]['Enums']["member_status"] }; Returns: undefined

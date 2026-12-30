@@ -738,6 +738,8 @@ test('quien lleva la plataforma ve el estado y el uso, sin datos de los socios',
   // En local nadie hace copias, y el panel lo dice.
   await expect(page.getByText('El servidor aún no tiene ninguna copia de seguridad.')).toBeVisible();
   await expect(page.getByText('Todavía ninguna')).toBeVisible();
+  // Ni manda correos de aviso: no hay a qué función llamar.
+  await expect(page.getByText('Sin activar en este servidor')).toBeVisible();
   await expect(page.getByText(/centros? cobran? (todavía )?en la app/)).toBeVisible();
   await expect(page.getByText('Box Demo', { exact: true })).toBeVisible();
   await expect(page.getByText(/@demo\.test/)).toHaveCount(0);

@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { RefreshCw } from '@/components/icons';
 import { PlatformScreen } from '@/components/platform-screen';
-import { Button, Card, Columns, Empty, ErrorNotice, List, Notice, QueryState, Row, Section, styles, Tag, Txt } from '@/components/ui';
+import { Button, Card, Columns, Empty, ErrorNotice, List, Notice, QueryState, Row, Section, styles, Tag, toast, Txt } from '@/components/ui';
 import { compactDate, plural, today } from '@/lib/format';
 import { ago, DATABASE_LIMIT, jobName, megabytes, percent, problems, uptime, type DayChecks, type PlatformStatus } from '@/lib/platform';
 import { api, useAction, usePlatformStatus, usePlatformUsage, type GymUsage } from '@/lib/queries';
@@ -45,7 +45,8 @@ function Problems({ status }: { status: PlatformStatus }) {
 }
 
 function Service({ status, ms }: { status: PlatformStatus; ms: number }) {
-  const { web, push, accounts, payments, backup, database } = status;
+  const { web, push, accounts, payments, alerts, backup, database } = status;
+  const test = useAction(api.testAlert);
   return (
     <>
       <Section title="Servicio">
@@ -66,7 +67,21 @@ function Service({ status, ms }: { status: PlatformStatus; ms: number }) {
             `${plural(accounts.total, 'cuenta', 'cuentas')}, ${accounts.week} de esta semana`,
             accounts.unconfirmed && `${accounts.unconfirmed} sin confirmar el correo`,
           ].filter(Boolean).join('. ')} />
+          {/* Si algo falla, el servidor escribe a quien lleva la plataforma. La prueba sale por el mismo camino. */}
+          <Row title="Avisos por correo" detail={alerts.on ? [
+            alerts.last_at ? `El último, ${ago(alerts.last_at)}` : 'Todavía ninguno',
+            alerts.waiting && `${plural(alerts.waiting, 'correo', 'correos')} por salir`,
+          ].filter(Boolean).join('. ') : 'Sin activar en este servidor'}
+            right={alerts.on && (
+              <View style={[styles.row, { gap: 8 }]}>
+                {alerts.stuck > 0 && <Tag tone="danger">Atascado</Tag>}
+                <Button small kind="secondary" title="Probar" label="Mandar un correo de prueba" busy={test.isPending}
+                  onPress={() => test.mutate(undefined, { onSuccess: () => toast('Correo de prueba en camino') })} />
+              </View>
+            )} />
         </List>
+        {/* Justo debajo de su fila, para que al salir no mueva el botón que se acaba de pulsar. */}
+        <ErrorNotice error={test.error} />
       </Section>
       <Uptime days={status.days} />
       <Section title="Versión">
