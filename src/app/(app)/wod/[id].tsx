@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { onPodium, Podium } from '@/components/podium';
+import { ReportLink } from '@/components/report-link';
 import { Avatar, Button, Card, Choice, Columns, confirm, Empty, ErrorNotice, Field, List, QueryState, Screen, Section, styles, Tag, toast, Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatScore, longDay, readScore, type ScoreType } from '@/lib/format';
@@ -13,6 +14,7 @@ type Result = { score: number; extra_reps: number; rx: boolean; notes: string | 
 
 export default function Wod() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { isAdmin } = useAuth();
   const wod = useWod(id);
   const ranking = useRanking(id);
   const mine = wod.data?.wod_results[0];
@@ -35,6 +37,7 @@ export default function Wod() {
           main={(
             <Section title="Entrenamiento">
               <Txt selectable style={{ fontSize: 18, lineHeight: 27 }}>{wod.data.description}</Txt>
+              {!isAdmin && wod.data.published && <ReportLink params={{ wod: id }} />}
             </Section>
           )}
           aside={wod.data.score_type !== 'none' && (

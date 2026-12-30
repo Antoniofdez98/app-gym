@@ -525,6 +525,57 @@ test('una atleta pone su foto, la ven en su centro y la administración la quita
   await expect(photo(page)).toHaveCount(0);
 });
 
+test('un socio denuncia a otro y la administración lo revisa', async ({ page, browser }) => {
+  await page.goto('/');
+  await signIn(page, 'atleta@demo.test');
+  await openTomorrow(page);
+  await page.locator('a[href^="/class/"]').filter({ hasText: 'WOD', visible: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Quién va' })).toBeVisible();
+  await page.getByRole('link', { name: 'Denunciar', exact: true }).filter({ visible: true }).click();
+  await expect(button(page, 'Enviar denuncia')).toBeDisabled();
+  await page.getByRole('radiogroup', { name: 'Qué denuncias' }).getByRole('radio').first().click();
+  await page.getByRole('radio', { name: 'Es ofensivo o de odio' }).click();
+  await field(page, 'Cuéntalo (opcional)').fill('Su foto');
+  await button(page, 'Enviar denuncia').click();
+  await expect(page.getByText('Denuncia enviada')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quién va' })).toBeVisible();
+
+  const admin = await (await browser.newContext()).newPage();
+  await admin.goto('/');
+  await signIn(admin, 'admin@demo.test');
+  await expect(week(admin)).toBeVisible();
+  await admin.goto('/manage');
+  await admin.getByRole('link', { name: /denuncia por revisar/ }).click();
+  await expect(admin.getByText('Su foto', { exact: true })).toBeVisible();
+  await expect(admin.getByText(/Lucía/)).toHaveCount(0); // no se dice quién denuncia
+  await button(admin, /^Marcar como revisada/).click();
+  await expect(admin.getByText('No hay ninguna por revisar.')).toBeVisible();
+  await admin.context().close();
+});
+
+test('lo que se denuncia del centro lo revisa la plataforma', async ({ page, browser }) => {
+  await page.goto('/');
+  await signIn(page, 'socio5@demo.test');
+  await expect(week(page)).toBeVisible();
+  await page.goto('/profile');
+  await page.getByRole('link', { name: 'Denunciar un contenido' }).click();
+  const details = `El logo ${unique()}`;
+  await field(page, '¿Qué has visto y dónde?').fill(details);
+  await page.getByRole('radio', { name: 'Otro motivo' }).click();
+  await button(page, 'Enviar denuncia').click();
+  await expect(page.getByText('Denuncia enviada')).toBeVisible();
+
+  const platform = await (await browser.newContext()).newPage();
+  await platform.goto('/');
+  await signIn(platform, 'plataforma@demo.test');
+  await expect(platform.getByText(/denuncias? por revisar/).first()).toBeVisible();
+  await platform.goto('/platform');
+  await expect(platform.getByText(`Quien denuncia dice: ${details}`)).toBeVisible();
+  await button(platform, 'Marcar como revisada la denuncia de Box Demo').click();
+  await expect(platform.getByText(`Quien denuncia dice: ${details}`)).toHaveCount(0);
+  await platform.context().close();
+});
+
 test('cada persona elige qué avisos recibe', async ({ page }) => {
   await page.goto('/');
   await signIn(page, 'socio5@demo.test');

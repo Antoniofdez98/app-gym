@@ -4,9 +4,10 @@ import { Linking, View } from 'react-native';
 import { Button, Card, Choice, Columns, confirm, Disclosure, ErrorNotice, Field, QueryState, Section, styles, Tag, Txt } from '@/components/ui';
 import { PlatformFrame, PlatformScreen } from '@/components/platform-screen';
 import { InviteLink } from '@/components/share-code';
+import { reasonLabel, type ReportKind } from '@/lib/content-reports';
 import type { Tables } from '@/lib/database.types';
 import { compactDate, isEmail, plural, today } from '@/lib/format';
-import { api, useAction, useContactRequests, useGyms, type GymRow } from '@/lib/queries';
+import { api, useAction, useContactRequests, useGyms, usePlatformReports, type GymRow } from '@/lib/queries';
 import { kindLabel, type GymKind } from '@/lib/words';
 
 /** Para quien lleva la plataforma: dar de alta centros y a sus administradores. */
@@ -17,12 +18,19 @@ export default function PlatformBoxes() {
 function Boxes() {
   const gyms = useGyms();
   const requests = useContactRequests();
+  const reports = usePlatformReports();
   return (
-    <PlatformScreen title="Centros" columns onRefresh={() => Promise.all([gyms.refetch(), requests.refetch()])}>
+    <PlatformScreen title="Centros" columns onRefresh={() => Promise.all([gyms.refetch(), requests.refetch(), reports.refetch()])}>
       <Columns asideFirst
         main={(
           <>
-            {(requests.error || !!requests.data?.length) && (
+            {(reports.error || !!reports.data?.length) && (
+              <Section title="Denuncias por revisar">
+                <QueryState query={reports} />
+                {reports.data?.map((r) => <ReportCard key={r.id} report={r} />)}
+              </Section>
+            )}
+            {!reports.isPending && (requests.error || !!requests.data?.length) && (
               <Section title="Solicitudes de información">
                 <QueryState query={requests} />
                 {/* Primero las que esperan respuesta. */}
@@ -32,12 +40,35 @@ function Boxes() {
             )}
             <Section title="Dados de alta">
               <QueryState query={gyms} empty="Todavía no hay ninguno. Crea el primero." />
-              {gyms.data?.map((g) => <GymCard key={g.id} gym={g} />)}
+              {!reports.isPending && gyms.data?.map((g) => <GymCard key={g.id} gym={g} />)}
             </Section>
           </>
         )}
         aside={gyms.data && <NewGym startOpen={gyms.data.length === 0} />} />
     </PlatformScreen>
+  );
+}
+
+const REPORTED: Record<ReportKind, string> = {
+  person: 'Persona que administra el centro', announcement: 'Aviso', workout: 'Entrenamiento', centre: 'Otra cosa del centro',
+};
+
+function ReportCard({ report: r }: { report: NonNullable<ReturnType<typeof usePlatformReports>['data']>[number] }) {
+  const resolve = useAction(api.resolveReport);
+  const day = (time?: string) => today('Europe/Madrid', time ? new Date(time) : undefined);
+  return (
+    <Card>
+      <View>
+        <Txt variant="heading">{r.gym_name}</Txt>
+        <Txt variant="small" tone="muted">{`${REPORTED[r.kind as ReportKind]}. ${reasonLabel(r.reason)}, ${compactDate(day(r.created_at), day())}`}</Txt>
+      </View>
+      {r.kind !== 'centre' && <Txt selectable>{r.content}</Txt>}
+      {!!r.details && <Txt>{`Quien denuncia dice: ${r.details}`}</Txt>}
+      <ErrorNotice error={resolve.error} />
+      <View style={styles.wrap}>
+        <Button small title="Revisada" label={`Marcar como revisada la denuncia de ${r.gym_name}`} busy={resolve.isPending} onPress={() => resolve.mutate(r.id)} />
+      </View>
+    </Card>
   );
 }
 

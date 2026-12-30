@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import type { Absence } from './absences';
 import { useAuth, useGym } from './auth';
+import type { ReportKind, Reason } from './content-reports';
 import type { Consistency } from './consistency';
 import type { Database, Enums, Tables, TablesInsert } from './database.types';
 import { addDays, listText, plural, today, type Day } from './format';
@@ -284,10 +285,22 @@ export const useContactRequests = (enabled = true) =>
       (await supabase.from('contact_requests').select().order('created_at', { ascending: false }).limit(200).throwOnError()).data,
   });
 
-/** «2 solicitudes sin responder», o nada si no hay o no se lleva la plataforma. */
+/** Lo denunciado de los centros o de quien los administra. Solo lo lee quien lleva la plataforma. */
+export const usePlatformReports = (enabled = true) =>
+  useQuery({
+    queryKey: ['content_reports', 'platform'],
+    enabled,
+    queryFn: async () => (await supabase.rpc('get_platform_reports').throwOnError()).data,
+  });
+
+/** «1 denuncia por revisar y 2 solicitudes sin responder», o nada si no hay o no se lleva la plataforma. */
 export const useWaitingRequests = (isPlatformAdmin: boolean) => {
+  const reports = usePlatformReports(isPlatformAdmin).data?.length;
   const waiting = useContactRequests(isPlatformAdmin).data?.filter((r) => !r.answered_at).length;
-  return waiting ? plural(waiting, 'solicitud sin responder', 'solicitudes sin responder') : undefined;
+  return listText([
+    reports ? plural(reports, 'denuncia por revisar', 'denuncias por revisar') : '',
+    waiting ? plural(waiting, 'solicitud sin responder', 'solicitudes sin responder') : '',
+  ].filter(Boolean)) || undefined;
 };
 
 /** null si el enlace no existe, ya se usó o ha caducado. */
@@ -431,6 +444,16 @@ const absences = (gym: string) => ({
   queryFn: async () => (await supabase.rpc('get_absences', { p_gym: gym }).throwOnError()).data as Absence[],
 });
 
+const reports = (gym: string) => ({
+  queryKey: ['content_reports', gym],
+  queryFn: async () => (await supabase.rpc('get_reports', { p_gym: gym }).throwOnError()).data as ContentReport[],
+});
+
+export type ContentReport = Omit<Returned<'get_reports'>, 'photo'> & { photo: string | null };
+
+/** Los socios denunciados que la administración aún no ha revisado. */
+export const useReports = () => useQuery(reports(useGym().id));
+
 /** Quien deja de venir y a quien ya se ha contactado. */
 export const useAbsences = () => useQuery(absences(useGym().id));
 
@@ -445,6 +468,7 @@ export const useManageAhead = (enabled: boolean) => {
     if (!enabled) return;
     queryClient.prefetchQuery(pendingTasks(gym));
     queryClient.prefetchQuery(absences(gym));
+    queryClient.prefetchQuery(reports(gym));
   }, [enabled, gym, queryClient]);
 };
 
@@ -711,6 +735,10 @@ export const api = {
   postAnnouncement: async (p: { gym: string; title: string; body: string; until: Day }) =>
     supabase.rpc('post_announcement', { p_gym: p.gym, p_title: p.title, p_body: p.body, p_until: p.until }).throwOnError(),
   removeAnnouncement: async (id: string) => supabase.rpc('remove_announcement', { p_id: id }).throwOnError(),
+  reportContent: async (p: { gym: string; kind: ReportKind; id: string | null; reason: Reason; details: string }) =>
+    // Los tipos generados no saben que admite null.
+    supabase.rpc('report_content', { p_gym: p.gym, p_kind: p.kind, p_target: p.id as string, p_reason: p.reason, p_details: p.details }).throwOnError(),
+  resolveReport: async (id: string) => supabase.rpc('resolve_report', { p_id: id }).throwOnError(),
   addRecord: async (row: TablesInsert<'personal_records'>) => supabase.from('personal_records').insert(row).throwOnError(),
   deleteRecord: async (id: string) => supabase.from('personal_records').delete().eq('id', id).throwOnError(),
   updateMembership: async ({ id, ...values }: { id: string; paid?: boolean; paid_with?: PaidWith; ends_on?: Day }) =>

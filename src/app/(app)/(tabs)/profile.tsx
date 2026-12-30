@@ -77,6 +77,7 @@ function ProfileScreen({ profile }: { profile: Profile }) {
                 {isPlatformAdmin && <Row title="Gestionar los centros" detail={requests} href="/platform" />}
                 <Row title="Unirme a otro centro" href="/join" />
                 <Row title="Cambiar contraseña" href="/reset-password" />
+                <Row title="Denunciar un contenido" href="/report" />
                 <Row title="Ayuda" href={`${webUrl}/ayuda`} />
                 <Row title="Privacidad" href={`${webUrl}/privacidad`} />
               </List>

@@ -7,7 +7,7 @@ import { Button, Columns, Empty, List, QueryState, Row, Screen, Section } from '
 import { isSnoozed } from '@/lib/absences';
 import { useAuth, useGym } from '@/lib/auth';
 import { listText, plural, today, whenText } from '@/lib/format';
-import { useAbsences, useContractToAccept, usePendingTasks } from '@/lib/queries';
+import { useAbsences, useContractToAccept, usePendingTasks, useReports } from '@/lib/queries';
 import { useWords } from '@/lib/words';
 import { useColors } from '@/theme';
 
@@ -65,25 +65,31 @@ function Pending() {
   const tasks = usePendingTasks();
   const toAccept = useContractToAccept();
   const absences = useAbsences();
+  const reports = useReports();
+  const reported = reports.data ?? [];
   const contract = toAccept.data;
   const now = today(useGym().timezone);
   const away = absences.data?.filter((a) => !isSnoozed(a, now)) ?? [];
-  // Cada pregunta llega a su tiempo. Hasta tener las tres no se pinta ninguna fila: la que llegara después se
+  // Cada pregunta llega a su tiempo. Hasta tener todas no se pinta ninguna fila: la que llegara después se
   // colaría encima de otra justo cuando se va a pulsar, y se abriría la que no es.
-  const isPending = tasks.isPending || absences.isLoading || toAccept.isLoading;
+  const isPending = tasks.isPending || absences.isLoading || toAccept.isLoading || reports.isLoading;
   const requests = tasks.data?.filter((t) => t.kind === 'request') ?? [];
   const unpaid = tasks.data?.filter((t) => t.kind === 'unpaid') ?? [];
   const ending = tasks.data?.filter((t) => t.kind === 'ending') ?? [];
 
   return (
     <Section title="Por atender">
-      <QueryState query={{ isPending, error: tasks.error, data: tasks.data, refetch: tasks.refetch }} empty={away.length || contract ? undefined : 'Todo al día.'} />
-      {!isPending && tasks.data && (tasks.data.length + away.length > 0 || contract) && (
+      <QueryState query={{ isPending, error: tasks.error, data: tasks.data, refetch: tasks.refetch }} empty={away.length || contract || reported.length ? undefined : 'Todo al día.'} />
+      {!isPending && tasks.data && (tasks.data.length + away.length + reported.length > 0 || contract) && (
         <List>
           {contract && (
             <Row href="/manage/contract" left={<Badge tone={contract.required ? 'danger' : 'warning'} />}
               title={contract.required ? 'Acepta el contrato de datos' : 'Hay un contrato de datos nuevo'}
               detail={contract.required ? 'Sin él no puedes añadir socios' : 'Léelo y acéptalo'} />
+          )}
+          {reported.length > 0 && (
+            <Row href="/manage/reports" left={<Badge tone="danger" />}
+              title={plural(reported.length, 'denuncia por revisar', 'denuncias por revisar')} detail={names([...new Set(reported.map((r) => r.full_name))])} />
           )}
           {requests.length > 0 && (
             <Row href={{ pathname: '/manage/members', params: { filter: 'pending' } }} left={<Badge tone="danger" />}
