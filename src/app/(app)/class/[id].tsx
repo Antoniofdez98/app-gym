@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Seats, StatusTag, useBooking } from '@/components/class-row';
+import { ReportLink } from '@/components/report-link';
 import { AddMember, EditSession, Roster } from '@/components/session-admin';
 import { Avatar, Button, Columns, Empty, ErrorNotice, List, Notice, QueryState, Row, Screen, Section, Txt, useWide } from '@/components/ui';
 import { useAuth, useGym } from '@/lib/auth';
@@ -22,7 +23,7 @@ export default function ClassScreen() {
 }
 
 function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => Promise<unknown> }) {
-  const { isStaff } = useAuth();
+  const { isStaff, isAdmin } = useAuth();
   const gym = useGym();
   const wide = useWide();
   const booking = useBooking(session);
@@ -72,7 +73,12 @@ function Detail({ session, onRefresh }: { session: GymSession; onRefresh: () => 
   );
   return (
     <Screen sub page="Clase" columns onRefresh={onRefresh} footer={wide || isStaff ? undefined : action}>
-      <Columns asideFirst main={isStaff ? <Roster session={session} /> : <Attendees session={session} />} aside={about} />
+      <Columns asideFirst main={!isStaff ? <Attendees session={session} /> : (
+        <>
+          <Roster session={session} />
+          {!isAdmin && session.occupied > 0 && <ReportLink params={{ session: session.id }} />}
+        </>
+      )} aside={about} />
       {isStaff && !wide && <Admin session={session} />}
     </Screen>
   );
@@ -97,6 +103,7 @@ function Attendees({ session }: { session: GymSession }) {
           ))}
         </List>
       )}
+      {attendees.data?.some((a) => !a.is_me) && <ReportLink params={{ session: session.id }} />}
     </Section>
   );
 }

@@ -181,6 +181,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"content_reports": {
+                  Row: {
+                    "content": string,"content_id": string | null,"created_at": string,"details": string,"gym_id": string,"id": string,"kind": string,"photo": string | null,"profile_id": string | null,"reason": string,"reporter_id": string | null,"resolved_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": string,"content_id"?: string | null,"created_at"?: string,"details"?: string,"gym_id": string,"id"?: string,"kind": string,"photo"?: string | null,"profile_id"?: string | null,"reason": string,"reporter_id"?: string | null,"resolved_at"?: string | null
+                  }
+                  Update: {
+                    "content"?: string,"content_id"?: string | null,"created_at"?: string,"details"?: string,"gym_id"?: string,"id"?: string,"kind"?: string,"photo"?: string | null,"profile_id"?: string | null,"reason"?: string,"reporter_id"?: string | null,"resolved_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "content_reports_gym_id_fkey"
+      columns: ["gym_id"]
+isOneToOne: false
+      referencedRelation: "gyms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "content_reports_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "content_reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"contract_acceptances": {
                   Row: {
                     "accepted_at": string,"accepted_by": string | null,"account_email": string,"address": string,"company": string,"contact_email": string,"contract_id": string,"gym_id": string,"id": string,"signer": string,"signer_id": string,"signer_role": string,"tax_id": string
@@ -809,7 +841,7 @@ isOneToOne: false
                            },
 "get_attendees":
 { Args: { "p_session": string }; Returns: {
-              "is_me": boolean,"name": string,"photo": string
+              "is_me": boolean,"name": string,"photo": string,"profile_id": string
             }[]
                            },
 "get_consistency":
@@ -837,14 +869,24 @@ isOneToOne: false
               "id": string,"image": string
             }[]
                            },
+"get_platform_reports":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "content": string,"created_at": string,"details": string,"gym_name": string,"id": string,"kind": string,"reason": string
+            }[]
+                           },
 "get_ranking":
 { Args: { "p_wod": string }; Returns: {
-              "extra_reps": number,"is_me": boolean,"name": string,"photo": string,"position": number,"rx": boolean,"score": number
+              "extra_reps": number,"is_me": boolean,"name": string,"photo": string,"position": number,"profile_id": string,"rx": boolean,"score": number
             }[]
                            },
 "get_renewals":
 { Args: { "p_gym": string }; Returns: {
               "ended_on": string,"full_name": string,"plan_id": string,"plan_name": string,"price_cents": number,"profile_id": string,"starts_on": string,"unpaid": boolean
+            }[]
+                           },
+"get_reports":
+{ Args: { "p_gym": string }; Returns: {
+              "changed": boolean,"content": string,"created_at": string,"details": string,"full_name": string,"id": string,"photo": string,"profile_id": string,"reason": string
             }[]
                            },
 "get_roster":
@@ -934,11 +976,17 @@ isOneToOne: false
 "renew_memberships":
 { Args: { "p_gym": string,"p_profiles": (string)[] }; Returns: number
                            },
+"report_content":
+{ Args: { "p_details"?: string,"p_gym": string,"p_kind": string,"p_reason": string,"p_target": string }; Returns: undefined
+                           },
 "report_error":
 { Args: { "p_message": string,"p_platform": string,"p_screen": string,"p_version": string }; Returns: undefined
                            },
 "request_contact":
 { Args: { "p_email": string,"p_gym_name": string,"p_kind"?: string,"p_members"?: string,"p_message"?: string,"p_name": string,"p_phone"?: string }; Returns: undefined
+                           },
+"resolve_report":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "revoke_gym_invite":
 { Args: { "p_email": string,"p_gym": string }; Returns: undefined
