@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const NATIVE = ['package-lock.json', 'app.json', 'app.config.js', 'assets/images'];
+const NATIVE = ['package-lock.json', 'app.json', 'app.config.js', 'plugins', 'assets/images'];
 const args = process.argv.slice(2);
 const force = args.includes('--sin-comprobar');
 const [channel, message] = args.filter((arg) => arg !== '--sin-comprobar');
