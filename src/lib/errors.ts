@@ -51,6 +51,7 @@ const messages: Record<string, string> = {
   too_many_announcements: 'Ya habéis publicado 5 avisos en un día. Espera a mañana.',
   too_many_saved_plans: 'Ya tienes 100 plannings guardados. Quita alguno para guardar este.',
   too_many_records: 'Has llegado al límite de 1.000 marcas. Borra alguna antigua.',
+  offensive_text: 'El texto lleva alguna palabra que no se permite. Cámbiala y vuelve a intentarlo.',
   nothing_to_report: 'Esto ya no se puede denunciar: puede que lo hayan quitado.',
   already_reported: 'Ya lo has denunciado. Se está revisando.',
   too_many_reports: 'Has enviado 10 denuncias en un día. Mañana podrás enviar más.',

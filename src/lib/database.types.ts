@@ -689,6 +689,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"terms_acceptances": {
+                  Row: {
+                    "accepted_at": string,"user_id": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string,"user_id": string,"version": string
+                  }
+                  Update: {
+                    "accepted_at"?: string,"user_id"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"wod_results": {
                   Row: {
                     "extra_reps": number,"id": string,"notes": string | null,"profile_id": string,"rx": boolean,"score": number,"wod_id": string
@@ -775,6 +789,9 @@ isOneToOne: false
                            },
 "accept_my_invite":
 { Args: { "p_gym": string }; Returns: string
+                           },
+"accept_terms":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "activate_contract":
 { Args: { "p_contract": string }; Returns: undefined
@@ -918,6 +935,9 @@ isOneToOne: false
 "invite_member":
 { Args: { "p_email": string,"p_gym": string,"p_plan"?: string }; Returns: string
                            },
+"is_name_allowed":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1052,6 +1072,9 @@ isOneToOne: false
                            },
 "take_alerts":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"terms_accepted":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "test_alert":
 { Args: Record<PropertyKey, never>; Returns: undefined

@@ -303,6 +303,13 @@ test('la invitación de un box: cuenta nueva, correo y administración', async (
   await button(guest, 'Continuar').click();
   await field(guest, 'Contraseña').fill('una-clave-larga'); // la misma de antes
   await button(guest, 'Guardar contraseña').click();
+  // Las normas de uso no se pueden saltar, y solo se piden una vez.
+  await expect(guest.getByRole('heading', { name: 'Normas de uso' })).toBeVisible();
+  await guest.goto('/manage');
+  await expect(guest.getByRole('heading', { name: 'Normas de uso' })).toBeVisible();
+  await button(guest, 'Aceptar y entrar').click();
+  await expect(guest.getByText('Gestión').first()).toBeVisible();
+  await guest.reload();
   await expect(guest.getByText('Gestión').first()).toBeVisible();
 
   // El box está vacío: la guía dice por dónde empezar y va marcando lo hecho.
@@ -372,6 +379,7 @@ test('quien administra invita a una persona, que entra sin que la acepten', asyn
   await button(guest, 'Continuar').click();
   await field(guest, 'Contraseña').fill('una-clave-larga');
   await button(guest, 'Guardar contraseña').click();
+  await button(guest, 'Aceptar y entrar').click();
   await expect(week(guest)).toBeVisible();
   await openTomorrow(guest);
   await guest.getByRole('button', { name: /^Reservar: / }).first().click();
@@ -411,6 +419,7 @@ test('quien se registra sin abrir su invitación la encuentra al entrar', async 
   await button(guest, 'Guardar contraseña').click();
   await expect(guest.getByRole('heading', { name: 'Te han invitado' })).toBeVisible();
   await button(guest, `Aceptar la invitación de ${gym}`).click();
+  await button(guest, 'Aceptar y entrar').click();
   await expect(guest.getByText('0 de 4 pasos hechos', { exact: false })).toBeVisible();
 });
 
@@ -619,15 +628,19 @@ test('el box importa a sus socios y quien se registra entra con su tarifa', asyn
 
   const guest = await (await browser.newContext()).newPage();
   await guest.goto('/join/box-demo');
-  await field(guest, 'Nombre y apellidos').fill('Eva Núñez');
+  await field(guest, 'Nombre y apellidos').fill('Eva Gilipollas');
   await field(guest, 'Correo').fill(email);
   await field(guest, 'Contraseña').fill('una-clave-larga');
+  await button(guest, 'Crear cuenta').click();
+  await expect(guest.getByText(/alguna palabra que no se permite/)).toBeVisible();
+  await field(guest, 'Nombre y apellidos').fill('Eva Núñez');
   await button(guest, 'Crear cuenta').click();
   await expect(guest.getByText('Revisa tu correo')).toBeVisible();
   await guest.goto(await mailLink(guest, email, 'Confirma tu cuenta'));
   await button(guest, 'Continuar').click();
   await field(guest, 'Contraseña').fill('una-clave-larga'); // la misma de antes
   await button(guest, 'Guardar contraseña').click();
+  await button(guest, 'Aceptar y entrar').click();
   await expect(week(guest)).toBeVisible(); // sin que nadie acepte el alta
   await guest.goto('/profile');
   await expect(guest.getByText('Ilimitada').first()).toBeVisible();

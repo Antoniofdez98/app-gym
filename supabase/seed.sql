@@ -157,3 +157,6 @@ from (values
   ('fran', 'time', 512, 0, null, false, 200), ('fran', 'time', 428, 0, null, true, 120), ('fran', 'time', 371, 0, null, true, 20),
   ('cindy', 'rounds_reps', 16, 12, null, true, 45), ('run-5k', 'time', 1590, 0, null, true, 75), ('strict-pull-ups', 'reps', 6, 0, null, true, 40)
 ) r (exercise, type, score, extra, reps, rx, ago);
+
+-- Las normas de uso ya están aceptadas, para que las pruebas entren directamente. Las cuentas nuevas las ven.
+insert into public.terms_acceptances (user_id, version) select id, private.terms_version() from auth.users;

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { GymChooser } from '@/components/gym-switcher';
 import { Sidebar } from '@/components/sidebar';
+import { TermsGate } from '@/components/terms';
 import { useWide } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { statusBar, useThemeStatusBar } from '@/lib/status-bar';
@@ -17,8 +18,9 @@ export default function AppLayout() {
   const wide = useWide();
   const board = usePathname() === '/board';
   const themeBar = useThemeStatusBar();
-  const { isStaff, isAdmin, choosing } = useAuth();
+  const { isStaff, isAdmin, choosing, needsTerms } = useAuth();
   // Aquí y no en una ruta propia: al elegir se abre la pantalla que se pedía.
+  if (needsTerms) return <TermsGate />;
   if (choosing) return <GymChooser />;
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.background }}>
